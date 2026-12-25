@@ -77,7 +77,9 @@ Die Programme stehen als `.desktop`-Dateien in `SYS:S/Applications`, angelehnt a
 [Standard von freedesktop.org](https://specifications.freedesktop.org/desktop-entry/latest/).
 Beispiele für Programme von AmigaOS 3.2 liegen im Archiv in `Applications`, einfach dorthin kopieren.
 
-Am einfachsten geht das mit **AppDbEditor**: Programm auswählen, Name und Kategorie angeben, fertig.
+Am einfachsten geht das mit **AppDbEditor**: das Icon des Programms von der Workbench auf das Fenster
+ziehen (oder „Hinzufügen...“ wählen), Name und Kategorie angeben, fertig. Auch Projekt-Icons gehen.
+Im Dialog ersetzt ein Icon, das auf die Zeile „Icon“ gezogen wird, das Bild des Eintrags.
 Änderungen erscheinen sofort im Startmenü. Kommentare, Übersetzungen und weitere Schlüssel einer
 Datei bleiben erhalten. `AppDbEditor <Pfad>` bearbeitet ein anderes Verzeichnis.
 

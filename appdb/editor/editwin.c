@@ -5,6 +5,9 @@
  * Only the keys whose gadgets were changed are written, see deskfile.h. The
  * name and the icon can be translated: the dialog shows and changes the line
  * for the user's language if there is one.
+ *
+ * An icon that is dropped on the row of the icon becomes the icon of the
+ * entry, everywhere else it becomes the program.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -87,6 +90,7 @@ static Fields now;              /**< the values in the gadgets */
 static Object *g_name;          /**< string: name */
 static Object *g_exec;          /**< string: command */
 static Object *g_icon;          /**< string: icon */
+static Object *icon_row;        /**< the group with g_icon, takes dropped icons */
 static Object *g_category;      /**< chooser: category */
 static Object *g_launch;        /**< chooser: kind of start */
 static Object *g_terminal;      /**< checkbox: console window */
@@ -301,17 +305,29 @@ static void set_string(struct Window *win, Object *o, const char *value)
 }
 
 /**
- * @brief Let the user choose the program; an empty name gets that of the file.
+ * @brief Show another program; an empty name gets that of the file.
+ * @param win The dialog.
+ * @param path Path of the program.
+ */
+static void set_program(struct Window *win, const char *path)
+{
+    static char exec[EXEC_SIZE];
+
+    if (!deskfile_quote(path, exec, sizeof exec)) return;
+    set_string(win, g_exec, exec);
+    if (!*(const char *)ui_get(g_name, STRINGA_TextVal))
+        set_string(win, g_name, (const char *)FilePart((STRPTR)path));
+}
+
+/**
+ * @brief Let the user choose the program.
  * @param win The dialog.
  */
 static void choose_program(struct Window *win)
 {
-    static char path[PATH_SIZE], exec[EXEC_SIZE];
+    static char path[PATH_SIZE];
 
-    if (!choose(win, MSG_ASL_PROGRAM, FALSE, path) || !deskfile_quote(path, exec, sizeof exec)) return;
-    set_string(win, g_exec, exec);
-    if (!*(const char *)ui_get(g_name, STRINGA_TextVal))
-        set_string(win, g_name, (const char *)FilePart((STRPTR)path));
+    if (choose(win, MSG_ASL_PROGRAM, FALSE, path)) set_program(win, path);
 }
 
 /**
@@ -323,6 +339,32 @@ static void choose_icon(struct Window *win)
     static char path[PATH_SIZE];
 
     if (choose(win, MSG_ASL_ICON, TRUE, path)) set_string(win, g_icon, path);
+}
+
+/**
+ * @brief Take over the icons that were dropped on the dialog.
+ * @param win The dialog.
+ */
+static void handle_drops(struct Window *win)
+{
+    const struct Gadget *row = (const struct Gadget *)icon_row;
+    static Drop drop;
+
+    while (drops_next(DROP_DIALOG, &drop)) {
+        if (drop.y >= row->TopEdge && drop.y < row->TopEdge + row->Height) {
+            if (drops_icon(&drop)) set_string(win, g_icon, drop.path);
+            else DisplayBeep(win->WScreen);
+        } else if (drop.kind == DROP_OTHER) {
+            DisplayBeep(win->WScreen);
+        } else {
+            set_program(win, drop.path);
+            /* only the Workbench knows the default tool */
+            if (drop.kind == DROP_PROJECT)
+                SetGadgetAttrs((struct Gadget *)g_launch, win, NULL,
+                               CHOOSER_Selected, LAUNCH_WORKBENCH, TAG_DONE);
+        }
+        ActivateWindow(win);
+    }
 }
 
 /**
@@ -352,13 +394,14 @@ static Object *build(void)
 
     for (i = 0; i < MAIN_COUNT; i++) category_labels[i] = (STRPTR)S(MSG_CAT_FIRST + i);
     for (i = 0; i < LAUNCH_COUNT; i++) launch_labels[i] = (STRPTR)S(MSG_LAUNCH_AUTO + i);
-    g_name = ui_string(ID_NAME, before.name, NAME_SIZE);
-    g_exec = ui_string(ID_EXEC, before.exec, EXEC_SIZE);
-    g_icon = ui_string(ID_ICON, before.icon, PATH_SIZE);
-    g_category = ui_chooser(ID_CATEGORY, category_labels, before.category);
-    g_launch = ui_chooser(ID_LAUNCH, launch_labels, before.launch);
-    g_terminal = ui_checkbox(ID_TERMINAL, MSG_TERMINAL, before.terminal);
-    g_show = ui_checkbox(ID_SHOW, MSG_SHOW, before.show);
+    g_name = ui_string(ID_NAME, now.name, NAME_SIZE);
+    g_exec = ui_string(ID_EXEC, now.exec, EXEC_SIZE);
+    g_icon = ui_string(ID_ICON, now.icon, PATH_SIZE);
+    icon_row = with_button(g_icon, ID_PICTURE, MSG_CHOOSE_ICON);
+    g_category = ui_chooser(ID_CATEGORY, category_labels, now.category);
+    g_launch = ui_chooser(ID_LAUNCH, launch_labels, now.launch);
+    g_terminal = ui_checkbox(ID_TERMINAL, MSG_TERMINAL, now.terminal);
+    g_show = ui_checkbox(ID_SHOW, MSG_SHOW, now.show);
 
     return NewObject(LAYOUT_GetClass(), NULL, UI_ROOT_GROUP,
         LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
@@ -374,7 +417,7 @@ static Object *build(void)
             LAYOUT_AddChild, (ULONG)with_button(g_exec, ID_PROGRAM, MSG_CHOOSE_PROGRAM),
             CHILD_Label, (ULONG)ui_label(MSG_COMMAND),
             CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)with_button(g_icon, ID_PICTURE, MSG_CHOOSE_ICON),
+            LAYOUT_AddChild, (ULONG)icon_row,
             CHILD_Label, (ULONG)ui_label(MSG_ICON),
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)g_category,
@@ -479,9 +522,11 @@ static BOOL run(Object *parent, struct Window *parent_win, char *file)
     }
     if ((win = (struct Window *)DoMethod(window, WM_OPEN))) {
         ULONG sig = ui_get(window, WINDOW_SigMask), psig = ui_get(parent, WINDOW_SigMask);
+        struct AppWindow *app = drops_add(win, DROP_DIALOG);
+        static Drop drop;
 
         do {
-            ULONG got = Wait(sig | psig | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
+            ULONG got = Wait(sig | psig | drops_signal() | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
 
             if (got & SIGBREAKF_CTRL_C) {
                 Signal(FindTask(NULL), SIGBREAKF_CTRL_C);   /* for the main window */
@@ -491,10 +536,13 @@ static BOOL run(Object *parent, struct Window *parent_win, char *file)
                 WindowToFront(win);
                 ActivateWindow(win);
             }
+            handle_drops(win);
             /* the busy main window only has to be redrawn */
             while (DoMethod(parent, WM_HANDLEINPUT, (ULONG)&code) != WMHI_LASTMSG) ;
             result = handle(window, root, win, file, &focus);
         } while (result < 0);
+        drops_remove(app);
+        while (drops_next(DROP_DIALOG, &drop)) ;    /* too late */
     } else {
         ui_ask(parent_win, MSG_ERR_WINDOW, MSG_REQ_OK, NULL, NULL);
     }
@@ -502,8 +550,20 @@ static BOOL run(Object *parent, struct Window *parent_win, char *file)
     return result > 0;
 }
 
+/**
+ * @brief Fill in the values of a new entry.
+ * @param drop The dropped file.
+ */
+static void use_drop(const Drop *drop)
+{
+    strncpy(now.name, (const char *)FilePart((STRPTR)drop->path), sizeof now.name - 1);
+    now.name[sizeof now.name - 1] = 0;
+    if (!deskfile_quote(drop->path, now.exec, sizeof now.exec)) now.exec[0] = 0;
+    if (drop->kind == DROP_PROJECT) now.launch = LAUNCH_WORKBENCH;
+}
+
 BOOL edit_entry(Object *parent, struct Window *win, const char *const *langs, int nlangs,
-                char *file)
+                char *file, const Drop *drop)
 {
     char *buffers = AllocVec(2 * (ENTRY_MAX + 1), MEMF_ANY);
     LONG error = 0;
@@ -521,6 +581,8 @@ BOOL edit_entry(Object *parent, struct Window *win, const char *const *langs, in
         ui_dos_error(win, file, error);
     } else {
         read_fields(langs, nlangs);
+        now = before;
+        if (drop) use_drop(drop);
         SetAttrs(parent, WA_BusyPointer, TRUE, TAG_DONE);
         written = run(parent, win, file);
         SetAttrs(parent, WA_BusyPointer, FALSE, TAG_DONE);

@@ -75,8 +75,9 @@ The applications are `.desktop` files in `SYS:S/Applications`, modelled on the
 [freedesktop.org standard](https://specifications.freedesktop.org/desktop-entry/latest/). Examples
 for programs of AmigaOS 3.2 are in `Applications` in the archive, just copy them there.
 
-The easiest way is **AppDbEditor**: choose a program, enter its name and category, done. Changes
-appear in the start menu at once. Comments, translations and other keys of a file are kept.
+The easiest way is **AppDbEditor**: drag the icon of the program from the Workbench onto the window (or
+use "Add..."), enter its name and category, done. Project icons work, too. In the dialog an icon that
+is dropped on the row "Icon" becomes the picture of the entry. Changes appear in the start menu at once. Comments, translations and other keys of a file are kept.
 `AppDbEditor <path>` edits another drawer.
 
 The files can also be written by hand:

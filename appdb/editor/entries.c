@@ -144,6 +144,36 @@ LONG entries_read(const char *const *langs, int nlangs, Entry **first)
     return error;
 }
 
+const Entry *entries_find(const Entry *first, const char *path)
+{
+    static char program[MAX_VALUE], command[MAX_VALUE];
+    struct Process *self = (struct Process *)FindTask(NULL);
+    APTR old_window = self->pr_WindowPtr;
+    BPTR lock = Lock((STRPTR)path, ACCESS_READ), other;
+    const char *file = (const char *)FilePart((STRPTR)path);
+    int nargs;
+
+    if (!lock) return NULL;
+    self->pr_WindowPtr = (APTR)-1;
+    for (; first; first = first->next) {
+        LONG same = LOCK_DIFFERENT;
+
+        /* most entries drop out by the name, without asking the disk */
+        if (desktop_exec(first->command, "", program, command, MAX_VALUE, &nargs) != DESKTOP_OK ||
+            nargs || !strpbrk(program, ":/") ||
+            latin1_icmp((const char *)FilePart((STRPTR)program), file))
+            continue;
+        if ((other = Lock((STRPTR)program, ACCESS_READ))) {
+            same = SameLock(lock, other);
+            UnLock(other);
+        }
+        if (same == LOCK_SAME) break;
+    }
+    self->pr_WindowPtr = old_window;
+    UnLock(lock);
+    return first;
+}
+
 void entries_free(void)
 {
     if (pool) DeletePool(pool);

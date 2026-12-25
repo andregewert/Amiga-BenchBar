@@ -40,6 +40,14 @@ typedef struct Entry {
  */
 LONG entries_read(const char *const *langs, int nlangs, Entry **first);
 
+/**
+ * @brief Find the entry that starts a certain program without arguments.
+ * @param first The list.
+ * @param path Path of the program; another way to the same file fits, too.
+ * @return The entry or NULL.
+ */
+const Entry *entries_find(const Entry *first, const char *path);
+
 /** @brief Free the list. */
 void entries_free(void);
 

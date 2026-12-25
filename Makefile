@@ -30,7 +30,7 @@ DBAMIGA := main scan launch rexx
 DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) locale appdb_client))
 
 # the editor of AppDb's desktop files
-EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o ui.o deskfile.o desktop.o locale.o)
+EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o desktop.o locale.o)
 
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o settings.o prefsfile.o locale.o)

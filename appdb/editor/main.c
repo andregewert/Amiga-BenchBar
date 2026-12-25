@@ -4,7 +4,8 @@
  *
  * Adds, changes and deletes desktop files. AppDb watches the drawer, so both
  * programs do not have to know each other. The applications drawer is the
- * current directory while the program runs. A second start brings the open
+ * current directory while the program runs. Icons that are dropped on the
+ * window become new entries, one dialog after the other. A second start brings the open
  * window to the front.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -29,6 +30,7 @@
 
 #include <string.h>
 
+#include "drops.h"
 #include "editwin.h"
 #include "entries.h"
 #include "locale.h"
@@ -184,14 +186,37 @@ static void show_entries(const char *file, LONG place)
 /**
  * @brief Open the dialog for an entry.
  * @param e The entry, NULL for a new one.
+ * @param drop A dropped file for a new entry, or NULL.
  */
-static void edit_file(const Entry *e)
+static void edit_file(const Entry *e, const Drop *drop)
 {
     char file[FILE_SIZE];
 
     file[0] = 0;
     if (e) strncat(file, e->file, sizeof file - 1);
-    if (edit_entry(window, win, langs, nlangs, file)) show_entries(file, -1);
+    if (edit_entry(window, win, langs, nlangs, file, drop)) show_entries(file, -1);
+}
+
+/**
+ * @brief Open the dialog for the next dropped icon.
+ *
+ * If there is an entry for the program, that one is edited.
+ *
+ * @return FALSE if no icon is waiting.
+ */
+static BOOL handle_drop(void)
+{
+    static Drop drop;
+    const Entry *e;
+
+    if (!drops_next(DROP_MAIN, &drop)) return FALSE;
+    if (drop.kind == DROP_OTHER) {
+        DisplayBeep(win->WScreen);
+        return TRUE;
+    }
+    if ((e = entries_find(entries, drop.path))) edit_file(e, NULL);
+    else edit_file(NULL, &drop);
+    return TRUE;
 }
 
 /** @brief Delete the selected entry, if the user agrees. */
@@ -294,10 +319,10 @@ static BOOL handle(void)
         case ID_LIST:
             update_buttons();
             if (ui_get(list, LISTBROWSER_RelEvent) == LBRE_DOUBLECLICK && selected())
-                edit_file(selected());
+                edit_file(selected(), NULL);
             break;
-        case ID_ADD: edit_file(NULL); break;
-        case ID_EDIT: if (selected()) edit_file(selected()); break;
+        case ID_ADD: edit_file(NULL, NULL); break;
+        case ID_EDIT: if (selected()) edit_file(selected(), NULL); break;
         case ID_DELETE: delete_file(); break;
         case ID_CLOSE: return FALSE;
         }
@@ -343,14 +368,23 @@ static BOOL run(void)
         return FALSE;
     }
     if ((win = (struct Window *)DoMethod(window, WM_OPEN))) {
+        struct AppWindow *app = drops_add(win, DROP_MAIN);
+
         show_entries("", -1);
-        do {
-            got = Wait(ui_get(window, WINDOW_SigMask) | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
+        for (;;) {
+            /* before waiting: a dialog may have taken the signal and left icons in the queue */
+            got = SetSignal(0, SIGBREAKF_CTRL_C);
+            while (!(got & SIGBREAKF_CTRL_C) && handle_drop()) got = SetSignal(0, SIGBREAKF_CTRL_C);
+            if (got & SIGBREAKF_CTRL_C) break;
+            got = Wait(ui_get(window, WINDOW_SigMask) | drops_signal() |
+                       SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
             if (got & SIGBREAKF_CTRL_F) {
                 WindowToFront(win);
                 ActivateWindow(win);
             }
-        } while (!(got & SIGBREAKF_CTRL_C) && handle());
+            if ((got & SIGBREAKF_CTRL_C) || !handle()) break;
+        }
+        drops_remove(app);
     }
     DisposeObject(window);
     if (!win) return FALSE;
@@ -384,8 +418,10 @@ int main(int argc, char **argv)
         if (ui_open()) {
             if ((lock = lock_drawer(drawer))) {
                 old = CurrentDir(lock);
+                drops_open();
                 if (run()) rc = RETURN_OK;
                 else ui_ask(NULL, MSG_ERR_WINDOW, MSG_REQ_OK, NULL, NULL);
+                drops_close();
                 FreeListBrowserList(&nodes);
                 entries_free();
                 CurrentDir(old);

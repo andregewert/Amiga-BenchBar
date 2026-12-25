@@ -46,7 +46,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/scan.c`, `launch.c`, `main.c` | Verzeichnis lesen, Programme starten (eigener Prozess), Commodity |
 | `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle im Header |
 | `appdb/editor/deskfile.c/.h` | portabel: einzelne Schlüssel einer Desktop-Datei ändern, alles andere darin bleibt |
-| `appdb/editor/entries.c`, `editwin.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Dateien lesen und schreiben, Dialog, Gadgets, Hauptfenster; eigener Katalog |
+| `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Dateien lesen und schreiben, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |

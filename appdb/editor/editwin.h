@@ -9,6 +9,8 @@
 #include <intuition/intuition.h>
 #include <intuition/classusr.h>
 
+#include "drops.h"
+
 /**
  * @brief Let the user change a desktop file or make a new one.
  *
@@ -20,9 +22,10 @@
  * @param nlangs Their number.
  * @param[in,out] file Name of the file, "" for a new one; then it gets the
  *                name of the file that was made, at least 31 bytes.
+ * @param drop A dropped file that fills in a new entry, or NULL.
  * @return TRUE if a file was written.
  */
 BOOL edit_entry(Object *parent, struct Window *win, const char *const *langs, int nlangs,
-                char *file);
+                char *file, const Drop *drop);
 
 #endif
