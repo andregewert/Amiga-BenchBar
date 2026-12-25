@@ -4,6 +4,7 @@ Taskleiste nach dem Vorbild von Windows 95/98 für die Workbench von AmigaOS 3.2
 mit bebbos amiga-gcc. Kein ReAction, kein GadTools: ein randloses Intuition-Fenster, in das direkt
 gezeichnet wird. Dazu das eigenständige Commodity **AppDb** (`appdb/`), die Datenbank der
 installierten Programme (`.desktop`-Dateien). Überblick in `README.de.md`.
+Geplante Funktionen, Vorschläge und offene Fragen dazu: `docs/Roadmap.md` (vor deren Umsetzung lesen).
 
 Gemeinsame Regeln aller Amiga-Projekte kommen aus dem Submodule `amiga-devkit`:
 
