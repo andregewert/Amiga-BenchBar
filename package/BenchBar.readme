@@ -15,7 +15,7 @@ of Windows 95/98. English and German.
  - Context menus with the right mouse button, e.g. for closing a window or
    hiding all windows
  - Start menu with your applications, sorted by category
- - Clock, with the date if wanted
+ - Clock, with the date if wanted, and a calendar
  - Icons in the start menu and on the window buttons
  - Preferences program BenchBarPrefs, changes take effect at once
  - AppDbEditor for adding and changing the entries of the start menu, just
@@ -56,7 +56,7 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Kontextmenüs mit der rechten Maustaste, z. B. zum Schließen eines
    Fensters oder zum Verstecken aller Fenster
  - Startmenü mit Ihren Programmen, nach Kategorien geordnet
- - Uhr, auf Wunsch mit Datum
+ - Uhr, auf Wunsch mit Datum, und ein Kalender
  - Icons im Startmenü und auf den Fensterknöpfen
  - Voreinsteller BenchBarPrefs, Änderungen wirken sofort
  - AppDbEditor zum Anlegen und Ändern der Einträge des Startmenüs, dazu

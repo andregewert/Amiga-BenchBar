@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "appmatch.h"
+#include "calendar.h"
 #include "image.h"
 #include "layout.h"
 #include "settings.h"
@@ -124,7 +125,7 @@ static void test_layout(void)
             layout_compute(&l, width, 20, 50, 160, clock, n / 2);
             CHECK(l.clock.w == 0 || (l.clock.w == clock && l.clock.x + l.clock.w <= width));
             CHECK(l.clock.w == clock || width < 200);
-            CHECK(layout_hit(&l, l.clock.x, l.clock.y) == LAYOUT_NONE);
+            CHECK(layout_hit(&l, l.clock.x, l.clock.y) == (l.clock.w ? LAYOUT_CLOCK : LAYOUT_NONE));
             if (l.count > 0) CHECK(l.button[l.count - 1].x + l.button[l.count - 1].w <= l.clock.x);
             CHECK(l.count <= n / 2);
             for (i = 0; i < l.count; i++) {
@@ -338,6 +339,45 @@ static void test_timeformat(void)
     CHECK(!strcmp(out, "%H:"));
 }
 
+/** @brief Dates, weekdays and changing the month. */
+static void test_calendar(void)
+{
+    int y, m, d, year = CALENDAR_MIN_YEAR, month = 1, day = 1;
+    long n, first = calendar_days(CALENDAR_MIN_YEAR, 1, 1);
+
+    /* every day of all years, in both directions */
+    for (n = first; year <= CALENDAR_MAX_YEAR; n++) {
+        calendar_date(n, &y, &m, &d);
+        if (y != year || m != month || d != day) break;
+        if (d == 1 && calendar_days(y, m, d) != n) break;
+        if (++day > calendar_length(year, month)) {
+            day = 1;
+            if (++month > 12) month = 1, year++;
+        }
+    }
+    CHECK(year == CALENDAR_MAX_YEAR + 1);
+    CHECK(calendar_days(1978, 1, 1) == 0 && calendar_days(2000, 3, 1) == 8095);
+    CHECK(calendar_length(1900, 2) == 28 && calendar_length(2000, 2) == 29);
+    CHECK(calendar_length(2026, 2) == 28 && calendar_length(2028, 2) == 29);
+
+    /* 1 December 2026 is a Tuesday, 1 January 1900 was a Monday */
+    CHECK(calendar_column(2026, 12, 0) == 2 && calendar_column(2026, 12, 1) == 1);
+    CHECK(calendar_column(2026, 12, 6) == 3);
+    CHECK(calendar_column(1900, 1, 0) == 1 && calendar_column(1900, 1, 1) == 0);
+
+    y = 2026, m = 12;
+    calendar_move(&y, &m, 1);
+    CHECK(y == 2027 && m == 1);
+    calendar_move(&y, &m, -13);
+    CHECK(y == 2025 && m == 12);
+    y = CALENDAR_MIN_YEAR, m = 3;
+    calendar_move(&y, &m, -12);
+    CHECK(y == CALENDAR_MIN_YEAR && m == 1);
+    y = CALENDAR_MAX_YEAR, m = 12;
+    calendar_move(&y, &m, 1);
+    CHECK(y == CALENDAR_MAX_YEAR && m == 12);
+}
+
 /**
  * @brief Run all tests.
  * @return 0 if all checks passed.
@@ -353,6 +393,7 @@ int main(void)
     test_image();
     test_settings();
     test_timeformat();
+    test_calendar();
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;
 }

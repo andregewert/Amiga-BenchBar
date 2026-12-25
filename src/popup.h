@@ -1,6 +1,6 @@
 /**
  * @file popup.h
- * @brief What the windows of the start menu and the context menu share.
+ * @brief What the windows of the menus and the calendar share.
  */
 #ifndef POPUP_H
 #define POPUP_H
@@ -19,6 +19,8 @@
 #define KEY_DOWN   0x4D     /**< cursor down */
 #define KEY_RIGHT  0x4E     /**< cursor right */
 #define KEY_LEFT   0x4F     /**< cursor left */
+#define KEY_WHEEL_UP   0x7A /**< mouse wheel up */
+#define KEY_WHEEL_DOWN 0x7B /**< mouse wheel down */
 /** @} */
 
 /**

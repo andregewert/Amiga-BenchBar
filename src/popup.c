@@ -1,6 +1,6 @@
 /**
  * @file popup.c
- * @brief What the windows of the start menu and the context menu share.
+ * @brief What the windows of the menus and the calendar share.
  */
 #include <exec/types.h>
 #include <intuition/intuition.h>

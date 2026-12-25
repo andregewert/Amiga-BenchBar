@@ -25,6 +25,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten |
 | `src/context.c/.h` | Kontextmenü (Rechtsklick); Befehle und Bedeutung in `src/main.c` |
 | `src/clock.c/.h` | Text der Uhr nach den Formaten der Locale; geprüft in `update()` |
+| `src/calendar.c/.h` | portabel: Kalenderrechnung (Tage wie in `struct DateStamp`) |
+| `src/calwin.c/.h` | Kalenderfenster über der Uhr; Namen und erster Wochentag aus `clock.c` |
 | `src/timeformat.c/.h` | portabel: Zeitformat der Locale ohne Sekunden |
 | `src/system.c/.h` | Dialog „Befehl ausführen“ über den ARexx-Port der Workbench, Neustart |
 | `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |
@@ -54,7 +56,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `desktop.c`, `packlist.c` und `deskfile.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `desktop.c`, `packlist.c` und `deskfile.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.

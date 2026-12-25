@@ -1,6 +1,6 @@
 /**
  * @file clock.c
- * @brief Text of the clock, in the format of the user's locale.
+ * @brief Text of the clock and names for the calendar, from the user's locale.
  *
  * Uses the short formats, the time without seconds. Without locale.library the
  * time is shown as HH:MM and there is no date.
@@ -101,4 +101,19 @@ BOOL clock_update(BOOL date)
 const char *clock_text(void)
 {
     return text;
+}
+
+const char *clock_month(int month)
+{
+    return locale ? (const char *)GetLocaleStr(locale, MON_1 + month - 1) : NULL;
+}
+
+const char *clock_weekday(int day)
+{
+    return locale ? (const char *)GetLocaleStr(locale, ABDAY_1 + day) : NULL;
+}
+
+int clock_first_weekday(void)
+{
+    return locale && locale->loc_CalendarType <= CT_7SAT ? locale->loc_CalendarType - CT_7SUN : 0;
 }

@@ -15,7 +15,8 @@ In Entwicklung.
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
-- Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen
+- Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
+  Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)

@@ -17,8 +17,9 @@
  * starts AppDb if necessary and keeps the last list when AppDb quits. Icons
  * are read one at a time while there is nothing else to do (icons.h).
  *
- * A click with the right button opens a context menu (context.h), for a
- * window button or for the free area of the bar.
+ * A click on the clock opens a calendar (calwin.h). A click with the right
+ * button opens a context menu (context.h), for a window button or for the
+ * free area of the bar.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -39,6 +40,7 @@
 
 #include "appdb.h"
 #include "appmatch.h"
+#include "calwin.h"
 #include "clock.h"
 #include "commodity.h"
 #include "context.h"
@@ -253,6 +255,7 @@ static void close_bar(void)
     commodity_watch(NULL);
     menu_close();
     context_close();
+    calwin_close();
     if (restart_ask) FreeSysRequest(restart_ask);
     restart_ask = NULL;
     for (i = 0; i < bar.windows.count; i++) {
@@ -356,14 +359,15 @@ static void redraw(void)
 }
 
 /**
- * @brief Close the start menu or the context menu.
+ * @brief Close the start menu, the context menu or the calendar.
  * @param refocus Give the window that was active before the focus back.
  */
 static void close_menu(BOOL refocus)
 {
-    if (!menu_is_open() && !context_is_open()) return;
+    if (!menu_is_open() && !context_is_open() && !calwin_is_open()) return;
     menu_close();
     context_close();
+    calwin_close();
     bar.menu = FALSE;
     if (refocus) windows_focus(screen, bar.current);
     redraw();
@@ -523,6 +527,7 @@ static void update(BOOL force)
     if (settings.clock && clock_update(settings.clock_date)) force = TRUE;
     find_apps();
     if (active != win && !menu_owns(active) && !context_owns(active) &&
+        !calwin_owns(active) &&
         active != bar.current) {
         bar.current = active;
         force = TRUE;
@@ -670,6 +675,13 @@ static void clicked(int index)
     }
 }
 
+/** @brief Open the calendar above the clock. */
+static void open_calendar(void)
+{
+    if (calwin_open(&canvas, win, layout.clock.x + layout.clock.w)) start_timer();
+    else DisplayBeep(screen);
+}
+
 /**
  * @brief Handle a message of the window.
  * @param class Its IDCMP class.
@@ -694,11 +706,11 @@ static void handle(ULONG class, UWORD code, int x, int y)
     }
 
     if (class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
-        BOOL was_open = menu_is_open();
+        BOOL was_open = menu_is_open(), had_calendar = calwin_is_open();
 
         if (!settings.on_top) WindowToFront(win);   /* may be partly covered */
 
-        close_menu(hit == LAYOUT_START);
+        close_menu(hit == LAYOUT_START || hit == LAYOUT_CLOCK);
         if (hit == LAYOUT_START) {
             held = LAYOUT_NONE;
             if (!was_open) {
@@ -707,11 +719,14 @@ static void handle(ULONG class, UWORD code, int x, int y)
             }
             return;
         }
+        /* a second click on the clock only closes the calendar */
+        if (hit == LAYOUT_CLOCK && had_calendar) hit = LAYOUT_NONE;
         held = pressed = hit;
         held_id = hit >= 0 ? bar.windows.entry[hit].id : NULL;
     } else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) {
         pressed = LAYOUT_NONE;
         if (hit == held && hit >= 0) clicked(hit);
+        if (hit == held && hit == LAYOUT_CLOCK) open_calendar();
         held = LAYOUT_NONE;
     } else if (class == IDCMP_INACTIVEWINDOW) {
         held = pressed = LAYOUT_NONE;
@@ -771,6 +786,7 @@ static void tick(void)
         if (context_tick(IntuitionBase->ActiveWindow) == CONTEXT_CANCEL ||
             (context_is_open() && context_id && winlist_find(&bar.windows, context_id) < 0))
             close_menu(TRUE);
+        if (!calwin_tick(IntuitionBase->ActiveWindow)) close_menu(TRUE);
     } else if (tries > 0) {
         try_open();
     }
@@ -1004,7 +1020,7 @@ static void run(void)
     start_timer();
     while (!(got & SIGBREAKF_CTRL_C)) {
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
-                     wbnotify_signal() | menu_signals() | context_signal() | appsig |
+                     wbnotify_signal() | menu_signals() | context_signal() | calwin_signal() | appsig |
                      (restart_ask ? 1UL << restart_ask->UserPort->mp_SigBit : 0) |
                      prefsfile_signal() | commodity_signals() | SIGBREAKF_CTRL_C;
 
@@ -1015,6 +1031,7 @@ static void run(void)
         if (menu_is_open()) menu_action(menu_events());
         if (restart_ask) handle_restart();
         if (context_is_open()) context_action(context_events());
+        if (calwin_is_open() && !calwin_events()) close_menu(TRUE);
         if (got & appsig) get_apps();
         if (got & prefsfile_signal()) settings_changed();
         if ((got & commodity_signals()) && !handle_commodity()) break;

@@ -124,4 +124,59 @@ void draw_popup_frame(Canvas *c, struct Window *win);
 void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,
                     int flags);
 
+#define CAL_ROWS 8      /**< rows of the calendar: title, weekdays, six weeks */
+
+/** Parts of the calendar that can be clicked. */
+typedef enum CalendarPart {
+    CAL_NONE,           /**< nothing */
+    CAL_PREVIOUS,       /**< the arrow to the previous month */
+    CAL_NEXT,           /**< the arrow to the next month */
+    CAL_TITLE           /**< name of the month */
+} CalendarPart;
+
+/** What the calendar shows. */
+typedef struct CalendarView {
+    const char *title;          /**< name of the month and year */
+    const char *weekday[7];     /**< short names of the weekdays, in the order of the columns */
+    int first;                  /**< column of the first day, 0 to 6 */
+    int days;                   /**< number of days */
+    int today;                  /**< the day to be marked, 0: none */
+    CalendarPart hover;         /**< the part under the mouse */
+} CalendarView;
+
+/**
+ * @brief Width of the calendar, the same for all months.
+ * @param c The canvas.
+ * @param weekdays Short names of the 7 weekdays.
+ * @param months Names of the 12 months.
+ * @return The width with the frame.
+ */
+int draw_calendar_width(Canvas *c, const char *const *weekdays, const char *const *months);
+
+/**
+ * @brief Draw the first row of the calendar: arrows and name of the month.
+ * @param c The canvas.
+ * @param win The window of the calendar.
+ * @param v What to show.
+ */
+void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v);
+
+/**
+ * @brief Draw the whole calendar.
+ * @param c The canvas.
+ * @param win The window of the calendar.
+ * @param v What to show.
+ */
+void draw_calendar(Canvas *c, struct Window *win, const CalendarView *v);
+
+/**
+ * @brief Find the part of the calendar at a position.
+ * @param c The canvas.
+ * @param win The window of the calendar.
+ * @param x Horizontal position in the window.
+ * @param y Vertical position in the window.
+ * @return The part.
+ */
+CalendarPart draw_calendar_hit(const Canvas *c, const struct Window *win, int x, int y);
+
 #endif

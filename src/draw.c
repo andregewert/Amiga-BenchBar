@@ -1,6 +1,6 @@
 /**
  * @file draw.c
- * @brief Drawing the bar and the start menu in the simple style of GadTools.
+ * @brief Drawing the bar, the menus and the calendar in the simple style of GadTools.
  */
 #include <exec/types.h>
 #include <graphics/gfx.h>
@@ -22,6 +22,7 @@
 
 #define PADDING 6               /**< space left and right of a label */
 #define ICON_GAP 4              /**< space around an icon */
+#define ROW_LEFT 64             /**< draw_arrow(): to the left, for the calendar */
 
 BOOL draw_init(Canvas *c, struct Screen *screen)
 {
@@ -214,7 +215,7 @@ void draw_popup_frame(Canvas *c, struct Window *win)
  * @param x Horizontal centre.
  * @param y Vertical centre.
  * @param size Distance from the centre to the edges.
- * @param flags ROW_SUBMENU, ROW_UP or ROW_DOWN gives the direction.
+ * @param flags ROW_SUBMENU (right), ROW_LEFT, ROW_UP or ROW_DOWN gives the direction.
  */
 static void draw_arrow(struct RastPort *rp, int x, int y, int size, int flags)
 {
@@ -225,6 +226,9 @@ static void draw_arrow(struct RastPort *rp, int x, int y, int size, int flags)
         if (flags & ROW_SUBMENU) {
             Move(rp, x - size / 2 + i, y - size + i);
             Draw(rp, x - size / 2 + i, y + size - i);
+        } else if (flags & ROW_LEFT) {
+            Move(rp, x + size / 2 - i, y - size + i);
+            Draw(rp, x + size / 2 - i, y + size - i);
         } else {
             int line = flags & ROW_UP ? y + size / 2 - i : y - size / 2 + i;
 
@@ -278,4 +282,117 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         RectFill(rp, POPUP_BORDER, b.y, win->Width - POPUP_BORDER - 1, b.y + b.h - 1);
         SetAfPt(rp, NULL, 0);
     }
+}
+
+int draw_calendar_width(Canvas *c, const char *const *weekdays, const char *const *months)
+{
+    int cell = TextLength(&c->rp, "88", 2), name = 0, i, w;
+
+    for (i = 0; i < 7; i++) {
+        w = TextLength(&c->rp, weekdays[i], strlen(weekdays[i]));
+        if (w > cell) cell = w;
+    }
+    for (i = 0; i < 12; i++) {
+        w = TextLength(&c->rp, months[i], strlen(months[i]));
+        if (w > name) name = w;
+    }
+    cell += 2 * PADDING;
+    /* the name has the five cells between the arrows */
+    name += TextLength(&c->rp, " 8888", 5) + 2 * PADDING;
+    if (5 * cell < name) cell = (name + 4) / 5;
+    w = 7 * cell + 2 * POPUP_BORDER;
+    return w > c->width ? c->width : w;
+}
+
+/**
+ * @brief Place of a cell of the calendar.
+ * @param c The canvas.
+ * @param win The window of the calendar.
+ * @param column Its column.
+ * @param row Its row, the title is row 0.
+ * @param[out] b The place.
+ */
+static void calendar_cell(const Canvas *c, const struct Window *win, int column, int row, Box *b)
+{
+    b->w = (win->Width - 2 * POPUP_BORDER) / 7;
+    b->h = c->row_height;
+    b->x = POPUP_BORDER + column * b->w;
+    b->y = POPUP_BORDER + row * b->h;
+}
+
+CalendarPart draw_calendar_hit(const Canvas *c, const struct Window *win, int x, int y)
+{
+    Box b;
+
+    calendar_cell(c, win, 0, 0, &b);
+    if (y < b.y || y >= b.y + b.h || x < b.x || x >= b.x + 7 * b.w) return CAL_NONE;
+    x = (x - b.x) / b.w;
+    return x == 0 ? CAL_PREVIOUS : x == 6 ? CAL_NEXT : CAL_TITLE;
+}
+
+void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v)
+{
+    const UWORD *pens = c->dri->dri_Pens;
+    struct RastPort *rp = win->RPort;
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        static const struct {
+            CalendarPart part;  /* the part */
+            int column;         /* its first cell */
+            int cells;          /* its width in cells */
+        } parts[3] = { { CAL_PREVIOUS, 0, 1 }, { CAL_TITLE, 1, 5 }, { CAL_NEXT, 6, 1 } };
+        BOOL active = v->hover == parts[i].part;
+        UWORD pen = pens[active ? FILLTEXTPEN : TEXTPEN];
+        Box b;
+
+        calendar_cell(c, win, parts[i].column, 0, &b);
+        b.w *= parts[i].cells;
+        SetAPen(rp, pens[active ? FILLPEN : BACKGROUNDPEN]);
+        RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+        if (parts[i].part == CAL_TITLE) {
+            draw_label(c, rp, &b, v->title, pen, TRUE, 0);
+        } else {
+            SetAPen(rp, pen);
+            draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, c->row_height / 4,
+                       parts[i].part == CAL_NEXT ? ROW_SUBMENU : ROW_LEFT);
+        }
+    }
+}
+
+void draw_calendar(Canvas *c, struct Window *win, const CalendarView *v)
+{
+    const UWORD *pens = c->dri->dri_Pens;
+    struct RastPort *rp = win->RPort;
+    int i;
+    Box b;
+
+    draw_calendar_title(c, win, v);
+    for (i = 0; i < 7 * (CAL_ROWS - 1); i++) {
+        int day = i - 7 - v->first + 1;
+        BOOL mark = i >= 7 && v->today && day == v->today;
+        const char *text = "";
+        char digits[3];
+
+        calendar_cell(c, win, i % 7, 1 + i / 7, &b);
+        SetAPen(rp, pens[mark ? FILLPEN : BACKGROUNDPEN]);
+        RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+        if (i < 7) {
+            text = v->weekday[i];
+        } else if (day >= 1 && day <= v->days) {
+            char *d = digits;
+
+            if (day >= 10) *d++ = '0' + day / 10;
+            *d++ = '0' + day % 10;
+            *d = 0;
+            text = digits;
+        }
+        draw_label(c, rp, &b, text, pens[mark ? FILLTEXTPEN : TEXTPEN], TRUE, 0);
+    }
+    /* a line below the weekdays */
+    calendar_cell(c, win, 0, 1, &b);
+    SetAPen(rp, pens[SHADOWPEN]);
+    RectFill(rp, b.x, b.y + b.h - 2, b.x + 7 * b.w - 1, b.y + b.h - 2);
+    SetAPen(rp, pens[SHINEPEN]);
+    RectFill(rp, b.x, b.y + b.h - 1, b.x + 7 * b.w - 1, b.y + b.h - 1);
 }

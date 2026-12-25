@@ -63,6 +63,7 @@ int layout_hit(const Layout *l, int x, int y)
     int i;
 
     if (inside(&l->start, x, y)) return LAYOUT_START;
+    if (inside(&l->clock, x, y)) return LAYOUT_CLOCK;
     for (i = 0; i < l->count; i++) {
         if (inside(&l->button[i], x, y)) return i;
     }

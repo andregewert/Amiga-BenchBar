@@ -1,6 +1,6 @@
 /**
  * @file clock.h
- * @brief Text of the clock, in the format of the user's locale.
+ * @brief Text of the clock and names for the calendar, from the user's locale.
  */
 #ifndef CLOCK_H
 #define CLOCK_H
@@ -25,5 +25,25 @@ BOOL clock_update(BOOL date);
  * @return The time, with the date before it if wanted.
  */
 const char *clock_text(void);
+
+/**
+ * @brief Name of a month.
+ * @param month The month, 1 to 12.
+ * @return The name, valid until clock_close(); NULL without locale.library.
+ */
+const char *clock_month(int month);
+
+/**
+ * @brief Short name of a weekday.
+ * @param day The day, 0 is Sunday.
+ * @return The name, valid until clock_close(); NULL without locale.library.
+ */
+const char *clock_weekday(int day);
+
+/**
+ * @brief The day a week starts with.
+ * @return The day, 0 is Sunday.
+ */
+int clock_first_weekday(void);
 
 #endif

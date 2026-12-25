@@ -9,6 +9,7 @@
 
 #define LAYOUT_NONE  (-1)   /**< layout_hit(): no button */
 #define LAYOUT_START (-2)   /**< layout_hit(): the start button */
+#define LAYOUT_CLOCK (-3)   /**< layout_hit(): the clock */
 
 /** A rectangle, right and bottom exclusive by way of width and height. */
 typedef struct Box {
@@ -50,7 +51,8 @@ void layout_compute(Layout *l, int width, int height, int start_width, int butto
  * @param l The geometry.
  * @param x Horizontal position in the bar.
  * @param y Vertical position in the bar.
- * @return Index of the window button, #LAYOUT_START or #LAYOUT_NONE.
+ * @return Index of the window button, #LAYOUT_START, #LAYOUT_CLOCK or
+ *         #LAYOUT_NONE.
  */
 int layout_hit(const Layout *l, int x, int y);
 
