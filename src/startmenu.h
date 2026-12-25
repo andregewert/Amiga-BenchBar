@@ -39,7 +39,7 @@ int startmenu_categories(const AppList *apps, int *cats);
 int startmenu_apps(const AppList *apps, int category, short *index, int max);
 
 /**
- * @brief Collect the applications for the quick launch area.
+ * @brief Collect the applications for the quick launch area, in its order.
  * @param apps The applications.
  * @param[out] index Their places in the list.
  * @param max Size of the array.

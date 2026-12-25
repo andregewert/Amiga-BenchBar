@@ -30,6 +30,7 @@
 #include "launch.h"
 #include "desktop.h"
 #include "locale.h"
+#include "quick.h"
 #include "rexx.h"
 #include "scan.h"
 
@@ -67,6 +68,7 @@ static const char *drawer = DRAWER; /**< the drawer that is read */
 static const AppList *apps;         /**< the current list */
 static const char *langs[10];       /**< the user's languages */
 static int nlangs;                  /**< their number */
+static BOOL changed;                /**< whether we have changed files ourselves */
 
 /**
  * @brief Set or end the subscription of a task.
@@ -155,6 +157,10 @@ static BOOL serve(void)
         case APPDB_UNSUBSCRIBE: subscribe(m->task, 0); break;
         case APPDB_LAUNCH: m->result = launch(m->id); break;
         case APPDB_QUIT: go_on = FALSE; break;
+        case APPDB_QUICK:
+            m->result = quick_set(drawer, apps, m->id, m->place);
+            changed = TRUE;     /* some files may be written even after a failure */
+            break;
         }
         ReplyMsg(&m->msg);
         /* after the reply, so that nobody has to wait for the disk */
@@ -332,7 +338,9 @@ static void run(void)
         if ((got & serversig) && !serve()) go_on = FALSE;
         if ((got & rexx_signal()) && !serve_rexx()) go_on = FALSE;
         if ((got & cxsig) && !handle_commodity()) go_on = FALSE;
-        if (go_on && (got & notifysig)) {
+        /* after own changes also without a notification, but only once */
+        if (go_on && ((got & notifysig) || changed)) {
+            changed = FALSE;
             Delay(SETTLE_TICKS);
             SetSignal(0, notifysig);
             rescan();

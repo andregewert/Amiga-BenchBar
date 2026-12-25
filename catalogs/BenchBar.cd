@@ -114,3 +114,19 @@ Show windows again
 ;
 MSG_CTX_EDIT_MENU (//)
 Edit start menu...
+;
+; the context menu of a quick launch button
+MSG_CTX_START (//)
+Start
+;
+MSG_CTX_ENTRY (//)
+Edit entry...
+;
+MSG_CTX_LEFT (//)
+Move left
+;
+MSG_CTX_RIGHT (//)
+Move right
+;
+MSG_CTX_REMOVE (//)
+Remove from quick launch

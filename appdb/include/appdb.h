@@ -36,6 +36,7 @@
 #define APPDB_NOTRUNNING  1 /**< AppDb is not running or is about to quit */
 #define APPDB_NOTFOUND    2 /**< there is no such application */
 #define APPDB_NOMEM       3 /**< not enough memory */
+#define APPDB_FAILED      4 /**< a file could not be written */
 /** @} */
 
 /**
@@ -67,6 +68,19 @@ void appdb_release(const AppList *list);
  * @return An APPDB_... result.
  */
 LONG appdb_launch(const char *id);
+
+/**
+ * @brief Move an application in the quick launch area, add or remove it.
+ *
+ * Changes the desktop files and waits for that. The new list comes a moment
+ * later, like after every change.
+ *
+ * @param id Its AppEntry.id.
+ * @param place Its new place from 1 on, see AppEntry.quick; 0 removes it, a
+ *              number that is too large makes it the last one.
+ * @return An APPDB_... result.
+ */
+LONG appdb_quick(const char *id, ULONG place);
 
 /**
  * @brief Read the desktop files again, for drawers without notification.
@@ -109,7 +123,8 @@ enum AppDbCommand {
     APPDB_UNSUBSCRIBE,  /**< end the subscription of task */
     APPDB_LAUNCH,       /**< start the application id */
     APPDB_RESCAN,       /**< read the drawer again */
-    APPDB_QUIT          /**< quit */
+    APPDB_QUIT,         /**< quit */
+    APPDB_QUICK         /**< change the quick launch area */
 };
 
 /** Message to AppDb. */
@@ -119,8 +134,9 @@ struct AppDbMessage {
     LONG result;            /**< APPDB_... */
     struct Task *task;      /**< the client */
     ULONG signals;          /**< signal mask of the subscription */
-    const char *id;         /**< #APPDB_LAUNCH: the application */
+    const char *id;         /**< #APPDB_LAUNCH, #APPDB_QUICK: the application */
     const AppList *list;    /**< #APPDB_GET: the answer */
+    ULONG place;            /**< #APPDB_QUICK: the new place */
 };
 
 /** Block that holds a list, from AllocVec(). */

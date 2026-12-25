@@ -18,7 +18,6 @@
 #define APPF_WORKBENCH 0x04 /**< always started like from its icon */
 #define APPF_SHELL     0x08 /**< always started like from the Shell */
 #define APPF_ARGS      0x10 /**< the command has arguments */
-#define APPF_QUICK     0x20 /**< the user wants it in a quick launch area */
 /** @} */
 
 /** One application. */
@@ -35,6 +34,7 @@ typedef struct AppEntry {
     const char *task_name;      /**< StartupWMClass: name of the process that opens the windows */
     const char *window_title;   /**< X-Amiga-WindowTitle: AmigaDOS pattern for the titles */
     unsigned long flags;        /**< APPF_... */
+    unsigned long quick;        /**< place in a quick launch area, from 1 on without gaps; 0: not in it */
 } AppEntry;
 
 /** All applications, sorted by name. */

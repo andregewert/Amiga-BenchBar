@@ -38,7 +38,12 @@
 #define MSG_CTX_HIDE_ALL             33
 #define MSG_CTX_SHOW_ALL             34
 #define MSG_CTX_EDIT_MENU            35
-#define MSG_COUNT                    36
+#define MSG_CTX_START                36
+#define MSG_CTX_ENTRY                37
+#define MSG_CTX_LEFT                 38
+#define MSG_CTX_RIGHT                39
+#define MSG_CTX_REMOVE               40
+#define MSG_COUNT                    41
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -79,6 +84,11 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Hide all windows",
     "Show windows again",
     "Edit start menu...",
+    "Start",
+    "Edit entry...",
+    "Move left",
+    "Move right",
+    "Remove from quick launch",
 };
 #endif
 

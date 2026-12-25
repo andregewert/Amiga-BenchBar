@@ -13,13 +13,13 @@
 #include <string.h>
 
 #include "appdb.h"
+#include "deskio.h"
 #include "desktop.h"
 #include "locale.h"
 #include "packlist.h"
 #include "scan.h"
 
 #define SUFFIX      ".desktop"  /**< end of the file names */
-#define MAX_FILE    32768       /**< largest desktop file */
 #define MAX_COMMAND 512         /**< longest command line */
 
 /** What does not change while a drawer is read. */
@@ -98,7 +98,7 @@ static LONG read_file(Scan *s, const char *name, LONG size)
     LONG len = -1;
     int nargs;
 
-    if (size > MAX_FILE) return MSG_CHECK_READ;
+    if (size > DESKIO_MAX) return MSG_CHECK_READ;
     if (!(text = AllocPooled(s->pool, size + 1))) return MSG_CHECK_MEMORY;
     if ((fh = Open((STRPTR)name, MODE_OLDFILE))) {
         len = Read(fh, text, size);

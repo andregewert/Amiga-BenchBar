@@ -35,6 +35,19 @@ static DesktopError parse(const char *s)
 /** A minimal valid file, for further keys. */
 #define BASE "[Desktop Entry]\nType=Application\nName=x\nExec=x\n"
 
+/**
+ * @brief Parse a file with a position in the quick launch area.
+ * @param value The position.
+ * @return What the parser makes of it.
+ */
+static unsigned long position(const char *value)
+{
+    char t[200];
+
+    sprintf(t, "%sX-Amiga-QuickLaunch=true\nX-Amiga-QuickLaunchPosition=%s\n", BASE, value);
+    return parse(t) == DESKTOP_OK ? file.app.quick : 0;
+}
+
 /** @brief Keys, languages, flags and errors. */
 static void test_parse(void)
 {
@@ -70,8 +83,11 @@ static void test_parse(void)
     CHECK(parse(BASE "OnlyShowIn=KDE;\n") == DESKTOP_OK && file.app.flags == APPF_NODISPLAY);
     CHECK(parse(BASE "OnlyShowIn=KDE;Amiga;\n") == DESKTOP_OK && !file.app.flags);
     CHECK(parse(BASE "NotShowIn=Amiga\n") == DESKTOP_OK && file.app.flags == APPF_NODISPLAY);
-    CHECK(parse(BASE "X-Amiga-QuickLaunch=true\n") == DESKTOP_OK && file.app.flags == APPF_QUICK);
-    CHECK(parse(BASE "X-Amiga-QuickLaunch=false\n") == DESKTOP_OK && file.app.flags == 0);
+    CHECK(parse(BASE "X-Amiga-QuickLaunch=true\n") == DESKTOP_OK && file.app.quick == QUICK_LAST);
+    CHECK(parse(BASE "X-Amiga-QuickLaunch=false\nX-Amiga-QuickLaunchPosition=2\n") == DESKTOP_OK &&
+          !file.app.quick);
+    CHECK(position("7") == 7 && position("0") == QUICK_LAST && position("-1") == QUICK_LAST);
+    CHECK(position("99999999999999999999") == QUICK_LAST && position("") == QUICK_LAST);
     CHECK(parse(BASE "NoDisplay=true\n") == DESKTOP_OK && file.app.flags == APPF_NODISPLAY);
 }
 
@@ -151,6 +167,43 @@ static void test_pack(void)
     free(block);
 }
 
+/** @brief Places in the quick launch area and changing them. */
+static void test_quick(void)
+{
+    /* sorted by name; positions of the files and the places they become */
+    static const unsigned long position[] = { QUICK_LAST, 5, 0, 5, 1, QUICK_LAST };
+    static const unsigned long place[] = { 4, 2, 0, 3, 1, 5 };
+    static const char *const names[] = { "a", "b", "c", "d", "e", "f" };
+    AppNode node[6], *first = NULL;
+    const AppList *l;
+    void *block;
+    short o[6];
+    int i;
+
+    memset(node, 0, sizeof node);
+    for (i = 0; i < 6; i++) {
+        node[i].app.id = node[i].app.name = names[i];
+        node[i].app.quick = position[i];
+        packlist_insert(&first, &node[i]);
+    }
+    block = malloc(packlist_size(first));
+    l = packlist_write(first, block);
+    for (i = 0; i < 6; i++) CHECK(l->entry[i].quick == place[i]);
+
+    /* the order is e b d a f */
+    CHECK(packlist_order(l, 1, 1, o, 6) == 5 && o[0] == 1 && o[1] == 4 && o[2] == 3 && o[4] == 5);
+    CHECK(packlist_order(l, 1, 3, o, 6) == 5 && o[0] == 4 && o[1] == 3 && o[2] == 1 && o[3] == 0);
+    CHECK(packlist_order(l, 1, 2, o, 6) == 5 && o[0] == 4 && o[1] == 1 && o[2] == 3);
+    CHECK(packlist_order(l, 4, 99, o, 6) == 5 && o[0] == 1 && o[4] == 4);
+    CHECK(packlist_order(l, 5, 5, o, 6) == 5 && o[4] == 5 && o[3] == 0);
+    CHECK(packlist_order(l, 3, 0, o, 6) == 4 && o[1] == 1 && o[2] == 0 && o[3] == 5);
+    CHECK(packlist_order(l, 2, 0, o, 6) == 5);
+    CHECK(packlist_order(l, 2, 1, o, 6) == 6 && o[0] == 2 && o[5] == 5);
+    CHECK(packlist_order(l, 2, 6, o, 6) == 6 && o[5] == 2);
+    CHECK(packlist_order(l, 2, 6, o, 5) == -1 && packlist_order(l, 2, 1, o, 5) == -1);
+    free(block);
+}
+
 /**
  * @brief Parse the example files.
  * @param count Number of files.
@@ -187,6 +240,7 @@ int main(int argc, char **argv)
     test_parse();
     test_exec();
     test_pack();
+    test_quick();
     test_examples(argc - 1, argv + 1);
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;

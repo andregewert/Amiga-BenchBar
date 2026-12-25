@@ -1,6 +1,6 @@
 /**
  * @file entries.h
- * @brief The desktop files of the current directory: list, read, write.
+ * @brief The desktop files of the current directory: list, names.
  *
  * All names are relative to the current directory, which main.c sets to the
  * applications drawer.
@@ -9,8 +9,6 @@
 #define ENTRIES_H
 
 #include <exec/types.h>
-
-#define ENTRY_MAX 32768     /**< largest desktop file, as in AppDb */
 
 /** What the user should know about an entry. */
 enum EntryNote {
@@ -50,26 +48,6 @@ const Entry *entries_find(const Entry *first, const char *path);
 
 /** @brief Free the list. */
 void entries_free(void);
-
-/**
- * @brief Read a file.
- * @param file Its name.
- * @param[out] text The text, room for #ENTRY_MAX characters and NUL.
- * @return 0 or the DOS error code.
- */
-LONG entry_load(const char *file, char *text);
-
-/**
- * @brief Write a file.
- *
- * Writes a temporary file first, so that the old one is not lost when the
- * disk is full. Comment and protection bits of the old file are kept.
- *
- * @param file Its name.
- * @param text The text.
- * @return 0 or the DOS error code.
- */
-LONG entry_save(const char *file, const char *text);
 
 /**
  * @brief Find a name for a new file that is not in use.

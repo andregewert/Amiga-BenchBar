@@ -33,6 +33,7 @@
 #include <string.h>
 
 #include "deskfile.h"
+#include "deskio.h"
 #include "desktop.h"
 #include "editwin.h"
 #include "entries.h"
@@ -82,7 +83,7 @@ enum GadgetId {
     ID_CANCEL       /**< Cancel */
 };
 
-static char *text;              /**< the file, #ENTRY_MAX + 1 bytes */
+static char *text;              /**< the file, DESKIO_MAX + 1 bytes */
 static char *spare;             /**< buffer for the next change, the same size */
 static char name_key[DESKFILE_KEY];     /**< key of the name, with language */
 static char icon_key[DESKFILE_KEY];     /**< key of the icon, with language */
@@ -150,7 +151,7 @@ static BOOL set(const char *key, const char *value)
 {
     char *t = spare;
 
-    if (!deskfile_set(text, key, value, spare, ENTRY_MAX + 1)) return FALSE;
+    if (!deskfile_set(text, key, value, spare, DESKIO_MAX + 1)) return FALSE;
     spare = text;
     text = t;
     return TRUE;
@@ -198,7 +199,10 @@ static BOOL apply_fields(const char *program)
     }
     if (ok && now.launch != before.launch) ok = set("X-Amiga-Launch", launch_names[now.launch]);
     if (ok && now.terminal != before.terminal) ok = set("Terminal", now.terminal ? "true" : "");
-    if (ok && now.quick != before.quick) ok = set("X-Amiga-QuickLaunch", now.quick ? "true" : "");
+    /* a new one has no position and comes last */
+    if (ok && now.quick != before.quick)
+        ok = set("X-Amiga-QuickLaunch", now.quick ? "true" : "") &&
+             set("X-Amiga-QuickLaunchPosition", "");
     if (ok && now.show != before.show)
         ok = now.show ? set("NoDisplay", "") && set("Hidden", "") : set("NoDisplay", "true");
     return ok;
@@ -264,7 +268,7 @@ static BOOL store(struct Window *win, char *file)
             return FALSE;
         }
     }
-    if ((error = entry_save(*file ? file : target, text))) {
+    if ((error = deskio_save(*file ? file : target, text))) {
         ui_dos_error(win, *file ? file : target, error);
         return FALSE;
     }
@@ -574,7 +578,7 @@ static void use_drop(const Drop *drop)
 BOOL edit_entry(Object *parent, struct Window *win, const char *const *langs, int nlangs,
                 char *file, const Drop *drop)
 {
-    char *buffers = AllocVec(2 * (ENTRY_MAX + 1), MEMF_ANY);
+    char *buffers = AllocVec(2 * (DESKIO_MAX + 1), MEMF_ANY);
     LONG error = 0;
     BOOL written = FALSE;
 
@@ -583,9 +587,9 @@ BOOL edit_entry(Object *parent, struct Window *win, const char *const *langs, in
         return FALSE;
     }
     text = buffers;
-    spare = buffers + ENTRY_MAX + 1;
+    spare = buffers + DESKIO_MAX + 1;
     *text = 0;
-    if (*file) error = entry_load(file, text);
+    if (*file) error = deskio_load(file, text);
     if (error) {
         ui_dos_error(win, file, error);
     } else {

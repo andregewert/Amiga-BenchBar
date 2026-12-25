@@ -84,6 +84,17 @@ LONG appdb_launch(const char *id)
     return request(&m);
 }
 
+LONG appdb_quick(const char *id, ULONG place)
+{
+    struct AppDbMessage m;
+
+    memset(&m, 0, sizeof m);
+    m.command = APPDB_QUICK;
+    m.id = id;
+    m.place = place;
+    return request(&m);
+}
+
 LONG appdb_rescan(void)
 {
     struct AppDbMessage m;

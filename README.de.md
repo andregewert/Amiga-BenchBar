@@ -17,7 +17,8 @@ In Entwicklung.
   Cursortasten, Return und Esc
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Zuletzt benutzte Programme oben im Startmenü (abschaltbar)
-- Schnellstart: Icons neben dem Startknopf für häufig benutzte Programme, ausgewählt im AppDbEditor
+- Schnellstart: Icons neben dem Startknopf für häufig benutzte Programme, ausgewählt im AppDbEditor;
+  Rechtsklick auf ein Icon zum Verschieben, Bearbeiten und Entfernen
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
@@ -119,6 +120,7 @@ Categories=Utility;
 | `X-Amiga-WindowTitle` | AmigaDOS-Muster für die Fenstertitel, wenn der Name nicht hilft |
 | `X-Amiga-Launch` | `Workbench`: wie per Doppelklick (Tooltypes, Stack aus dem Icon, ohne Argumente), `Shell`: als Befehl. Ohne Angabe Workbench, wenn das Programm ein Icon und `Exec` keine Argumente hat |
 | `X-Amiga-QuickLaunch` | `true`: Icon im Schnellstart neben dem Startknopf |
+| `X-Amiga-QuickLaunchPosition` | Platz im Schnellstart (ab 1); ohne Angabe hinten, nach Namen |
 
 Die Dateien sind ISO-8859-1, nicht UTF-8. BenchBar startet AppDb selbst, wenn es im selben
 Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.

@@ -111,3 +111,18 @@ Fenster wieder zeigen
 ;
 MSG_CTX_EDIT_MENU
 Startmenü bearbeiten...
+;
+MSG_CTX_START
+Starten
+;
+MSG_CTX_ENTRY
+Eintrag bearbeiten...
+;
+MSG_CTX_LEFT
+Nach links
+;
+MSG_CTX_RIGHT
+Nach rechts
+;
+MSG_CTX_REMOVE
+Aus dem Schnellstart entfernen

@@ -11,7 +11,8 @@
  * - Name of the desktop for OnlyShowIn and NotShowIn is "Amiga".
  * - Own keys: X-Amiga-Launch (Workbench or Shell), X-Amiga-WindowTitle and
  *   X-Amiga-QuickLaunch (true: for a quick launch area; does not depend on
- *   NoDisplay, which is about menus).
+ *   NoDisplay, which is about menus). X-Amiga-QuickLaunchPosition is a number
+ *   from 1 on; applications without it come last.
  * - Exec makes an AmigaDOS command line. Field codes for files and icons are
  *   removed, since a menu passes no files.
  */
@@ -19,6 +20,8 @@
 #define DESKTOP_H
 
 #include "applist.h"
+
+#define QUICK_LAST 10000    /**< AppEntry.quick from the parser: no position */
 
 /** Result of the parser. */
 typedef enum DesktopError {
@@ -31,7 +34,8 @@ typedef enum DesktopError {
 
 /** What the parser finds. The strings point into the text of the file. */
 typedef struct DesktopFile {
-    AppEntry app;           /**< the application; id, program and command are not set */
+    AppEntry app;           /**< the application; id, program and command are not set, quick
+                                 is the position in the file, see packlist_write() */
     const char *exec;       /**< value of Exec */
     const char *try_exec;   /**< value of TryExec or NULL */
 } DesktopFile;

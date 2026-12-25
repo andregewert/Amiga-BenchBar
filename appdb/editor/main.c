@@ -6,12 +6,14 @@
  * programs do not have to know each other. The applications drawer is the
  * current directory while the program runs. Icons that are dropped on the
  * window become new entries, one dialog after the other. A second start brings the open
- * window to the front.
+ * window to the front. The argument ENTRY opens the dialog for an entry, also in
+ * a program that is running already: it is sent there as a message.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
 #include <exec/types.h>
+#include <exec/memory.h>
 #include <exec/ports.h>
 #include <dos/dos.h>
 #include <intuition/intuition.h>
@@ -30,6 +32,7 @@
 
 #include <string.h>
 
+#include "desktop.h"
 #include "drops.h"
 #include "editwin.h"
 #include "entries.h"
@@ -65,7 +68,14 @@ enum Column {
     COL_COUNT       /**< number of columns */
 };
 
-static struct MsgPort port;             /**< public port, finds a running program */
+/** Asks for the dialog of an entry; the receiver frees it, there is no reply. */
+struct EntryMessage {
+    struct Message msg;     /**< for exec */
+    char file[FILE_SIZE];   /**< name of the desktop file */
+};
+
+static struct MsgPort port;             /**< public port, finds a running program, gets EntryMessage */
+static ULONG port_signal;               /**< its signal mask, 0 if there is none */
 static BOOL port_added;                 /**< whether the port is in the system list */
 static const char *langs[MAX_LANGS];    /**< the user's languages */
 static int nlangs;                      /**< their number */
@@ -80,24 +90,39 @@ static Object *del;                     /**< button Delete */
 
 /**
  * @brief Register the public port, or ask a running program to show itself.
+ * @param entry Name of an entry to be opened, or NULL.
  * @return TRUE if this is the only one.
  */
-static BOOL single_instance(void)
+static BOOL single_instance(const char *entry)
 {
     struct MsgPort *other;
+    struct EntryMessage *m = NULL;
+    BYTE bit = AllocSignal(-1);
+
+    if (entry && strlen(entry) + sizeof ".desktop" <= FILE_SIZE &&
+        (m = AllocVec(sizeof *m, MEMF_PUBLIC | MEMF_CLEAR))) {
+        m->msg.mn_Length = sizeof *m;
+        strcpy(m->file, entry);
+        strcat(m->file, ".desktop");
+    }
 
     port.mp_Node.ln_Type = NT_MSGPORT;
     port.mp_Node.ln_Name = (char *)APPNAME;
-    port.mp_Flags = PA_IGNORE;
+    port.mp_Flags = bit != -1 ? PA_SIGNAL : PA_IGNORE;
+    port.mp_SigBit = bit;
     port.mp_SigTask = FindTask(NULL);
     Forbid();
     if ((other = FindPort((STRPTR)APPNAME))) {
+        if (m) PutMsg(other, &m->msg);
         Signal(other->mp_SigTask, SIGBREAKF_CTRL_F);
     } else {
-        AddPort(&port);
+        AddPort(&port);     /* this also prepares the list of messages */
         port_added = TRUE;
+        if (m) PutMsg(&port, &m->msg);
     }
     Permit();
+    if (port_added && bit != -1) port_signal = 1UL << bit;
+    else if (bit != -1) FreeSignal(bit);
     return port_added;
 }
 
@@ -217,6 +242,36 @@ static BOOL handle_drop(void)
     if ((e = entries_find(entries, drop.path))) edit_file(e, NULL);
     else edit_file(NULL, &drop);
     return TRUE;
+}
+
+/**
+ * @brief Open the dialog that another program or the arguments ask for.
+ * @return FALSE if there is no message.
+ */
+static BOOL handle_message(void)
+{
+    struct EntryMessage *m = (struct EntryMessage *)GetMsg(&port);
+    const Entry *e;
+
+    if (!m) return FALSE;
+    show_entries(m->file, -1);      /* it may be new */
+    e = selected();
+    if (e && !latin1_icmp(e->file, m->file)) edit_file(e, NULL);
+    else DisplayBeep(win->WScreen);
+    FreeVec(m);
+    return TRUE;
+}
+
+/** @brief Remove the public port and forget the messages that came too late. */
+static void remove_port(void)
+{
+    struct Message *m;
+
+    Forbid();
+    RemPort(&port);
+    while ((m = GetMsg(&port))) FreeVec(m);
+    Permit();
+    if (port_signal) FreeSignal(port.mp_SigBit);
 }
 
 /** @brief Delete the selected entry, if the user agrees. */
@@ -374,9 +429,10 @@ static BOOL run(void)
         for (;;) {
             /* before waiting: a dialog may have taken the signal and left icons in the queue */
             got = SetSignal(0, SIGBREAKF_CTRL_C);
-            while (!(got & SIGBREAKF_CTRL_C) && handle_drop()) got = SetSignal(0, SIGBREAKF_CTRL_C);
+            while (!(got & SIGBREAKF_CTRL_C) && (handle_message() || handle_drop()))
+                got = SetSignal(0, SIGBREAKF_CTRL_C);
             if (got & SIGBREAKF_CTRL_C) break;
-            got = Wait(ui_get(window, WINDOW_SigMask) | drops_signal() |
+            got = Wait(ui_get(window, WINDOW_SigMask) | drops_signal() | port_signal |
                        SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
             if (got & SIGBREAKF_CTRL_F) {
                 WindowToFront(win);
@@ -401,17 +457,17 @@ static BOOL run(void)
 int main(int argc, char **argv)
 {
     struct RDArgs *rda = NULL;
-    LONG args[1] = { 0 };
+    LONG args[2] = { 0 };
     const char *drawer = DRAWER;
     BPTR lock, old;
     int rc = RETURN_FAIL;
 
-    if (argc > 0 && !(rda = ReadArgs((STRPTR)"DRAWER", args, NULL))) {
+    if (argc > 0 && !(rda = ReadArgs((STRPTR)"DRAWER,ENTRY/K", args, NULL))) {
         PrintFault(IoErr(), (STRPTR)APPNAME);
         return RETURN_ERROR;
     }
     if (args[0]) drawer = (const char *)args[0];
-    if (single_instance()) {
+    if (single_instance((const char *)args[1])) {
         NewList(&nodes);
         locale_open();
         nlangs = locale_languages(langs, MAX_LANGS);
@@ -432,7 +488,7 @@ int main(int argc, char **argv)
         }
         ui_close();
         locale_close();
-        RemPort(&port);
+        remove_port();
     } else {
         rc = RETURN_OK;
     }

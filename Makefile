@@ -25,12 +25,12 @@ AMIGA   := main windows draw menu popup context clock calwin tip system icons pr
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) locale appdb_client))
 
 # the same for AppDb
-DBCORE  := desktop packlist
-DBAMIGA := main scan launch rexx
+DBCORE  := desktop packlist deskfile
+DBAMIGA := main scan launch rexx deskio quick
 DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) locale appdb_client))
 
 # the editor of AppDb's desktop files
-EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o desktop.o locale.o)
+EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o deskio.o desktop.o locale.o)
 
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o settings.o prefsfile.o locale.o)
@@ -113,7 +113,7 @@ $(B)/appdb/%.o: appdb/client/%.c $(HEADERS)
 
 $(B)/editor/%.o: appdb/editor/%.c $(HEADERS)
 	$(EDCC)
-$(B)/editor/desktop.o: appdb/src/desktop.c $(HEADERS)
+$(B)/editor/desk%.o: appdb/src/desk%.c $(HEADERS)
 	$(EDCC)
 $(B)/editor/%.o: common/%.c $(HEADERS)
 	$(EDCC)
@@ -159,9 +159,9 @@ test/appdbtest: appdb/test/appdbtest.c $(addprefix appdb/src/,$(addsuffix .c,$(D
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/include -o $@ \
 		appdb/test/appdbtest.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE)))
 
-test/deskfiletest: appdb/test/deskfiletest.c appdb/editor/deskfile.c appdb/src/desktop.c $(HEADERS)
-	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/editor -Iappdb/src -Iappdb/include -o $@ \
-		appdb/test/deskfiletest.c appdb/editor/deskfile.c appdb/src/desktop.c
+test/deskfiletest: appdb/test/deskfiletest.c appdb/src/deskfile.c appdb/src/desktop.c $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/include -o $@ \
+		appdb/test/deskfiletest.c appdb/src/deskfile.c appdb/src/desktop.c
 
 check: test/hosttest test/appdbtest test/deskfiletest
 	./test/hosttest

@@ -16,7 +16,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   cursor keys, Return and Esc
 - Also in the start menu: run a command (window of the Workbench), settings, restart
 - Recently used programs at the top of the start menu (can be switched off)
-- Quick launch: icons beside the start button for programs you often use, chosen in AppDbEditor
+- Quick launch: icons beside the start button for programs you often use, chosen in AppDbEditor;
+  right click on an icon for moving, editing and removing it
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
 - Hints: full title of the window or the long date when the mouse rests
@@ -116,6 +117,7 @@ Categories=Utility;
 | `X-Amiga-WindowTitle` | AmigaDOS pattern for the window titles, if the name does not help |
 | `X-Amiga-Launch` | `Workbench`: like a double click (tool types, stack of the icon, no arguments), `Shell`: as a command. Default: Workbench if the program has an icon and `Exec` no arguments |
 | `X-Amiga-QuickLaunch` | `true`: icon in the quick launch area beside the start button |
+| `X-Amiga-QuickLaunchPosition` | place in the quick launch area (from 1 on); without it at the end, by name |
 
 The files are ISO-8859-1, not UTF-8. BenchBar starts AppDb itself if it is in the same drawer or
 in `C:`. Exchange can end it.

@@ -203,9 +203,9 @@ static void test_startmenu(void)
     CHECK(startmenu_apps(&l, CAT_GAME, index, 5) == 3 && index[1] == 2 && index[2] == 4);
     CHECK(startmenu_apps(&l, CAT_GAME, index, 2) == 2);
     CHECK(startmenu_quick(&l, index, 5) == 0);
-    e[1].flags |= APPF_QUICK;
-    e[3].flags |= APPF_QUICK;   /* although it is not in the menu */
-    CHECK(startmenu_quick(&l, index, 5) == 2 && index[0] == 1 && index[1] == 3);
+    e[1].quick = 2;
+    e[3].quick = 1;   /* although it is not in the menu */
+    CHECK(startmenu_quick(&l, index, 5) == 2 && index[0] == 3 && index[1] == 1);
     CHECK(startmenu_quick(&l, index, 1) == 1);
 }
 

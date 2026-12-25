@@ -1,6 +1,6 @@
 /**
  * @file entries.c
- * @brief The desktop files of the current directory: list, read, write.
+ * @brief The desktop files of the current directory: list, names.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -13,11 +13,11 @@
 #include <string.h>
 
 #include "deskfile.h"
+#include "deskio.h"
 #include "desktop.h"
 #include "entries.h"
 
 #define SUFFIX     ".desktop"           /**< end of the file names */
-#define TEMP_FILE  "AppDbEditor.tmp"    /**< written first, then renamed */
 #define MAX_VALUE  512                  /**< longest name or command that is shown */
 
 static APTR pool;       /**< memory of the list or NULL */
@@ -111,7 +111,7 @@ LONG entries_read(const char *const *langs, int nlangs, Entry **first)
     struct Process *self = (struct Process *)FindTask(NULL);
     APTR old_window = self->pr_WindowPtr;
     struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
-    char *text = AllocVec(ENTRY_MAX + 1, MEMF_ANY);
+    char *text = AllocVec(DESKIO_MAX + 1, MEMF_ANY);
     BPTR lock = 0;
     LONG error = 0;
 
@@ -132,7 +132,7 @@ LONG entries_read(const char *const *langs, int nlangs, Entry **first)
             if (fib->fib_DirEntryType >= 0 || len <= suffix ||
                 latin1_icmp(name + len - suffix, SUFFIX))
                 continue;
-            if (entry_load(name, text)) *text = 0;      /* shown as faulty */
+            if (deskio_load(name, text)) *text = 0;      /* shown as faulty */
             if (!insert(first, name, text, langs, nlangs)) error = ERROR_NO_FREE_STORE;
         }
         if (!error && IoErr() != ERROR_NO_MORE_ENTRIES) error = IoErr();
@@ -178,64 +178,6 @@ void entries_free(void)
 {
     if (pool) DeletePool(pool);
     pool = NULL;
-}
-
-LONG entry_load(const char *file, char *text)
-{
-    BPTR fh = Open((STRPTR)file, MODE_OLDFILE);
-    LONG len, error = 0;
-
-    if (!fh) return IoErr();
-    len = Read(fh, text, ENTRY_MAX + 1);
-    if (len < 0) error = IoErr();
-    else if (len > ENTRY_MAX) error = ERROR_OBJECT_TOO_LARGE;
-    /* no text file: what follows the NUL would be lost when writing */
-    else if (memchr(text, 0, len)) error = ERROR_OBJECT_WRONG_TYPE;
-    else text[len] = 0;
-    Close(fh);
-    return error;
-}
-
-/**
- * @brief Give a file the comment and the protection bits of another one.
- * @param from The other file; nothing happens if it does not exist.
- * @param to The file.
- */
-static void copy_attributes(const char *from, const char *to)
-{
-    struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
-    BPTR lock = fib ? Lock((STRPTR)from, ACCESS_READ) : 0;
-
-    if (lock) {
-        if (Examine(lock, fib)) {
-            if (fib->fib_Comment[0]) SetComment((STRPTR)to, fib->fib_Comment);
-            SetProtection((STRPTR)to, fib->fib_Protection & ~FIBF_ARCHIVE);
-        }
-        UnLock(lock);
-    }
-    if (fib) FreeDosObject(DOS_FIB, fib);
-}
-
-LONG entry_save(const char *file, const char *text)
-{
-    BPTR fh = Open((STRPTR)TEMP_FILE, MODE_NEWFILE);
-    LONG len = strlen(text), error = 0;
-
-    if (!fh) return IoErr();
-    if (Write(fh, (APTR)text, len) != len) error = IoErr();
-    if (!Close(fh) && !error) error = IoErr();
-    if (!error) copy_attributes(file, TEMP_FILE);
-    if (!error && !DeleteFile((STRPTR)file)) {
-        error = IoErr();
-        if (error == ERROR_OBJECT_NOT_FOUND) error = 0;
-    }
-    if (!error && !Rename((STRPTR)TEMP_FILE, (STRPTR)file)) return IoErr();
-    if (error) {
-        /* it may have got a set protection against deletion */
-        SetProtection((STRPTR)TEMP_FILE, 0);
-        DeleteFile((STRPTR)TEMP_FILE);
-    }
-    return error;
 }
 
 BOOL entry_new_name(const char *name, char *file)

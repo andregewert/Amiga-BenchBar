@@ -113,14 +113,15 @@ static char *trim(char *s)
 enum Key {
     K_TYPE, K_NAME, K_GENERIC, K_COMMENT, K_ICON, K_EXEC, K_TRYEXEC, K_PATH, K_CATEGORIES,
     K_WMCLASS, K_TITLE, K_LAUNCH, K_NODISPLAY, K_HIDDEN, K_TERMINAL, K_ONLYSHOW, K_NOTSHOW,
-    K_QUICK, K_COUNT
+    K_QUICK, K_POSITION, K_COUNT
 };
 
 /** Names of the keys, in the order of enum Key. */
 static const char *const key_names[K_COUNT] = {
     "Type", "Name", "GenericName", "Comment", "Icon", "Exec", "TryExec", "Path", "Categories",
     "StartupWMClass", "X-Amiga-WindowTitle", "X-Amiga-Launch", "NoDisplay", "Hidden",
-    "Terminal", "OnlyShowIn", "NotShowIn", "X-Amiga-QuickLaunch"
+    "Terminal", "OnlyShowIn", "NotShowIn", "X-Amiga-QuickLaunch",
+    "X-Amiga-QuickLaunchPosition"
 };
 
 /**
@@ -150,6 +151,24 @@ static int language_rank(const char *lang, const char *const *langs, int nlangs)
 static int is_true(const char *value)
 {
     return value && !strcmp(value, "true");
+}
+
+/**
+ * @brief Read a position in the quick launch area.
+ * @param value The value or NULL.
+ * @return A number from 1 to #QUICK_LAST, which also stands for no or a wrong
+ *         value.
+ */
+static unsigned long position(const char *value)
+{
+    unsigned long n = 0;
+
+    if (!value) return QUICK_LAST;
+    for (; *value; value++) {
+        if (*value < '0' || *value > '9') return QUICK_LAST;
+        if (n < QUICK_LAST) n = n * 10 + *value - '0';
+    }
+    return n && n < QUICK_LAST ? n : QUICK_LAST;
 }
 
 DesktopError desktop_parse(char *text, const char *const *langs, int nlangs, DesktopFile *out)
@@ -210,7 +229,7 @@ DesktopError desktop_parse(char *text, const char *const *langs, int nlangs, Des
     if (is_true(value[K_NODISPLAY]) || desktop_has(value[K_NOTSHOW], "Amiga") ||
         (value[K_ONLYSHOW] && !desktop_has(value[K_ONLYSHOW], "Amiga")))
         out->app.flags |= APPF_NODISPLAY;
-    if (is_true(value[K_QUICK])) out->app.flags |= APPF_QUICK;
+    if (is_true(value[K_QUICK])) out->app.quick = position(value[K_POSITION]);
     if (is_true(value[K_TERMINAL])) out->app.flags |= APPF_TERMINAL;
     if (value[K_LAUNCH]) {
         if (!latin1_icmp(value[K_LAUNCH], "Workbench")) out->app.flags |= APPF_WORKBENCH;

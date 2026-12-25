@@ -68,6 +68,9 @@
 #define FAST_LOOKS       5      /**< number of looks at that interval */
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
 #define CLOSE_TRIES      10     /**< looks to wait until a window to be closed is active */
+/** The paths of AppDbEditor for start_tool(). */
+#define EDITOR "PROGDIR:AppDbEditor", "SYS:Tools/AppDbEditor"
+
 #define APPDB_TRIES      60     /**< attempts to reach AppDb after starting it */
 
 /** Stack of the program (the Workbench may give only 4 KB); datatypes need some. */
@@ -117,12 +120,18 @@ typedef enum Command {
     CMD_ALL,        /**< hide all windows, or show them again */
     CMD_EDIT,       /**< start AppDbEditor */
     CMD_SETTINGS,   /**< start BenchBarPrefs */
-    CMD_QUIT        /**< end the bar */
+    CMD_QUIT,       /**< end the bar */
+    CMD_LAUNCH,     /**< quick launch: start the application */
+    CMD_ENTRY,      /**< quick launch: edit its entry */
+    CMD_LEFT,       /**< quick launch: move it to the left */
+    CMD_RIGHT,      /**< quick launch: move it to the right */
+    CMD_REMOVE      /**< quick launch: remove it */
 } Command;
 
 static struct Window *restart_ask;  /**< requester for restarting, or NULL */
 static Command context_first;       /**< command of the first item, the others follow */
-static const void *context_id;      /**< the window of the context menu, NULL: the bar */
+static const void *context_id;      /**< the window of the context menu, NULL: something else */
+static int context_quick;           /**< its quick launch button, for CMD_LAUNCH and more */
 
 /**
  * @brief Show an error in a requester.
@@ -702,6 +711,15 @@ static void clicked(int index)
     }
 }
 
+/**
+ * @brief Start the application of a quick launch button.
+ * @param i The button.
+ */
+static void launch_quick(int i)
+{
+    if (appdb_launch(apps->entry[bar.quick[i]].id) != APPDB_OK) DisplayBeep(screen);
+}
+
 /** @brief Open the calendar above the clock. */
 static void open_calendar(void)
 {
@@ -755,9 +773,7 @@ static void handle(ULONG class, UWORD code, int x, int y)
         pressed = LAYOUT_NONE;
         if (hit == held && hit >= 0) clicked(hit);
         if (hit == held && hit == LAYOUT_CLOCK) open_calendar();
-        if (hit == held && hit <= LAYOUT_QUICK &&
-            appdb_launch(apps->entry[bar.quick[LAYOUT_QUICK - hit]].id) != APPDB_OK)
-            DisplayBeep(screen);
+        if (hit == held && hit <= LAYOUT_QUICK) launch_quick(LAYOUT_QUICK - hit);
         held = LAYOUT_NONE;
     } else if (class == IDCMP_INACTIVEWINDOW) {
         held = pressed = LAYOUT_NONE;
@@ -864,11 +880,12 @@ static void tick(void)
  *
  * @param own Its path in the drawer of the bar.
  * @param installed Its path after the installation.
+ * @param args Its arguments, at most 250 characters.
  */
-static void start_tool(const char *own, const char *installed)
+static void start_tool(const char *own, const char *installed, const char *args)
 {
     const char *names[2];
-    char command[260];
+    char command[512];
     BPTR lock, in;
     int i;
 
@@ -880,10 +897,11 @@ static void start_tool(const char *own, const char *installed)
         if (!(lock = Lock((STRPTR)names[i], ACCESS_READ))) continue;
         /* PROGDIR: means another drawer in the new Shell, so use the full path */
         command[0] = '"';
-        ok = NameFromLock(lock, (STRPTR)command + 1, sizeof command - 2);
+        ok = NameFromLock(lock, (STRPTR)command + 1, sizeof command - 254);
         UnLock(lock);
         if (!ok || !(in = Open((STRPTR)"NIL:", MODE_OLDFILE))) continue;
-        strcat(command, "\"");
+        strcat(command, "\" ");
+        strcat(command, args);
         if (SystemTags((STRPTR)command, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
                        TAG_DONE) != -1)
             return;
@@ -895,17 +913,18 @@ static void start_tool(const char *own, const char *installed)
 /** @brief Open the settings. */
 static void start_prefs(void)
 {
-    start_tool("PROGDIR:BenchBarPrefs", "SYS:Prefs/BenchBarPrefs");
+    start_tool("PROGDIR:BenchBarPrefs", "SYS:Prefs/BenchBarPrefs", "");
 }
 
 /**
  * @brief Open the context menu.
  * @param x Position of the mouse in the bar.
- * @param hit Its button (see layout_hit()): a window, or #LAYOUT_NONE for the bar.
+ * @param hit Its button (see layout_hit()): a window, a quick launch button,
+ *            everything else means the bar.
  */
 static void open_context(int x, int hit)
 {
-    ContextItem items[4];
+    ContextItem items[5];
     int n = 0;
 
     tip_close();
@@ -925,6 +944,21 @@ static void open_context(int x, int hit)
         items[n].text = MSG_CTX_CLOSE;
         items[n++].enabled = (can & WINDOW_CAN_CLOSE) != 0;
         x = layout.button[hit].x;
+    } else if (hit <= LAYOUT_QUICK) {
+        context_quick = LAYOUT_QUICK - hit;
+        context_first = CMD_LAUNCH;
+        context_id = NULL;
+        items[n].text = MSG_CTX_START;
+        items[n++].enabled = TRUE;
+        items[n].text = MSG_CTX_ENTRY;
+        items[n++].enabled = TRUE;
+        items[n].text = MSG_CTX_LEFT;
+        items[n++].enabled = context_quick > 0;
+        items[n].text = MSG_CTX_RIGHT;
+        items[n++].enabled = context_quick < bar.quick_count - 1;
+        items[n].text = MSG_CTX_REMOVE;
+        items[n++].enabled = TRUE;
+        x = layout.quick[context_quick].x;
     } else {
         BOOL again = winlist_together(&bar.windows) >= 0;
 
@@ -979,6 +1013,42 @@ static void window_command(Command command, int index)
 }
 
 /**
+ * @brief Open an entry of the start menu in AppDbEditor.
+ * @param id AppEntry.id of the application.
+ */
+static void edit_entry(const char *id)
+{
+    char args[250] = "ENTRY \"", *d = args + strlen(args);
+
+    /* '*' is the escape character of AmigaDOS inside quotes */
+    for (; *id && d < args + sizeof args - 4; id++) {
+        if (*id == '"' || *id == '*') *d++ = '*';
+        *d++ = *id;
+    }
+    strcpy(d, "\"");
+    start_tool(EDITOR, args);
+}
+
+/**
+ * @brief Carry out a command for a quick launch button.
+ * @param command The command.
+ * @param i The button.
+ */
+static void quick_command(Command command, int i)
+{
+    const char *id = apps->entry[bar.quick[i]].id;
+    LONG result = APPDB_OK;
+
+    if (command == CMD_LAUNCH) launch_quick(i);
+    else if (command == CMD_ENTRY) edit_entry(id);
+    /* the places are counted from 1 on */
+    else if (command == CMD_LEFT) result = appdb_quick(id, i);
+    else if (command == CMD_RIGHT) result = appdb_quick(id, i + 2);
+    else result = appdb_quick(id, 0);
+    if (result != APPDB_OK) DisplayBeep(screen);
+}
+
+/**
  * @brief Carry out what the user has chosen in the context menu.
  * @param chosen Result of context_events().
  */
@@ -988,13 +1058,15 @@ static void context_action(int chosen)
     int i;
 
     if (chosen == CONTEXT_NOTHING) return;
-    close_menu(TRUE);
+    close_menu(chosen == CONTEXT_CANCEL || command != CMD_LAUNCH);
     if (chosen == CONTEXT_CANCEL) return;
-    if (command == CMD_ALL) {
+    if (command >= CMD_LAUNCH) {
+        quick_command(command, context_quick);
+    } else if (command == CMD_ALL) {
         toggle_all();
         look_soon();
     } else if (command == CMD_EDIT) {
-        start_tool("PROGDIR:AppDbEditor", "SYS:Tools/AppDbEditor");
+        start_tool(EDITOR, "");
     } else if (command == CMD_SETTINGS) {
         start_prefs();
     } else if (command == CMD_QUIT) {

@@ -63,8 +63,12 @@ int startmenu_quick(const AppList *apps, short *index, int max)
     unsigned long i;
     int n = 0;
 
-    for (i = 0; i < apps->count && n < max; i++) {
-        if (apps->entry[i].flags & APPF_QUICK) index[n++] = (short)i;
+    for (i = 0; i < apps->count; i++) {
+        unsigned long place = apps->entry[i].quick;
+
+        if (!place || place > (unsigned long)max) continue;
+        index[place - 1] = (short)i;
+        n++;    /* there are no gaps, so this is the largest place, too */
     }
     return n;
 }
