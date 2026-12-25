@@ -21,6 +21,7 @@ typedef enum MenuAction {
     MENU_NOTHING,   /**< nothing to do */
     MENU_CANCEL,    /**< the menu shall be closed */
     MENU_LAUNCH,    /**< an application was chosen, see menu_choice() */
+    MENU_CONTEXT,   /**< an application was clicked with the right button, see menu_choice() */
     /* the fixed commands, in the order of their texts from MSG_MENU_RUN on */
     MENU_RUN,       /**< run a command */
     MENU_SETTINGS,  /**< open the settings */
@@ -101,8 +102,8 @@ MenuAction menu_tick(const void *active);
 
 /**
  * @brief The application chosen last.
- * @return Its AppEntry.id.
+ * @return Its entry in the list given to menu_open().
  */
-const char *menu_choice(void);
+const AppEntry *menu_choice(void);
 
 #endif

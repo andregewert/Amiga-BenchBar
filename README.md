@@ -13,7 +13,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   AppDbEditor, settings and quit
 - Key for switching from window to window (default Ctrl-Tab, backwards with Shift)
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
-  cursor keys, Return and Esc
+  cursor keys, Return and Esc; a letter jumps to the next entry that starts with it
+- Right click on a program in the start menu: start it, edit it, add it to the quick launch area
 - Also in the start menu: run a command (window of the Workbench), settings, restart
 - Recently used programs at the top of the start menu (can be switched off)
 - Quick launch: icons beside the start button for programs you often use, chosen in AppDbEditor;

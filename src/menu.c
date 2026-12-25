@@ -42,7 +42,7 @@ static short sub_app[MAX_APPS];     /**< applications in sub, places in apps */
 static int sub_cat = ITEM_NONE;     /**< item of root that is open in sub */
 static BOOL keys_in_sub;            /**< whether the cursor keys move in sub */
 static int ticks;                   /**< menu_tick() calls until root became active */
-static const char *choice;          /**< the application chosen last */
+static const AppEntry *choice;          /**< the application chosen last */
 
 /**
  * @brief The application of an item.
@@ -254,7 +254,7 @@ ULONG menu_signals(void)
            (sub.win ? 1UL << sub.win->UserPort->mp_SigBit : 0);
 }
 
-const char *menu_choice(void)
+const AppEntry *menu_choice(void)
 {
     return choice;
 }
@@ -288,7 +288,7 @@ static MenuAction select_item(Popup *p, int item)
 {
     if (item < 0) return MENU_NOTHING;
     if (app_of(p, item) != NO_ICON) {
-        choice = apps->entry[app_of(p, item)].id;
+        choice = &apps->entry[app_of(p, item)];
         return MENU_LAUNCH;
     }
     if (item >= fixed) return MENU_RUN + item - fixed;
@@ -310,6 +310,46 @@ MenuAction menu_mouse(int x, int y, BOOL released)
     set_hover(p, item);
     if (p == &sub) set_hover(&root, sub_cat);
     return released ? select_item(p, item) : MENU_NOTHING;
+}
+
+/**
+ * @brief Handle a click with the right button.
+ * @param x Horizontal position on the screen.
+ * @param y Vertical position on the screen.
+ * @return #MENU_CONTEXT if it was on an application.
+ */
+static MenuAction right_click(int x, int y)
+{
+    Popup *p = &sub;
+    int item;
+
+    menu_mouse(x, y, FALSE);        /* highlight it */
+    if (!item_at(p, x, y, &item)) {
+        p = &root;
+        if (!item_at(p, x, y, &item)) return MENU_NOTHING;
+    }
+    if (app_of(p, item) == NO_ICON) return MENU_NOTHING;
+    choice = &apps->entry[app_of(p, item)];
+    return MENU_CONTEXT;
+}
+
+/**
+ * @brief Highlight the next item that starts with a letter.
+ * @param p The window.
+ * @param letter The letter.
+ */
+static void find_letter(Popup *p, int letter)
+{
+    int n = p->view.count, start = p->hover < 0 ? ITEM_NONE : p->hover, i;
+
+    for (i = 1; i <= n; i++) {
+        int item = (start + i) % n;
+
+        if (startmenu_starts(label(p, item), letter)) {
+            set_hover(p, item);
+            return;
+        }
+    }
 }
 
 /**
@@ -347,6 +387,8 @@ static MenuAction key(UWORD code)
             set_hover(&sub, 0);
         }
         break;
+    default:
+        if (popup_char()) find_letter(p, popup_char());
     }
     return MENU_NOTHING;
 }
@@ -364,6 +406,8 @@ MenuAction menu_events(void)
         if (class == IDCMP_RAWKEY) action = key(code);
         else if (class == IDCMP_MOUSEMOVE) action = menu_mouse(x, y, FALSE);
         else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) action = menu_mouse(x, y, TRUE);
+        /* not when it goes down: letting it go would already choose in the context menu */
+        else if (class == IDCMP_MOUSEBUTTONS && code == MENUUP) action = right_click(x, y);
     }
     return action;
 }

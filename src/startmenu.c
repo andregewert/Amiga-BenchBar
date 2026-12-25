@@ -73,6 +73,27 @@ int startmenu_quick(const AppList *apps, short *index, int max)
     return n;
 }
 
+/**
+ * @brief Reduce a character to its lower case letter without accent.
+ * @param c The character (ISO-8859-1).
+ * @return The letter, or the character itself.
+ */
+static int plain(int c)
+{
+    /* 0xE0-0xFF */
+    static const char base[] = "aaaaaaaceeeeiiiidnooooo/ouuuuypy";
+
+    c &= 0xFF;
+    if (c == 0xDF) return 's';
+    if ((c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xDE && c != 0xD7)) c += 0x20;
+    return c >= 0xE0 ? base[c - 0xE0] : c;
+}
+
+int startmenu_starts(const char *name, int letter)
+{
+    return *name && letter && plain(*name) == plain(letter);
+}
+
 void menuview_init(MenuView *v, int count, int max_rows)
 {
     v->count = count;

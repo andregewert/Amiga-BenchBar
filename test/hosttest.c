@@ -207,6 +207,11 @@ static void test_startmenu(void)
     e[3].quick = 1;   /* although it is not in the menu */
     CHECK(startmenu_quick(&l, index, 5) == 2 && index[0] == 3 && index[1] == 1);
     CHECK(startmenu_quick(&l, index, 1) == 1);
+
+    CHECK(startmenu_starts("Clock", 'c') && startmenu_starts("clock", 'C'));
+    CHECK(startmenu_starts("\326l", 'o') && startmenu_starts("Ofen", 0xF6));
+    CHECK(startmenu_starts("3D", '3') && !startmenu_starts("Clock", 'l'));
+    CHECK(!startmenu_starts("", 'a') && !startmenu_starts("", 0) && !startmenu_starts("a", 0));
 }
 
 /** @brief The applications started last: order, limits, file, lookup. */

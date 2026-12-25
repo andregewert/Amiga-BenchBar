@@ -47,6 +47,14 @@ int startmenu_apps(const AppList *apps, int category, short *index, int max);
  */
 int startmenu_quick(const AppList *apps, short *index, int max);
 
+/**
+ * @brief Test whether a name starts with a typed letter.
+ * @param name The name.
+ * @param letter The letter; case and accents do not matter.
+ * @return Non-zero if it does.
+ */
+int startmenu_starts(const char *name, int letter);
+
 /** @name Results of menuview_item() that are no items */
 /** @{ */
 #define ITEM_NONE (-1)  /**< nothing */

@@ -3,12 +3,22 @@
  * @brief What the windows of the menus and the calendar share.
  */
 #include <exec/types.h>
+#include <devices/inputevent.h>
 #include <intuition/intuition.h>
 
 #include <proto/exec.h>
 #include <proto/intuition.h>
+#include <proto/keymap.h>
+
+#include <string.h>
 
 #include "popup.h"
+
+#define NO_TEXT (IEQUALIFIER_CONTROL | IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND) /**< no typing */
+
+struct Library *KeymapBase = NULL;  /**< V37 for MapRawKey(), or NULL; opened by main.c */
+
+static int typed;                   /**< character of the last key, see popup_char() */
 
 struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOOL activate)
 {
@@ -31,6 +41,27 @@ struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOO
     return win;
 }
 
+/**
+ * @brief Find the character of a key with the user's keymap.
+ * @param msg The message with the key.
+ * @return See popup_char().
+ */
+static int map_key(const struct IntuiMessage *msg)
+{
+    struct InputEvent ie;
+    UBYTE c[8];
+
+    if (!KeymapBase || (msg->Code & IECODE_UP_PREFIX) || (msg->Qualifier & NO_TEXT)) return 0;
+    memset(&ie, 0, sizeof ie);
+    ie.ie_Class = IECLASS_RAWKEY;
+    ie.ie_Code = msg->Code;
+    ie.ie_Qualifier = msg->Qualifier;
+    /* the keys before, for accents */
+    if (msg->IAddress) ie.ie_EventAddress = *(APTR *)msg->IAddress;
+    if (MapRawKey(&ie, (STRPTR)c, sizeof c, NULL) != 1) return 0;
+    return c[0] > ' ' && (c[0] < 0x7F || c[0] > 0xA0) ? c[0] : 0;
+}
+
 BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y)
 {
     struct IntuiMessage *msg;
@@ -40,6 +71,13 @@ BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y
     *code = msg->Code;
     *x = msg->MouseX + win->LeftEdge;
     *y = msg->MouseY + win->TopEdge;
+    /* the reply makes the message invalid */
+    typed = msg->Class == IDCMP_RAWKEY ? map_key(msg) : 0;
     ReplyMsg((struct Message *)msg);
     return TRUE;
+}
+
+int popup_char(void)
+{
+    return typed;
 }

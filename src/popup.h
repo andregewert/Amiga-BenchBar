@@ -46,4 +46,11 @@ struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOO
  */
 BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y);
 
+/**
+ * @brief The character of the key in the last message of popup_message().
+ * @return The character (ISO-8859-1), 0 if the key makes no printable one, or
+ *         Ctrl or an Amiga key is held down.
+ */
+int popup_char(void);
+
 #endif

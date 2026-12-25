@@ -130,3 +130,6 @@ Move right
 ;
 MSG_CTX_REMOVE (//)
 Remove from quick launch
+;
+MSG_CTX_ADD (//)
+Add to quick launch

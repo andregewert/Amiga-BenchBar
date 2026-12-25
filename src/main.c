@@ -78,6 +78,7 @@ unsigned long __stack = 32768;
 
 struct IntuitionBase *IntuitionBase = NULL; /**< V47 for HideWindow() */
 struct GfxBase *GfxBase = NULL;             /**< V39 for AllocBitMap() */
+extern struct Library *KeymapBase;          /* popup.c */
 struct Library *LayersBase = NULL;          /**< V45 for LAYERHIDDEN */
 
 /** Version string for the Version command. */
@@ -121,17 +122,21 @@ typedef enum Command {
     CMD_EDIT,       /**< start AppDbEditor */
     CMD_SETTINGS,   /**< start BenchBarPrefs */
     CMD_QUIT,       /**< end the bar */
-    CMD_LAUNCH,     /**< quick launch: start the application */
-    CMD_ENTRY,      /**< quick launch: edit its entry */
+    CMD_LAUNCH,     /**< start the application */
+    CMD_ENTRY,      /**< edit its entry */
     CMD_LEFT,       /**< quick launch: move it to the left */
     CMD_RIGHT,      /**< quick launch: move it to the right */
-    CMD_REMOVE      /**< quick launch: remove it */
+    CMD_REMOVE,     /**< quick launch: remove it */
+    CMD_ADD         /**< start menu: add it to the quick launch area */
 } Command;
 
 static struct Window *restart_ask;  /**< requester for restarting, or NULL */
-static Command context_first;       /**< command of the first item, the others follow */
+static ContextItem context_item[CONTEXT_MAX];       /**< items of the context menu */
+static Command context_command[CONTEXT_MAX];        /**< their commands */
+static int context_count;           /**< their number */
 static const void *context_id;      /**< the window of the context menu, NULL: something else */
-static int context_quick;           /**< its quick launch button, for CMD_LAUNCH and more */
+static const AppEntry *context_app; /**< its application, for CMD_LAUNCH and more */
+static BOOL context_menu;           /**< whether that was clicked in the start menu */
 
 /**
  * @brief Show an error in a requester.
@@ -316,6 +321,7 @@ static BOOL setup(void)
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 47);
     GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
     LayersBase = OpenLibrary((STRPTR)"layers.library", 45);
+    KeymapBase = OpenLibrary((STRPTR)"keymap.library", 37);
     if (!IntuitionBase || !GfxBase || !LayersBase) {
         if (!IntuitionBase)
             IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 36);
@@ -366,6 +372,7 @@ static void cleanup(void)
         DeleteIORequest((struct IORequest *)timer);
     }
     if (timer_port) DeleteMsgPort(timer_port);
+    if (KeymapBase) CloseLibrary(KeymapBase);
     if (LayersBase) CloseLibrary(LayersBase);
     if (GfxBase) CloseLibrary((struct Library *)GfxBase);
     if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
@@ -374,6 +381,7 @@ static void cleanup(void)
 
 static void update(BOOL force);
 static void start_prefs(void);
+static void open_app_context(const AppEntry *app);
 
 /** @brief Compute the geometry and draw the bar. */
 static void redraw(void)
@@ -482,17 +490,30 @@ static void handle_restart(void)
 }
 
 /**
+ * @brief Start an application.
+ * @param app The application.
+ * @param remember Whether it is recently used from now on; not if it is always
+ *                 one click away.
+ */
+static void launch(const AppEntry *app, BOOL remember)
+{
+    if (appdb_launch(app->id) != APPDB_OK) DisplayBeep(screen);
+    else if (remember && settings.recent && recent_add(&recent, app->id)) recentfile_write(&recent);
+}
+
+/**
  * @brief Carry out what the user has chosen in the start menu.
  * @param action The choice.
  */
 static void menu_action(MenuAction action)
 {
     if (action == MENU_LAUNCH) {
-        const char *id = menu_choice();     /* in the list, not in the menu */
+        const AppEntry *app = menu_choice();    /* in the list, not in the menu */
 
         close_menu(FALSE);
-        if (appdb_launch(id) != APPDB_OK) DisplayBeep(screen);
-        else if (settings.recent && recent_add(&recent, id)) recentfile_write(&recent);
+        launch(app, TRUE);
+    } else if (action == MENU_CONTEXT) {
+        open_app_context(menu_choice());
     } else if (action != MENU_NOTHING) {
         close_menu(TRUE);
         if (action == MENU_RUN && !system_execute()) DisplayBeep(screen);
@@ -711,15 +732,6 @@ static void clicked(int index)
     }
 }
 
-/**
- * @brief Start the application of a quick launch button.
- * @param i The button.
- */
-static void launch_quick(int i)
-{
-    if (appdb_launch(apps->entry[bar.quick[i]].id) != APPDB_OK) DisplayBeep(screen);
-}
-
 /** @brief Open the calendar above the clock. */
 static void open_calendar(void)
 {
@@ -773,7 +785,8 @@ static void handle(ULONG class, UWORD code, int x, int y)
         pressed = LAYOUT_NONE;
         if (hit == held && hit >= 0) clicked(hit);
         if (hit == held && hit == LAYOUT_CLOCK) open_calendar();
-        if (hit == held && hit <= LAYOUT_QUICK) launch_quick(LAYOUT_QUICK - hit);
+        if (hit == held && hit <= LAYOUT_QUICK)
+            launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], FALSE);
         held = LAYOUT_NONE;
     } else if (class == IDCMP_INACTIVEWINDOW) {
         held = pressed = LAYOUT_NONE;
@@ -862,7 +875,7 @@ static void tick(void)
     if (win) {
         update(FALSE);
         /* bar.current is up to date now, for the focus */
-        menu_action(menu_tick(IntuitionBase->ActiveWindow));
+        if (!context_is_open()) menu_action(menu_tick(IntuitionBase->ActiveWindow));
         if (context_tick(IntuitionBase->ActiveWindow) == CONTEXT_CANCEL ||
             (context_is_open() && context_id && winlist_find(&bar.windows, context_id) < 0))
             close_menu(TRUE);
@@ -917,64 +930,92 @@ static void start_prefs(void)
 }
 
 /**
- * @brief Open the context menu.
+ * @brief Add an item to the context menu that is being made.
+ * @param text Number of its label.
+ * @param command Its command.
+ * @param enabled Whether it can be chosen.
+ */
+static void add_item(LONG text, Command command, BOOL enabled)
+{
+    context_item[context_count].text = text;
+    context_item[context_count].enabled = enabled;
+    context_command[context_count++] = command;
+}
+
+/**
+ * @brief Open the context menu with the items that were added.
+ * @param x Its left edge.
+ * @param top Its upper edge.
+ */
+static void show_context(int x, int top)
+{
+    context_close();    /* a second click may come before the menu is active */
+    if (context_open(&canvas, win, x, top, context_item, context_count)) start_timer();
+    else DisplayBeep(screen);
+}
+
+/**
+ * @brief Open the context menu of the bar.
  * @param x Position of the mouse in the bar.
  * @param hit Its button (see layout_hit()): a window, a quick launch button,
  *            everything else means the bar.
  */
 static void open_context(int x, int hit)
 {
-    ContextItem items[5];
-    int n = 0;
-
     tip_close();
+    context_count = 0;
+    context_id = NULL;
+    context_app = NULL;
+    context_menu = FALSE;
     if (hit >= 0) {
         const WinEntry *e = &bar.windows.entry[hit];
         int can = windows_abilities(screen, e->id);
 
-        /* in the order of enum Command */
-        context_first = CMD_TOGGLE;
         context_id = e->id;
-        items[n].text = e->hidden ? MSG_CTX_SHOW : MSG_CTX_HIDE;
-        items[n++].enabled = TRUE;
-        items[n].text = MSG_CTX_BACK;
-        items[n++].enabled = !e->hidden;
-        items[n].text = MSG_CTX_ZOOM;
-        items[n++].enabled = !e->hidden && (can & WINDOW_CAN_ZOOM);
-        items[n].text = MSG_CTX_CLOSE;
-        items[n++].enabled = (can & WINDOW_CAN_CLOSE) != 0;
+        add_item(e->hidden ? MSG_CTX_SHOW : MSG_CTX_HIDE, CMD_TOGGLE, TRUE);
+        add_item(MSG_CTX_BACK, CMD_BACK, !e->hidden);
+        add_item(MSG_CTX_ZOOM, CMD_ZOOM, !e->hidden && (can & WINDOW_CAN_ZOOM));
+        add_item(MSG_CTX_CLOSE, CMD_CLOSE, (can & WINDOW_CAN_CLOSE) != 0);
         x = layout.button[hit].x;
     } else if (hit <= LAYOUT_QUICK) {
-        context_quick = LAYOUT_QUICK - hit;
-        context_first = CMD_LAUNCH;
-        context_id = NULL;
-        items[n].text = MSG_CTX_START;
-        items[n++].enabled = TRUE;
-        items[n].text = MSG_CTX_ENTRY;
-        items[n++].enabled = TRUE;
-        items[n].text = MSG_CTX_LEFT;
-        items[n++].enabled = context_quick > 0;
-        items[n].text = MSG_CTX_RIGHT;
-        items[n++].enabled = context_quick < bar.quick_count - 1;
-        items[n].text = MSG_CTX_REMOVE;
-        items[n++].enabled = TRUE;
-        x = layout.quick[context_quick].x;
+        int i = LAYOUT_QUICK - hit;
+
+        context_app = &apps->entry[bar.quick[i]];
+        add_item(MSG_CTX_START, CMD_LAUNCH, TRUE);
+        add_item(MSG_CTX_ENTRY, CMD_ENTRY, TRUE);
+        add_item(MSG_CTX_LEFT, CMD_LEFT, i > 0);
+        add_item(MSG_CTX_RIGHT, CMD_RIGHT, i < bar.quick_count - 1);
+        add_item(MSG_CTX_REMOVE, CMD_REMOVE, TRUE);
+        x = layout.quick[i].x;
     } else {
         BOOL again = winlist_together(&bar.windows) >= 0;
 
-        context_first = CMD_ALL;
-        context_id = NULL;
-        items[n].text = again ? MSG_CTX_SHOW_ALL : MSG_CTX_HIDE_ALL;
-        items[n++].enabled = again || any_visible();
-        items[n].text = MSG_CTX_EDIT_MENU;
-        items[n++].enabled = TRUE;
-        items[n].text = MSG_CTX_SETTINGS;
-        items[n++].enabled = TRUE;
-        items[n].text = MSG_CTX_QUIT;
-        items[n++].enabled = TRUE;
+        add_item(again ? MSG_CTX_SHOW_ALL : MSG_CTX_HIDE_ALL, CMD_ALL, again || any_visible());
+        add_item(MSG_CTX_EDIT_MENU, CMD_EDIT, TRUE);
+        add_item(MSG_CTX_SETTINGS, CMD_SETTINGS, TRUE);
+        add_item(MSG_CTX_QUIT, CMD_QUIT, TRUE);
     }
-    if (context_open(&canvas, win, x, items, n)) start_timer();
-    else DisplayBeep(screen);
+    show_context(x, win->TopEdge);
+}
+
+/**
+ * @brief Open the context menu of an application in the start menu.
+ *
+ * The start menu stays open below it; both close together.
+ *
+ * @param app The application.
+ */
+static void open_app_context(const AppEntry *app)
+{
+    context_count = 0;
+    context_id = NULL;
+    context_app = app;
+    context_menu = TRUE;
+    add_item(MSG_CTX_START, CMD_LAUNCH, TRUE);
+    add_item(MSG_CTX_ENTRY, CMD_ENTRY, TRUE);
+    if (app->quick) add_item(MSG_CTX_REMOVE, CMD_REMOVE, TRUE);
+    else add_item(MSG_CTX_ADD, CMD_ADD, settings.quick != 0);
+    show_context(screen->MouseX, screen->MouseY);
 }
 
 /**
@@ -1030,21 +1071,23 @@ static void edit_entry(const char *id)
 }
 
 /**
- * @brief Carry out a command for a quick launch button.
+ * @brief Carry out a command for an application.
  * @param command The command.
- * @param i The button.
+ * @param app The application.
  */
-static void quick_command(Command command, int i)
+static void app_command(Command command, const AppEntry *app)
 {
-    const char *id = apps->entry[bar.quick[i]].id;
     LONG result = APPDB_OK;
 
-    if (command == CMD_LAUNCH) launch_quick(i);
-    else if (command == CMD_ENTRY) edit_entry(id);
-    /* the places are counted from 1 on */
-    else if (command == CMD_LEFT) result = appdb_quick(id, i);
-    else if (command == CMD_RIGHT) result = appdb_quick(id, i + 2);
-    else result = appdb_quick(id, 0);
+    switch (command) {
+    case CMD_LAUNCH: launch(app, context_menu); break;
+    case CMD_ENTRY: edit_entry(app->id); break;
+    case CMD_LEFT: result = appdb_quick(app->id, app->quick - 1); break;
+    case CMD_RIGHT: result = appdb_quick(app->id, app->quick + 1); break;
+    case CMD_REMOVE: result = appdb_quick(app->id, 0); break;
+    case CMD_ADD: result = appdb_quick(app->id, ~0UL); break;     /* at the end */
+    default: break;
+    }
     if (result != APPDB_OK) DisplayBeep(screen);
 }
 
@@ -1054,14 +1097,18 @@ static void quick_command(Command command, int i)
  */
 static void context_action(int chosen)
 {
-    Command command = context_first + chosen;
+    Command command;
     int i;
 
     if (chosen == CONTEXT_NOTHING) return;
-    close_menu(chosen == CONTEXT_CANCEL || command != CMD_LAUNCH);
-    if (chosen == CONTEXT_CANCEL) return;
-    if (command >= CMD_LAUNCH) {
-        quick_command(command, context_quick);
+    if (chosen == CONTEXT_CANCEL) {
+        close_menu(TRUE);
+        return;
+    }
+    command = context_command[chosen];
+    close_menu(command != CMD_LAUNCH);
+    if (context_app) {
+        app_command(command, context_app);
     } else if (command == CMD_ALL) {
         toggle_all();
         look_soon();

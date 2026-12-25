@@ -43,7 +43,8 @@
 #define MSG_CTX_LEFT                 38
 #define MSG_CTX_RIGHT                39
 #define MSG_CTX_REMOVE               40
-#define MSG_COUNT                    41
+#define MSG_CTX_ADD                  41
+#define MSG_COUNT                    42
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -89,6 +90,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Move left",
     "Move right",
     "Remove from quick launch",
+    "Add to quick launch",
 };
 #endif
 

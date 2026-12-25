@@ -2,7 +2,7 @@
  * @file context.h
  * @brief The context menu: a single window with a few commands.
  *
- * It opens above the bar after a click with the right button. What it offers
+ * It opens after a click with the right button, on the bar or in the start menu. What it offers
  * and what a command does is up to main.c.
  */
 #ifndef CONTEXT_H
@@ -31,11 +31,13 @@ typedef struct ContextItem {
  * @param c Pens and sizes; they are used until context_close().
  * @param bar The window of the bar.
  * @param x Wanted left edge; moved to the left if there is not enough room.
+ * @param top Wanted upper edge; moved up if there is not enough room above the bar.
  * @param items The items, copied.
  * @param count Their number, up to #CONTEXT_MAX.
  * @return FALSE if the window could not be opened.
  */
-BOOL context_open(Canvas *c, struct Window *bar, int x, const ContextItem *items, int count);
+BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextItem *items,
+                  int count);
 
 /** @brief Close the menu, if it is open. */
 void context_close(void);

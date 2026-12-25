@@ -43,9 +43,9 @@ static void set_hover(int i)
     if (i >= 0) draw_item(i);
 }
 
-BOOL context_open(Canvas *c, struct Window *bar, int x, const ContextItem *items, int n)
+BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextItem *items, int n)
 {
-    int i, w, width = 0;
+    int i, w, width = 0, highest = bar->TopEdge - n * c->row_height - 2 * POPUP_BORDER;
 
     canvas = c;
     for (i = 0; i < n; i++) {
@@ -56,10 +56,11 @@ BOOL context_open(Canvas *c, struct Window *bar, int x, const ContextItem *items
     width += 2 * POPUP_BORDER;
     if (width > c->screen->Width) width = c->screen->Width;
     if (x > c->screen->Width - width) x = c->screen->Width - width;
+    if (top > highest) top = highest;
     count = n;
     hover = CONTEXT_NOTHING;
     ticks = 0;
-    win = popup_open(c, x, bar->TopEdge - n * c->row_height - 2 * POPUP_BORDER, width, n, TRUE);
+    win = popup_open(c, x, top, width, n, TRUE);
     if (!win) return FALSE;
     for (i = 0; i < n; i++) draw_item(i);
     return TRUE;
