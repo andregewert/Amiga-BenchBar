@@ -1,6 +1,6 @@
 /**
  * @file locale.h
- * @brief Translations through locale.library, for Systembar and AppDb.
+ * @brief Translations through locale.library, for BenchBar and AppDb.
  *
  * Compiled once per program: CATALOG_NAME is its catalog, messages.h its
  * built-in English strings (generated from the .cd by catcomp.py). Without

@@ -1,4 +1,4 @@
-# Systembar – Hinweise für Claude
+# BenchBar – Hinweise für Claude
 
 Taskleiste nach dem Vorbild von Windows 95/98 für die Workbench von AmigaOS 3.2, cross-kompiliert
 mit bebbos amiga-gcc. Kein ReAction, kein GadTools: ein randloses Intuition-Fenster, in das direkt
@@ -50,10 +50,10 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Noch offen: Ablage der Einstellungen (Idee: eigener Voreinsteller, Datei in `ENVARC:`), „immer im
   Vordergrund“ als Einstellung. Bis dahin gibt es nur das Shell-Argument `INTERVAL`.
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
-- Kein sichtbarer Text fest im Code: `catalogs/Systembar.cd` bzw. `appdb/catalogs/AppDb.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`.
-- AppDb hängt nicht von Systembar ab und soll in ein eigenes Repository, sobald die Schnittstelle
+- AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.
 - Icons nie beim Zeichnen lesen: `icons_draw()` merkt sie nur vor, `icons_load()` liest eines je Durchlauf

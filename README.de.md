@@ -1,4 +1,4 @@
-# Systembar
+# BenchBar
 
 Eine Taskleiste für die Workbench von AmigaOS 3.2, nach dem Vorbild von Windows 95/98.
 In Entwicklung.
@@ -24,14 +24,14 @@ In Entwicklung.
 ## Benutzung
 
 ```
-Run >NIL: Systembar [INTERVAL <ms>]
+Run >NIL: BenchBar [INTERVAL <ms>]
 ```
 
 | Option | Bedeutung |
 |---|---|
 | `INTERVAL` | Abstand in Millisekunden, in dem die Leiste nach geänderten Fenstern sieht (50–5000, Vorgabe 250); größere Werte entlasten langsame Rechner |
 
-Beenden: Systembar ein zweites Mal starten oder `Break` (Ctrl-C). Versteckte Fenster werden dabei
+Beenden: BenchBar ein zweites Mal starten oder `Break` (Ctrl-C). Versteckte Fenster werden dabei
 wieder angezeigt.
 
 ## Startmenü und AppDb
@@ -63,7 +63,7 @@ Categories=Utility;
 | `X-Amiga-WindowTitle` | AmigaDOS-Muster für die Fenstertitel, wenn der Name nicht hilft |
 | `X-Amiga-Launch` | `Workbench`: wie per Doppelklick (Tooltypes, Stack aus dem Icon, ohne Argumente), `Shell`: als Befehl. Ohne Angabe Workbench, wenn das Programm ein Icon und `Exec` keine Argumente hat |
 
-Die Dateien sind ISO-8859-1, nicht UTF-8. Systembar startet AppDb selbst, wenn es im selben
+Die Dateien sind ISO-8859-1, nicht UTF-8. BenchBar startet AppDb selbst, wenn es im selben
 Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.
 
 | Befehl | Wirkung |

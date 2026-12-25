@@ -1,4 +1,4 @@
-# Systembar
+# BenchBar
 
 A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in progress.
 
@@ -23,14 +23,14 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 ## Usage
 
 ```
-Run >NIL: Systembar [INTERVAL <ms>]
+Run >NIL: BenchBar [INTERVAL <ms>]
 ```
 
 | Option | Meaning |
 |---|---|
 | `INTERVAL` | time in milliseconds between two looks for changed windows (50–5000, default 250); higher values take load off slow machines |
 
-To quit, start Systembar a second time or use `Break` (Ctrl-C). Hidden windows are shown again.
+To quit, start BenchBar a second time or use `Break` (Ctrl-C). Hidden windows are shown again.
 
 ## Start menu and AppDb
 
@@ -61,7 +61,7 @@ Categories=Utility;
 | `X-Amiga-WindowTitle` | AmigaDOS pattern for the window titles, if the name does not help |
 | `X-Amiga-Launch` | `Workbench`: like a double click (tool types, stack of the icon, no arguments), `Shell`: as a command. Default: Workbench if the program has an icon and `Exec` no arguments |
 
-The files are ISO-8859-1, not UTF-8. Systembar starts AppDb itself if it is in the same drawer or
+The files are ISO-8859-1, not UTF-8. BenchBar starts AppDb itself if it is in the same drawer or
 in `C:`. Exchange can end it.
 
 | Command | Effect |

@@ -1,4 +1,4 @@
-# Systembar - a taskbar for the Workbench, and AppDb, its database of applications
+# BenchBar - a taskbar for the Workbench, and AppDb, its database of applications
 # Cross build with bebbo's amiga-gcc (m68k-amigaos-gcc) and NDK 3.2.
 
 PREFIX  ?= /opt/amiga
@@ -33,23 +33,23 @@ HEADERS := $(wildcard src/*.h common/*.h appdb/src/*.h appdb/include/*.h) \
            src/messages.h appdb/src/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
-CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/Systembar.catalog) \
+CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDb.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 
-all: charcheck $(O)/Systembar $(O)/AppDb $(CATALOGS) $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
+all: charcheck $(O)/BenchBar $(O)/AppDb $(CATALOGS) $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
 
 # the built-in strings; messages.h is in git, so building needs no Python as
 # long as the .cd is not changed
-src/messages.h: catalogs/Systembar.cd $(CATCOMP)
+src/messages.h: catalogs/BenchBar.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 appdb/src/messages.h: appdb/catalogs/AppDb.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
-$(O)/Catalogs/%/Systembar.catalog: catalogs/%.ct catalogs/Systembar.cd $(CATCOMP)
+$(O)/Catalogs/%/BenchBar.catalog: catalogs/%.ct catalogs/BenchBar.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
-	python3 $(CATCOMP) catalog catalogs/Systembar.cd $< $@
+	python3 $(CATCOMP) catalog catalogs/BenchBar.cd $< $@
 
 $(O)/Catalogs/%/AppDb.catalog: appdb/catalogs/%.ct appdb/catalogs/AppDb.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
@@ -60,7 +60,7 @@ $(O)/Applications/%: appdb/examples/%
 	cp $< $@
 
 # common/ and the client are compiled for each program, with its own messages.h
-BARCC   = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Isrc -DCATALOG_NAME='"Systembar.catalog"' -c $< -o $@
+BARCC   = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Isrc -DCATALOG_NAME='"BenchBar.catalog"' -c $< -o $@
 DBCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/src -DCATALOG_NAME='"AppDb.catalog"' -c $< -o $@
 
 $(B)/bar/%.o: src/%.c $(HEADERS)
@@ -76,10 +76,10 @@ $(B)/appdb/%.o: common/%.c $(HEADERS)
 $(B)/appdb/%.o: appdb/client/%.c $(HEADERS)
 	$(DBCC)
 
-$(O)/Systembar: $(OBJS)
+$(O)/BenchBar: $(OBJS)
 	@mkdir -p $(O)
-	$(CC) $(LDFLAGS) -o $(B)/Systembar.debug $(OBJS)
-	$(STRIP) -o $@ $(B)/Systembar.debug
+	$(CC) $(LDFLAGS) -o $(B)/BenchBar.debug $(OBJS)
+	$(STRIP) -o $@ $(B)/BenchBar.debug
 
 $(O)/AppDb: $(DBOBJS)
 	@mkdir -p $(O)
@@ -106,7 +106,7 @@ check: test/hosttest test/appdbtest
 
 # documentation comments (Doxygen), fails on warnings
 include $(DEVKIT)/make/docs.mk
-$(eval $(call DOXYGEN_DOCS,docs,Systembar,0.1,src common test,$(B)/docs))
+$(eval $(call DOXYGEN_DOCS,docs,BenchBar,0.1,src common test,$(B)/docs))
 $(eval $(call DOXYGEN_DOCS,docs-appdb,AppDb,0.1,appdb/include appdb/client appdb/src appdb/test,$(B)/docs-appdb))
 
 clean:

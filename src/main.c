@@ -1,6 +1,6 @@
 /**
  * @file main.c
- * @brief Systembar: start, window of the bar, event loop.
+ * @brief BenchBar: start, window of the bar, event loop.
  *
  * The bar is a borderless window at the lower edge of the Workbench screen.
  * Intuition does not report changes of other programs' windows, so the bar
@@ -44,7 +44,7 @@
 #include "windows.h"
 #include "winlist.h"
 
-#define APPNAME      "Systembar"            /**< name of the program */
+#define APPNAME      "BenchBar"             /**< name of the program */
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
 
 #define INTERVAL_DEFAULT 250    /**< time between two looks at the windows (ms) */

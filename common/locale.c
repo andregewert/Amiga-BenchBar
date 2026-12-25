@@ -1,6 +1,6 @@
 /**
  * @file locale.c
- * @brief Translations through locale.library, for Systembar and AppDb.
+ * @brief Translations through locale.library, for BenchBar and AppDb.
  */
 #include <exec/types.h>
 #include <libraries/locale.h>
