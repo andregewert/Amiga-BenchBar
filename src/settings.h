@@ -9,8 +9,8 @@
  *
  * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
- * RecentApps, RecentCount. Switches are yes or no (also true/false, on/off,
- * 1/0).
+ * RecentApps, RecentCount, WindowKey (a text, may be empty). Switches are
+ * yes or no (also true/false, on/off, 1/0).
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -23,7 +23,7 @@
 #define RECENT_COUNT_MIN 1      /**< fewest recent applications in the start menu */
 #define RECENT_COUNT_MAX 10     /**< most recent applications in the start menu */
 
-#define MENU_KEY_SIZE    64     /**< room for the key of the start menu with NUL */
+#define HOTKEY_SIZE    64     /**< room for the description of a key with NUL */
 
 /** The user's settings. */
 typedef struct Settings {
@@ -37,8 +37,9 @@ typedef struct Settings {
     int hints;          /**< whether resting the mouse shows hints */
     int recent;         /**< whether the start menu has the applications started last */
     int recent_count;   /**< how many of them */
-    char menu_key[MENU_KEY_SIZE];   /**< key for the start menu, description for
+    char menu_key[HOTKEY_SIZE];   /**< key for the start menu, description for
                                          commodities.library, "" for none */
+    char window_key[HOTKEY_SIZE];   /**< key for the next window, the same way */
 } Settings;
 
 /**

@@ -71,4 +71,15 @@ int winlist_find(const WinList *list, const void *id);
  */
 int winlist_together(const WinList *list);
 
+/**
+ * @brief The next visible window in the order of the bar, after the last one
+ *        comes the first one.
+ * @param list The list.
+ * @param id The window to start from; if it is not in the list, the search
+ *           starts at the end of the bar.
+ * @param step 1 to the right, -1 to the left.
+ * @return Its index, that of @p id if there is no other, -1 if none is visible.
+ */
+int winlist_next(const WinList *list, const void *id, int step);
+
 #endif

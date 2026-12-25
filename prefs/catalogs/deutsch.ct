@@ -72,3 +72,7 @@ _Zuletzt benutzte Programme
 ; with a space at the end
 MSG_RECENTCOUNT
 Davon a_nzeigen 
+;
+; with a space at the end
+MSG_WINDOWKEY
+Fenster _wechseln mit 

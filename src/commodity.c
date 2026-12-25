@@ -1,6 +1,6 @@
 /**
  * @file commodity.c
- * @brief BenchBar as a commodity: Exchange, clicks with the right button, hotkey.
+ * @brief BenchBar as a commodity: Exchange, clicks with the right button, hotkeys.
  *
  * filter_input() runs in the task of input.device, which has a higher
  * priority than the program and does not wait inside the function. So plain
@@ -27,7 +27,7 @@ struct Library *CxBase = NULL;      /**< commodities.library or NULL */
 
 static struct MsgPort *port;        /**< messages of Exchange */
 static CxObj *broker;               /**< our broker */
-static CxObj *hotkey;               /**< filter of the start menu's key or NULL */
+static CxObj *hotkeys[3];           /**< filters from CXE_MENU on, NULL for no key */
 static BYTE click_bit = -1;         /**< signal for a click */
 static struct Task *task;           /**< the program */
 
@@ -104,7 +104,7 @@ void commodity_close(void)
 
     if (broker) DeleteCxObjAll(broker);
     broker = NULL;
-    hotkey = NULL;
+    memset(hotkeys, 0, sizeof hotkeys);
     if (click_bit != -1) FreeSignal(click_bit);
     click_bit = -1;
     if (port) {
@@ -116,18 +116,44 @@ void commodity_close(void)
     CxBase = NULL;
 }
 
-void commodity_hotkey(const char *key)
+/**
+ * @brief Set a key.
+ * @param event What it reports.
+ * @param key Its description, "" for none.
+ */
+static void set_key(CxEvent event, const char *key)
 {
-    if (!broker) return;
-    if (hotkey) DeleteCxObjAll(hotkey);
-    hotkey = NULL;
-    if (!*key || !(hotkey = HotKey((STRPTR)key, port, CXE_MENU))) return;
-    if (CxObjError(hotkey)) {
-        DeleteCxObjAll(hotkey);
-        hotkey = NULL;
+    CxObj **place = &hotkeys[event - CXE_MENU];
+
+    if (*place) DeleteCxObjAll(*place);
+    *place = NULL;
+    if (!*key || !(*place = HotKey((STRPTR)key, port, event))) return;
+    if (CxObjError(*place)) {
+        DeleteCxObjAll(*place);
+        *place = NULL;
         return;
     }
-    AttachCxObj(broker, hotkey);
+    AttachCxObj(broker, *place);
+}
+
+void commodity_hotkeys(const char *menu, const char *window)
+{
+    char back[80];
+    IX ix;
+
+    if (!broker) return;
+    set_key(CXE_MENU, menu);
+    set_key(CXE_NEXT, window);
+    back[0] = 0;
+    memset(&ix, 0, sizeof ix);
+    ix.ix_Version = IX_VERSION;
+    while (*window == ' ') window++;
+    if (*window && strlen(window) < sizeof back - 6 && !ParseIX((STRPTR)window, &ix) &&
+        !(ix.ix_Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))) {
+        strcpy(back, "shift ");
+        strcat(back, window);
+    }
+    set_key(CXE_PREVIOUS, back);
 }
 
 void commodity_watch(const struct Window *win)
@@ -165,7 +191,7 @@ CxEvent commodity_next(int *x, int *y)
         BOOL pressed = ie && !(ie->ie_Qualifier & IEQUALIFIER_REPEAT);
 
         ReplyMsg((struct Message *)msg);
-        if (pressed && id == CXE_MENU) return CXE_MENU;
+        if (pressed && id >= CXE_MENU && id <= CXE_PREVIOUS) return id;
         if (type != CXM_COMMAND) continue;
         if (id == CXCMD_KILL) return CXE_QUIT;
         if (id == CXCMD_ENABLE) ActivateCxObj(broker, TRUE);

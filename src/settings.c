@@ -26,10 +26,11 @@ static const Key keys[] = {
     { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX },
     { "Clock",       offsetof(Settings, clock), 0, 0 },
     { "ClockDate",   offsetof(Settings, clock_date), 0, 0 },
-    { "MenuKey",     offsetof(Settings, menu_key), TEXT, MENU_KEY_SIZE },
+    { "MenuKey",     offsetof(Settings, menu_key), TEXT, HOTKEY_SIZE },
     { "Hints",       offsetof(Settings, hints), 0, 0 },
     { "RecentApps",  offsetof(Settings, recent), 0, 0 },
-    { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX }
+    { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX },
+    { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE }
 };
 
 void settings_defaults(Settings *s)
@@ -45,6 +46,7 @@ void settings_defaults(Settings *s)
     s->recent = 1;
     s->recent_count = 5;
     strcpy(s->menu_key, "ctrl esc");
+    strcpy(s->window_key, "ctrl tab");
 }
 
 /**

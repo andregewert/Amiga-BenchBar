@@ -12,6 +12,7 @@ In Entwicklung.
   Größe und Schließen des Fensters
 - Rechtsklick auf die freie Fläche der Leiste: Menü zum Verstecken und Zurückholen aller Fenster, mit
   AppDbEditor, Einstellungen und Beenden
+- Taste zum Durchschalten der Fenster (Vorgabe Ctrl-Tab, mit Shift rückwärts)
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
@@ -74,6 +75,7 @@ Interval=250
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
 | `ClockDate` | Datum in der Uhr | `no` |
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
+| `WindowKey` | Taste, die das nächste sichtbare Fenster aktiviert, mit Shift das vorige; Schreibweise wie `MenuKey` | `ctrl tab` |
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
 | `RecentCount` | wie viele davon (1–10) | `5` |

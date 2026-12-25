@@ -1,6 +1,6 @@
 /**
  * @file commodity.h
- * @brief BenchBar as a commodity: Exchange, clicks with the right button, hotkey.
+ * @brief BenchBar as a commodity: Exchange, clicks with the right button, hotkeys.
  *
  * Intuition only sends the right mouse button to the active window, and the
  * bar is hardly ever active. So a custom object of commodities.library looks
@@ -18,12 +18,14 @@ typedef enum CxEvent {
     CXE_NONE,       /**< nothing more */
     CXE_RIGHT,      /**< the right button was pressed over the bar */
     CXE_MENU,       /**< the key of the start menu was pressed */
+    CXE_NEXT,       /**< the key for the next window was pressed */
+    CXE_PREVIOUS,   /**< the same key with Shift */
     CXE_QUIT        /**< Exchange ends the program */
 } CxEvent;
 
 /**
  * @brief Register the commodity. Without it only the right button and the
- *        hotkey are missing.
+ *        hotkeys are missing.
  * @param name Name of the program.
  * @param title Name with version for Exchange.
  * @param description Description for Exchange.
@@ -41,11 +43,16 @@ void commodity_close(void);
 void commodity_watch(const struct Window *win);
 
 /**
- * @brief Set the key of the start menu, instead of the present one.
- * @param key Description for commodities.library, "" for none. An invalid
- *            one counts as none.
+ * @brief Set the keys, instead of the present ones.
+ *
+ * The keys are descriptions for commodities.library, "" for none. An invalid
+ * one counts as none.
+ *
+ * @param menu The key of the start menu.
+ * @param window The key for the next window. Together with Shift it is the
+ *               one for the previous window, unless it has Shift itself.
  */
-void commodity_hotkey(const char *key);
+void commodity_hotkeys(const char *menu, const char *window);
 
 /**
  * @brief The signals of the commodity.

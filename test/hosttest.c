@@ -77,6 +77,34 @@ static void test_winlist(void)
     CHECK(winlist_update(&l, s, 0) && l.count == 0);
 }
 
+/** @brief Going through the visible windows in both directions. */
+static void test_next(void)
+{
+    static WinList l;
+    static int ids[4];
+    WinEntry s[4];
+    int i;
+
+    memset(&l, 0, sizeof l);
+    memset(s, 0, sizeof s);
+    CHECK(winlist_next(&l, NULL, 1) == -1 && winlist_next(&l, NULL, -1) == -1);
+    for (i = 0; i < 4; i++) s[i].id = &ids[i];
+    winlist_update(&l, s, 4);
+    for (i = 0; i < 4; i++) l.entry[i].ours = 1;    /* else hidden ones are removed */
+    s[1].hidden = 1;
+    winlist_update(&l, s, 4);
+    CHECK(winlist_next(&l, &ids[0], 1) == 2 && winlist_next(&l, &ids[2], -1) == 0);
+    CHECK(winlist_next(&l, &ids[3], 1) == 0 && winlist_next(&l, &ids[0], -1) == 3);
+    CHECK(winlist_next(&l, &ids[1], 1) == 2 && winlist_next(&l, &ids[1], -1) == 0);
+    CHECK(winlist_next(&l, NULL, 1) == 0 && winlist_next(&l, NULL, -1) == 3);
+    for (i = 0; i < 3; i++) s[i].hidden = 1;
+    winlist_update(&l, s, 4);
+    CHECK(winlist_next(&l, &ids[3], 1) == 3 && winlist_next(&l, NULL, -1) == 3);
+    s[3].hidden = 1;
+    winlist_update(&l, s, 4);
+    CHECK(winlist_next(&l, &ids[3], 1) == -1);
+}
+
 /** @brief Windows that are hidden together come back in the old order. */
 static void test_together(void)
 {
@@ -329,7 +357,8 @@ static void test_settings(void)
     settings_defaults(&s);
     settings_parse("", &s);
     CHECK(s.on_top && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
-    CHECK(s.clock && !s.clock_date && s.hints && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc"));
+    CHECK(s.clock && !s.clock_date && s.hints && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
+          !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
     settings_parse("MenuKey=1234567890123456789012345678901234567890123456789012345678901234", &s);
@@ -354,7 +383,7 @@ static void test_settings(void)
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -432,6 +461,7 @@ int main(void)
 {
     test_winlist();
     test_together();
+    test_next();
     test_layout();
     test_startmenu();
     test_menuview();

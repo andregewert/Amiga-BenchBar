@@ -96,6 +96,7 @@ enum GadgetId {
     ID_RECENT,      /**< recent applications in the menu */
     ID_COUNT,       /**< their number */
     ID_KEY,         /**< key of the menu */
+    ID_WINDOWKEY,   /**< key for the next window */
     ID_CLOCK,       /**< clock */
     ID_DATE,        /**< date in the clock */
     ID_SAVE,        /**< Save */
@@ -115,6 +116,7 @@ static Object *menu_icons;      /**< checkbox: icons in the menu */
 static Object *recent;          /**< checkbox: recent applications in the menu */
 static Object *recent_count;    /**< number: how many, disabled without them */
 static Object *menu_key;        /**< text: key of the menu */
+static Object *window_key;      /**< text: key for the next window */
 static Object *clock_on;        /**< checkbox: clock */
 static Object *clock_date;      /**< checkbox: date in the clock, disabled without clock */
 
@@ -230,6 +232,24 @@ static Object *integer(ULONG id, LONG value, LONG min, LONG max, LONG step)
 }
 
 /**
+ * @brief Make a gadget for the description of a key.
+ * @param id Its enum GadgetId.
+ * @param key The description.
+ * @return The gadget or NULL.
+ */
+static Object *key_field(ULONG id, const char *key)
+{
+    return NewObject(STRING_GetClass(), NULL,
+        GA_ID, id,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        STRINGA_TextVal, (ULONG)key,
+        STRINGA_MaxChars, HOTKEY_SIZE,
+        STRINGA_MinVisible, 16,
+        TAG_DONE);
+}
+
+/**
  * @brief Make a button as wide as its text.
  * @param id Its enum GadgetId.
  * @param text Number of its text.
@@ -289,14 +309,8 @@ static Object *build(const Settings *s)
     recent = checkbox(ID_RECENT, MSG_RECENT, s->recent != 0);
     recent_count = integer(ID_COUNT, s->recent_count, RECENT_COUNT_MIN, RECENT_COUNT_MAX, 1);
     if (recent_count) SetAttrs(recent_count, GA_Disabled, !s->recent, TAG_DONE);
-    menu_key = NewObject(STRING_GetClass(), NULL,
-        GA_ID, ID_KEY,
-        GA_RelVerify, TRUE,
-        GA_TabCycle, TRUE,
-        STRINGA_TextVal, (ULONG)s->menu_key,
-        STRINGA_MaxChars, MENU_KEY_SIZE,
-        STRINGA_MinVisible, 16,
-        TAG_DONE);
+    menu_key = key_field(ID_KEY, s->menu_key);
+    window_key = key_field(ID_WINDOWKEY, s->window_key);
     clock_on = checkbox(ID_CLOCK, MSG_CLOCK, s->clock != 0);
     clock_date = checkbox(ID_DATE, MSG_CLOCKDATE, s->clock_date != 0);
     if (clock_date) SetAttrs(clock_date, GA_Disabled, !s->clock, TAG_DONE);
@@ -316,6 +330,9 @@ static Object *build(const Settings *s)
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)button_width,
             CHILD_Label, (ULONG)label(MSG_WIDTH),
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)window_key,
+            CHILD_Label, (ULONG)label(MSG_WINDOWKEY),
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)on_top,
             CHILD_WeightedHeight, 0,
@@ -392,6 +409,21 @@ static BOOL valid_key(const char *key)
 }
 
 /**
+ * @brief Get the description of a key.
+ * @param field Its gadget.
+ * @param[out] key The description, room for #HOTKEY_SIZE characters.
+ * @return FALSE if it is not valid (a requester was shown).
+ */
+static BOOL get_key(Object *field, char *key)
+{
+    strncpy(key, (const char *)get(field, STRINGA_TextVal), HOTKEY_SIZE - 1);
+    key[HOTKEY_SIZE - 1] = 0;
+    if (valid_key(key)) return TRUE;
+    error(MSG_ERR_KEY, key);
+    return FALSE;
+}
+
+/**
  * @brief Write what the gadgets show.
  * @param permanent Whether it is saved for good.
  * @return FALSE if that failed (a requester was shown).
@@ -413,12 +445,7 @@ static BOOL store(BOOL permanent)
     s.recent_count = get(recent_count, INTEGER_Number);
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
     s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;
-    strncpy(s.menu_key, (const char *)get(menu_key, STRINGA_TextVal), MENU_KEY_SIZE - 1);
-    s.menu_key[MENU_KEY_SIZE - 1] = 0;
-    if (!valid_key(s.menu_key)) {
-        error(MSG_ERR_KEY, s.menu_key);
-        return FALSE;
-    }
+    if (!get_key(menu_key, s.menu_key) || !get_key(window_key, s.window_key)) return FALSE;
     if (!(problem = save_settings(&s, permanent))) return TRUE;
     reason[0] = 0;
     Fault(problem, NULL, (STRPTR)reason, sizeof reason);

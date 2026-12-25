@@ -25,7 +25,8 @@
 #define MSG_HINTS                    20
 #define MSG_RECENT                   21
 #define MSG_RECENTCOUNT              22
-#define MSG_COUNT                    23
+#define MSG_WINDOWKEY                23
+#define MSG_COUNT                    24
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -53,6 +54,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Show _hints",
     "_Recently used programs",
     "_Number of them ",
+    "Ne_xt window with ",
 };
 #endif
 

@@ -168,7 +168,7 @@ static void read_settings(void)
         recentfile_write(&recent);
     }
     bar.icons = settings.button_icons;
-    commodity_hotkey(settings.menu_key);
+    commodity_hotkeys(settings.menu_key, settings.window_key);
 }
 
 /** @brief Stop the timer. */
@@ -998,6 +998,33 @@ static void toggle_menu(void)
 }
 
 /**
+ * @brief Activate the next window with its key.
+ *
+ * Hidden windows are left out: going through all windows would show them all.
+ * If another screen is in front, only the bar's screen comes back.
+ *
+ * @param step 1 for the next one, -1 for the previous one.
+ */
+static void next_window(int step)
+{
+    BOOL away = IntuitionBase->FirstScreen != screen;
+    int i;
+
+    tip_close();
+    close_menu(FALSE);
+    update(FALSE);      /* the user may just have activated another window */
+    if (away) ScreenToFront(screen);
+    i = winlist_find(&bar.windows, bar.current);
+    if (!away || i < 0 || bar.windows.entry[i].hidden)
+        i = winlist_next(&bar.windows, bar.current, step);
+    if (i < 0) return;
+    pending = NULL;
+    closing = NULL;
+    windows_activate(screen, bar.windows.entry[i].id);
+    look_soon();
+}
+
+/**
  * @brief Handle the waiting events of the commodity.
  * @return FALSE if the program shall end.
  */
@@ -1011,6 +1038,10 @@ static BOOL handle_commodity(void)
         if (!win) continue;
         if (event == CXE_MENU) {
             toggle_menu();
+            continue;
+        }
+        if (event == CXE_NEXT || event == CXE_PREVIOUS) {
+            next_window(event == CXE_NEXT ? 1 : -1);
             continue;
         }
         close_menu(TRUE);

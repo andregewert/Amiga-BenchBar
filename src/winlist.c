@@ -85,3 +85,15 @@ int winlist_update(WinList *list, const WinEntry *snap, int count)
     }
     return changed;
 }
+
+int winlist_next(const WinList *list, const void *id, int step)
+{
+    int n = list->count, i = winlist_find(list, id), k;
+
+    if (i < 0) i = step > 0 ? n - 1 : 0;
+    for (k = 0; k < n; k++) {
+        i = (i + step + n) % n;
+        if (!list->entry[i].hidden) return i;
+    }
+    return -1;
+}

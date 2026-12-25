@@ -76,3 +76,7 @@ _Recently used programs
 ; with a space at the end
 MSG_RECENTCOUNT (//)
 _Number of them 
+;
+; with a space at the end
+MSG_WINDOWKEY (//)
+Ne_xt window with 
