@@ -18,6 +18,7 @@ In Entwicklung.
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
+- **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs
 
 ## Voraussetzungen
 
@@ -29,7 +30,7 @@ In Entwicklung.
 ## Installation
 
 Das Skript `Install` im Archiv kopiert BenchBar nach `SYS:WBStartup` oder in eine Schublade nach Wahl,
-BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:` und die Einträge des Startmenüs nach
+BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:`, AppDbEditor nach `SYS:Tools` und die Einträge des Startmenüs nach
 `SYS:S/Applications`. Vorhandene Einträge bleiben erhalten.
 
 ## Benutzung
@@ -75,6 +76,12 @@ Interval=250
 Die Programme stehen als `.desktop`-Dateien in `SYS:S/Applications`, angelehnt an den
 [Standard von freedesktop.org](https://specifications.freedesktop.org/desktop-entry/latest/).
 Beispiele für Programme von AmigaOS 3.2 liegen im Archiv in `Applications`, einfach dorthin kopieren.
+
+Am einfachsten geht das mit **AppDbEditor**: Programm auswählen, Name und Kategorie angeben, fertig.
+Änderungen erscheinen sofort im Startmenü. Kommentare, Übersetzungen und weitere Schlüssel einer
+Datei bleiben erhalten. `AppDbEditor <Pfad>` bearbeitet ein anderes Verzeichnis.
+
+Die Dateien lassen sich auch von Hand schreiben:
 
 ```
 [Desktop Entry]

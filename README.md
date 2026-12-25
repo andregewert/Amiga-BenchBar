@@ -17,6 +17,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Icons of the applications in the start menu and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
+- **AppDbEditor**: window for adding, editing and deleting the entries of the start menu
 
 ## Requirements
 
@@ -28,7 +29,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 ## Installation
 
 The script `Install` in the archive copies BenchBar to `SYS:WBStartup` or a drawer of your choice,
-BenchBarPrefs to `SYS:Prefs`, AppDb to `C:` and the entries of the start menu to
+BenchBarPrefs to `SYS:Prefs`, AppDb to `C:`, AppDbEditor to `SYS:Tools` and the entries of the start menu to
 `SYS:S/Applications`. Existing entries are kept.
 
 ## Usage
@@ -73,6 +74,12 @@ Interval=250
 The applications are `.desktop` files in `SYS:S/Applications`, modelled on the
 [freedesktop.org standard](https://specifications.freedesktop.org/desktop-entry/latest/). Examples
 for programs of AmigaOS 3.2 are in `Applications` in the archive, just copy them there.
+
+The easiest way is **AppDbEditor**: choose a program, enter its name and category, done. Changes
+appear in the start menu at once. Comments, translations and other keys of a file are kept.
+`AppDbEditor <path>` edits another drawer.
+
+The files can also be written by hand:
 
 ```
 [Desktop Entry]

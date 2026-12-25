@@ -17,6 +17,7 @@ of Windows 95/98. English and German.
  - Clock, with the date if wanted
  - Icons in the start menu and on the window buttons
  - Preferences program BenchBarPrefs, changes take effect at once
+ - AppDbEditor for adding and changing the entries of the start menu
  - Works without patching the system, on native and RTG screens
 
 The start menu gets its entries from AppDb, a small commodity that comes
@@ -56,6 +57,7 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Uhr, auf Wunsch mit Datum
  - Icons im Startmenü und auf den Fensterknöpfen
  - Voreinsteller BenchBarPrefs, Änderungen wirken sofort
+ - AppDbEditor zum Anlegen und Ändern der Einträge des Startmenüs
  - Kommt ohne Patches am System aus, auf nativen und RTG-Bildschirmen
 
 Die Einträge des Startmenüs liefert AppDb, ein kleines Commodity, das

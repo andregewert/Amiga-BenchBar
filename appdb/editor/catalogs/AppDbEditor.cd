@@ -1,0 +1,162 @@
+; AppDbEditor.cd - catalog description of AppDbEditor (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. The letters
+; after '_' have to be different within a window in every language.
+;
+; buttons of requesters
+MSG_REQ_OK (//)
+OK
+;
+MSG_REQ_DELETE (//)
+Delete|Cancel
+;
+; the main window
+MSG_TITLE (//)
+Applications
+;
+MSG_COL_NAME (//)
+Name
+;
+MSG_COL_CATEGORY (//)
+Category
+;
+MSG_COL_COMMAND (//)
+Command
+;
+MSG_COL_NOTE (//)
+Note
+;
+MSG_ADD (//)
+_Add...
+;
+MSG_EDIT (//)
+_Edit...
+;
+MSG_DELETE (//)
+_Delete...
+;
+MSG_CLOSE (//)
+_Close
+;
+; column Note: why the entry is not in the menu
+MSG_NOTE_HIDDEN (//)
+hidden
+;
+MSG_NOTE_MISSING (//)
+not installed
+;
+MSG_NOTE_FAULTY (//)
+faulty
+;
+; the categories, in the order of enum MainCategory (deskfile.h)
+MSG_CAT_FIRST (//)
+Accessories
+;
+MSG_CAT_DEVELOPMENT (//)
+Development
+;
+MSG_CAT_EDUCATION (//)
+Education
+;
+MSG_CAT_GAME (//)
+Games
+;
+MSG_CAT_GRAPHICS (//)
+Graphics
+;
+MSG_CAT_NETWORK (//)
+Internet
+;
+MSG_CAT_OFFICE (//)
+Office
+;
+MSG_CAT_SCIENCE (//)
+Science
+;
+MSG_CAT_MEDIA (//)
+Sound & Video
+;
+MSG_CAT_SYSTEM (//)
+System
+;
+MSG_CAT_SETTINGS (//)
+Preferences
+;
+MSG_CAT_OTHER (//)
+Other
+;
+; the dialog; labels with a space at the end, as a distance to the gadget
+MSG_TITLE_NEW (//)
+New application
+;
+MSG_TITLE_EDIT (//)
+Edit application
+;
+MSG_NAME (//)
+_Name 
+;
+MSG_COMMAND (//)
+Co_mmand 
+;
+MSG_CHOOSE_PROGRAM (//)
+C_hoose...
+;
+MSG_ICON (//)
+_Icon 
+;
+MSG_CHOOSE_ICON (//)
+Choos_e...
+;
+MSG_CATEGORY (//)
+Ca_tegory 
+;
+MSG_LAUNCH (//)
+_Start 
+;
+; kinds of start, in the order of enum Launch (editwin.c)
+MSG_LAUNCH_AUTO (//)
+Automatic
+;
+MSG_LAUNCH_WORKBENCH (//)
+Like from its icon (Workbench)
+;
+MSG_LAUNCH_SHELL (//)
+As a command (Shell)
+;
+MSG_TERMINAL (//)
+In a console _window
+;
+MSG_SHOW (//)
+Show in the men_u
+;
+MSG_OK (//)
+_OK
+;
+MSG_CANCEL (//)
+_Cancel
+;
+MSG_ASL_PROGRAM (//)
+Choose the program
+;
+MSG_ASL_ICON (//)
+Choose the icon
+;
+; name, file
+MSG_ASK_DELETE (//)
+Delete the entry "%s"?\n\nOnly the file %s is deleted,\nnot the program.
+;
+MSG_ERR_EMPTY (//)
+Please enter a name and a command.
+;
+MSG_ERR_EXEC (//)
+The command has a wrong quote or field code (%%) or is too long.\nPut paths with spaces in quotes.
+;
+; file, reason
+MSG_ERR_FILE (//)
+%s:\n%s
+;
+MSG_ERR_CLASS (//)
+Cannot open %s.
+;
+MSG_ERR_WINDOW (//)
+Cannot open the window.

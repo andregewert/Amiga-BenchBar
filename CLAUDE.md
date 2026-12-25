@@ -45,28 +45,30 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/packlist.c/.h` | portabel: Liste sortieren und in einen Speicherblock packen |
 | `appdb/src/scan.c`, `launch.c`, `main.c` | Verzeichnis lesen, Programme starten (eigener Prozess), Commodity |
 | `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle im Header |
+| `appdb/editor/deskfile.c/.h` | portabel: einzelne Schlüssel einer Desktop-Datei ändern, alles andere darin bleibt |
+| `appdb/editor/entries.c`, `editwin.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Dateien lesen und schreiben, Dialog, Gadgets, Hauptfenster; eigener Katalog |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |
-| `test/hosttest.c`, `appdb/test/appdbtest.c` | Host-Tests (ASan/UBSan) der portablen Module |
+| `test/hosttest.c`, `appdb/test/*.c` | Host-Tests (ASan/UBSan) der portablen Module |
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `desktop.c`, `packlist.c` und `deskfile.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
 - Keine Intuition-Funktionen patchen (Entscheidung des Benutzers). Nur der Workbench-Screen.
 - ScreenNotify liegt unter `~/AmiLib/ScreenNotify10`. Seine Lizenz verbietet, Dateien daraus in andere
   Pakete zu übernehmen: weder Header noch Library ins Repository oder Archiv kopieren.
-- ReAction nur in `prefs/`, die Leiste selbst bleibt ohne. BenchBarPrefs und Leiste kennen nur die
+- ReAction nur in `prefs/` und `appdb/editor/`, die Leiste selbst bleibt ohne. BenchBarPrefs und Leiste kennen nur die
   gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes, keine Kategorienliste (zu wenige
   Einstellungen). Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
 - `filter_input()` in `commodity.c` läuft in der Task von input.device: kein DOS, kein Warten.
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` und `appdb/editor/catalogs/AppDbEditor.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
-  von `enum MenuCategory`.
+  von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten).
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AppDbEditor
+Comment=Edit the entries of the start menu
+Comment[deutsch]=Einträge des Startmenüs bearbeiten
+Exec=SYS:Tools/AppDbEditor
+TryExec=SYS:Tools/AppDbEditor
+Categories=Settings;

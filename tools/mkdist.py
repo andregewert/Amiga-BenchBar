@@ -20,7 +20,7 @@ NAME = 'BenchBar'
 DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
-PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb')
+PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor')
 
 
 def main():
@@ -36,7 +36,7 @@ def main():
         for name in PROGRAMS:
             copy(b('bin', 'Catalogs', lang, name + '.catalog'),
                  os.path.join(PKG, 'Catalogs', lang, name + '.catalog'))
-    for d in (b('appdb', 'examples'), b('prefs')):
+    for d in (b('appdb', 'examples'), b('appdb', 'editor'), b('prefs')):
         for f in sorted(os.listdir(d)):
             if f.endswith('.desktop'):
                 copy(os.path.join(d, f), os.path.join(PKG, 'Applications', f))
@@ -49,7 +49,7 @@ def main():
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
     for d in ('src', 'common', 'prefs', 'appdb', 'test', 'tools', 'catalogs', 'package'):
-        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest'))
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))
@@ -60,6 +60,7 @@ def main():
              # DONOTWAIT: in WBStartup the Workbench must not wait for its end
              ('BenchBar', 'benchbar', WBTOOL, dict(stack=32768, tooltypes=('DONOTWAIT',))),
              ('AppDb', 'appdb', WBTOOL, dict(stack=16384, tooltypes=('DONOTWAIT',))),
+             ('AppDbEditor', 'editor', WBTOOL, dict(stack=32768)),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),

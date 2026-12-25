@@ -5,10 +5,11 @@
 #
 # The icon writer and the motifs drawer, readme, license, install and tiles
 # come from amiga-devkit/tools/amigaicons.py (git submodule). This file adds
-# the motifs of the three programs:
+# the motifs of the four programs:
 #   benchbar  a screen with a window and the bar at its lower edge
 #   prefs     sliders above the bar
 #   appdb     a database (cylinder) with coloured programs on it
+#   editor    the database with a pencil in front of it
 #
 # Run directly (or "make icons") to write sample icons of all styles to
 # icons/<Style>/ and a preview picture icons/preview.png.
@@ -69,6 +70,29 @@ def pic_appdb():
         for y in range(3 - a, 20 + a + 1):
             line = x in (7, 32) or y in (3 - a, 3 + a, 9 + a, 14 + a, 20 + a)
             c.p[y][x] = 1 if line else 3 if x > 26 and y > 3 + a else 2
+    return c
+
+
+def pencil(put, x, y, body, edge, wood, n, half=2):
+    """ a pencil with its tip at x, y, leaning to the upper right; n: its
+        length, half: half its width in pixels """
+    for py in range(y - n - half, y + 1):
+        for px in range(x, x + n + half + 1):
+            along, across = (px - x) + (y - py), (px - x) - (y - py)
+            width = min(2 * half, along)        # pointed at the tip
+            if along > 2 * n or abs(across) > width:
+                continue
+            put(px, py, edge if abs(across) >= width - 1 or along >= 2 * n - 1 or along < 3
+                else wood if along < 4 * half else body)
+
+
+def pic_editor():
+    c = pic_appdb()
+
+    def put(x, y, col):
+        if 0 <= x < 40 and 0 <= y < 24:
+            c.p[y][x] = col
+    pencil(put, 19, 22, 3, 1, 2, 15)
     return c
 
 
@@ -134,6 +158,12 @@ def m_appdb(s, c):
         c.rect(x + 1, y + 1, x + 5, y + 5, s.ramp(*col)(x, y, x + 6, y + 6))
 
 
+def m_editor(s, c):
+    m_appdb(s, c)
+    pencil(c.put, 20, 34, (250, 200, 60),
+           BLACK, (240, 215, 170), 18)
+
+
 # -------------------------------------------------------------- NewIcons ---
 
 def n_bar(c, box, u0, u1, t1, sel):
@@ -180,15 +210,24 @@ def n_appdb(c, sel):
             box.face_line(c, t, 14, 19, col)
 
 
+def n_editor(c, sel):
+    """ selected: the pencil has moved """
+    n_appdb(c, False)
+    d = 2 if sel else 0
+    pencil(c.put, 19 + d, 32 - d, gi.N_YELLOW, gi.N_G51, WHITE, 14)
+
+
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
 gi.register('prefs', pic_prefs, m_prefs, n_prefs)
 gi.register('appdb', pic_appdb, m_appdb, n_appdb)
+gi.register('editor', pic_editor, m_editor, n_editor)
 
-ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'readme', 'license', 'install')
+ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'readme', 'license', 'install')
 SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BenchBar', 'benchbar', WBTOOL, {}),
            ('BenchBarPrefs', 'prefs', WBTOOL, {}),
-           ('AppDb', 'appdb', WBTOOL, {}))
+           ('AppDb', 'appdb', WBTOOL, {}),
+           ('AppDbEditor', 'editor', WBTOOL, {}))
 
 if __name__ == '__main__':
     gi.write_samples(os.path.join(ROOT, 'icons'), SAMPLES, ROLES)

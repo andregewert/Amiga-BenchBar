@@ -1,11 +1,11 @@
 ;
 ; $VER: Install_BenchBar 0.1 (25.12.2026)
-; Installer script for BenchBar, BenchBarPrefs and AppDb
+; Installer script for BenchBar, BenchBarPrefs, AppDb and AppDbEditor
 ; Copyright (c) 2026 André Gewert, MIT License
 ;
 ; BenchBar goes to SYS:WBStartup or a drawer of the user's choice, AppDb to
-; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs and the
-; desktop files to SYS:S/Applications. Desktop files that are there already
+; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs, AppDbEditor
+; to SYS:Tools and the desktop files to SYS:S/Applications. Desktop files that are there already
 ; are kept: the user may have changed them.
 ;
 ; Languages: English is built in. Every translation is a drawer in Catalogs/;
@@ -77,6 +77,9 @@
     (select #l "Copying BenchBarPrefs to SYS:Prefs" "BenchBarPrefs wird nach SYS:Prefs kopiert"))
 (P_ICON "BenchBarPrefs" "SYS:Prefs")
 (P_COPYFILE "AppDb" "C:" (select #l "Copying AppDb to C:" "AppDb wird nach C: kopiert"))
+(P_COPYFILE "AppDbEditor" "SYS:Tools"
+    (select #l "Copying AppDbEditor to SYS:Tools" "AppDbEditor wird nach SYS:Tools kopiert"))
+(P_ICON "AppDbEditor" "SYS:Tools")
 
 ; the entries of the start menu
 (if (= (exists "SYS:S/Applications") 0)

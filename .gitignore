@@ -4,6 +4,7 @@ bin/
 dist/
 test/hosttest
 test/appdbtest
+test/deskfiletest
 *.o
 *.debug
 

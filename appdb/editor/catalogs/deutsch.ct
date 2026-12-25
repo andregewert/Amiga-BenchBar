@@ -1,0 +1,153 @@
+## version $VER: AppDbEditor.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_REQ_OK
+OK
+;
+MSG_REQ_DELETE
+Löschen|Abbrechen
+;
+MSG_TITLE
+Programme
+;
+MSG_COL_NAME
+Name
+;
+MSG_COL_CATEGORY
+Kategorie
+;
+MSG_COL_COMMAND
+Befehl
+;
+MSG_COL_NOTE
+Hinweis
+;
+MSG_ADD
+_Hinzufügen...
+;
+MSG_EDIT
+_Bearbeiten...
+;
+MSG_DELETE
+_Löschen...
+;
+MSG_CLOSE
+_Schließen
+;
+MSG_NOTE_HIDDEN
+versteckt
+;
+MSG_NOTE_MISSING
+nicht installiert
+;
+MSG_NOTE_FAULTY
+fehlerhaft
+;
+MSG_CAT_FIRST
+Zubehör
+;
+MSG_CAT_DEVELOPMENT
+Entwicklung
+;
+MSG_CAT_EDUCATION
+Bildung
+;
+MSG_CAT_GAME
+Spiele
+;
+MSG_CAT_GRAPHICS
+Grafik
+;
+MSG_CAT_NETWORK
+Internet
+;
+MSG_CAT_OFFICE
+Büro
+;
+MSG_CAT_SCIENCE
+Wissenschaft
+;
+MSG_CAT_MEDIA
+Klang & Video
+;
+MSG_CAT_SYSTEM
+System
+;
+MSG_CAT_SETTINGS
+Voreinstellungen
+;
+MSG_CAT_OTHER
+Sonstige
+;
+MSG_TITLE_NEW
+Neues Programm
+;
+MSG_TITLE_EDIT
+Programm bearbeiten
+;
+MSG_NAME
+_Name 
+;
+MSG_COMMAND
+B_efehl 
+;
+MSG_CHOOSE_PROGRAM
+_Wählen...
+;
+MSG_ICON
+_Icon 
+;
+MSG_CHOOSE_ICON
+Wäh_len...
+;
+MSG_CATEGORY
+_Kategorie 
+;
+MSG_LAUNCH
+_Start 
+;
+MSG_LAUNCH_AUTO
+Automatisch
+;
+MSG_LAUNCH_WORKBENCH
+Wie per Icon (Workbench)
+;
+MSG_LAUNCH_SHELL
+Als Befehl (Shell)
+;
+MSG_TERMINAL
+In einem Konsolen_fenster
+;
+MSG_SHOW
+Im _Menü zeigen
+;
+MSG_OK
+_OK
+;
+MSG_CANCEL
+_Abbrechen
+;
+MSG_ASL_PROGRAM
+Programm wählen
+;
+MSG_ASL_ICON
+Icon wählen
+;
+MSG_ASK_DELETE
+Den Eintrag "%s" löschen?\n\nGelöscht wird nur die Datei %s,\nnicht das Programm.
+;
+MSG_ERR_EMPTY
+Bitte Namen und Befehl angeben.
+;
+MSG_ERR_EXEC
+Der Befehl hat ein falsches Anführungszeichen, einen\nunbekannten Platzhalter (%%) oder ist zu lang.\nPfade mit Leerzeichen in Anführungszeichen setzen.
+;
+MSG_ERR_FILE
+%s:\n%s
+;
+MSG_ERR_CLASS
+%s lässt sich nicht öffnen.
+;
+MSG_ERR_WINDOW
+Das Fenster lässt sich nicht öffnen.
