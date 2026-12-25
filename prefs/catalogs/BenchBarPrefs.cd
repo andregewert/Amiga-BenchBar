@@ -83,3 +83,6 @@ Ne_xt window with
 ;
 MSG_QUICK (//)
 _Quick launch area
+;
+MSG_AUTOHIDE (//)
+Hide _automatically

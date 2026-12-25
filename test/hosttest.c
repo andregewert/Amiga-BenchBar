@@ -370,13 +370,13 @@ static void test_image(void)
 /** @brief Settings file. */
 static void test_settings(void)
 {
-    static char text[300], again[300];
+    static char text[400], again[400];
     Settings s;
     int n;
 
     settings_defaults(&s);
     settings_parse("", &s);
-    CHECK(s.on_top && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
+    CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
     CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
           !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
@@ -403,7 +403,7 @@ static void test_settings(void)
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);

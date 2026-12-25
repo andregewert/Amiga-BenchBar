@@ -41,4 +41,10 @@ void system_exit(void);
  */
 void system_restart(void);
 
+/**
+ * @brief The time.
+ * @return Milliseconds; only differences count, the number overflows.
+ */
+ULONG system_milliseconds(void);
+
 #endif

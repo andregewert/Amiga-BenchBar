@@ -24,6 +24,7 @@ of Windows 95/98. English and German.
  - Preferences program BenchBarPrefs, changes take effect at once
  - AppDbEditor for adding and changing the entries of the start menu, just
    drop an icon on its window
+ - Hides itself while it is not used, if you like
  - Works without patching the system, on native and RTG screens
 
 The start menu gets its entries from AppDb, a small commodity that comes
@@ -69,6 +70,7 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Voreinsteller BenchBarPrefs, Änderungen wirken sofort
  - AppDbEditor zum Anlegen und Ändern der Einträge des Startmenüs, dazu
    einfach ein Icon auf sein Fenster ziehen
+ - Blendet sich auf Wunsch aus, solange sie nicht benutzt wird
  - Kommt ohne Patches am System aus, auf nativen und RTG-Bildschirmen
 
 Die Einträge des Startmenüs liefert AppDb, ein kleines Commodity, das

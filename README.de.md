@@ -22,6 +22,7 @@ In Entwicklung.
   Rechtsklick auf ein Icon zum Verschieben, Bearbeiten und Entfernen
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
+- Auf Wunsch automatisches Ausblenden der Leiste
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
@@ -71,6 +72,7 @@ Interval=250
 | Schlüssel | Bedeutung | Vorgabe |
 |---|---|---|
 | `AlwaysOnTop` | `yes`: Die Leiste bleibt vor allen Fenstern. `no`: Fenster dürfen sie verdecken; sie kommt nach vorn, wenn die Maus den unteren Bildschirmrand berührt | `yes` |
+| `AutoHide` | Leiste ausblenden, solange sie nicht benutzt wird; sie kommt wieder, wenn die Maus den unteren Bildschirmrand berührt | `no` |
 | `Interval` | wie das Argument `INTERVAL`, das Vorrang hat | `250` |
 | `ButtonIcons` | Icons auf den Fensterknöpfen | `yes` |
 | `MenuIcons` | Icons im Startmenü | `yes` |

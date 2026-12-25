@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "popup.h"
+#include "system.h"
 #include "tip.h"
 
 #define REST_MS 600     /**< how long the mouse has to rest */
@@ -23,18 +24,6 @@ static ULONG since;                 /**< when the mouse came there, or the hint 
 static int mouse_x;                 /**< position of the mouse at the last look */
 static int mouse_y;                 /**< position of the mouse at the last look */
 static char shown[WINLIST_TITLE];   /**< text of the hint */
-
-/**
- * @brief The time.
- * @return Milliseconds; only differences count, the number overflows.
- */
-static ULONG milliseconds(void)
-{
-    ULONG seconds, micros;
-
-    CurrentTime(&seconds, &micros);
-    return seconds * 1000 + micros / 1000;
-}
 
 /** @brief Close the window. */
 static void close_window(void)
@@ -66,7 +55,7 @@ static void show(Canvas *c, struct Window *bar, const char *text, int x)
 
 void tip_tick(Canvas *c, struct Window *bar, const void *target, const char *text, int x)
 {
-    ULONG now = milliseconds();
+    ULONG now = system_milliseconds();
     BOOL moved = c->screen->MouseX != mouse_x || c->screen->MouseY != mouse_y;
 
     mouse_x = c->screen->MouseX;

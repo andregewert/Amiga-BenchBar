@@ -31,12 +31,14 @@ static const Key keys[] = {
     { "RecentApps",  offsetof(Settings, recent), 0, 0 },
     { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX },
     { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE },
-    { "QuickLaunch", offsetof(Settings, quick), 0, 0 }
+    { "QuickLaunch", offsetof(Settings, quick), 0, 0 },
+    { "AutoHide",    offsetof(Settings, auto_hide), 0, 0 }
 };
 
 void settings_defaults(Settings *s)
 {
     s->on_top = 1;
+    s->auto_hide = 0;
     s->interval = 250;
     s->button_icons = 1;
     s->menu_icons = 1;

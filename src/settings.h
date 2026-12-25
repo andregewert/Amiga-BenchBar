@@ -10,7 +10,7 @@
  * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
- * QuickLaunch. Switches are yes or no (also true/false, on/off, 1/0).
+ * QuickLaunch, AutoHide. Switches are yes or no (also true/false, on/off, 1/0).
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -28,6 +28,7 @@
 /** The user's settings. */
 typedef struct Settings {
     int on_top;         /**< whether the bar stays in front of all windows */
+    int auto_hide;      /**< whether the bar disappears while it is not used */
     int interval;       /**< time between two looks at the windows (ms) */
     int button_icons;   /**< whether window buttons have icons */
     int menu_icons;     /**< whether the start menu has icons */

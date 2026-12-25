@@ -10,6 +10,9 @@
  * quickly even with a long interval. Ctrl-C or a second start ends the
  * program; windows it has hidden are shown again.
  *
+ * With the setting AutoHide the bar hides its own window with HideWindow()
+ * while it is not used, see update_hiding().
+ *
  * When the Workbench screen is closed, the bar closes its window and opens
  * it again on the new screen (see wbnotify.h).
  *
@@ -66,6 +69,7 @@
 
 #define INTERVAL_FAST    100    /**< interval after a click (ms) */
 #define FAST_LOOKS       5      /**< number of looks at that interval */
+#define HIDE_MS          700    /**< how long the unused bar stays before it is hidden */
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
 #define CLOSE_TRIES      10     /**< looks to wait until a window to be closed is active */
 /** The paths of AppDbEditor for start_tool(). */
@@ -97,6 +101,8 @@ static int tries;                   /**< remaining attempts to open the bar */
 static struct Screen *screen;       /**< the Workbench screen, NULL while closed */
 static struct Window *win;          /**< the window of the bar, NULL while closed */
 static Recent recent;               /**< applications started last */
+static BOOL tucked;                 /**< whether the bar is hidden (setting AutoHide) */
+static ULONG used;                  /**< when the bar was used last (ms) */
 static BYTE apps_bit = -1;          /**< signal of AppDb */
 static const AppList *apps;         /**< the applications or NULL */
 static BOOL connected;              /**< whether AppDb tells us about changes */
@@ -211,7 +217,8 @@ static void start_timer(void)
 {
     LONG ms = settings.interval;
 
-    if (fast > 0 || menu_is_open() || context_is_open()) {
+    /* a hidden bar has to notice soon that the mouse touches the edge */
+    if (fast > 0 || menu_is_open() || context_is_open() || tucked) {
         if (fast > 0) fast--;
         if (ms > INTERVAL_FAST) ms = INTERVAL_FAST;
     }
@@ -273,6 +280,8 @@ static LONG open_bar(void)
     icons_screen(screen);
     bar.pressed = LAYOUT_NONE;
     set_quick();
+    tucked = FALSE;
+    used = system_milliseconds();
     return 0;
 }
 
@@ -442,10 +451,20 @@ static void connect_appdb(void)
     if (!connected && !appdb_tries && appdb_start()) appdb_tries = APPDB_TRIES;
 }
 
+/** @brief Show the bar if it is hidden, and keep it for a moment. */
+static void show_bar(void)
+{
+    used = system_milliseconds();
+    if (!tucked) return;
+    windows_show(screen, win);
+    tucked = FALSE;
+}
+
 /** @brief Open the start menu. */
 static void open_menu(void)
 {
     tip_close();
+    show_bar();
     if (!connected) connect_appdb();
     if (!menu_open(&canvas, win, apps, settings.recent ? &recent : NULL, settings.recent_count,
                    settings.menu_icons)) return;
@@ -549,6 +568,28 @@ static BOOL at_edge(void)
     return IntuitionBase->FirstScreen == screen && screen->MouseY >= screen->Height - 1;
 }
 
+/**
+ * @brief Hide the bar while it is not used, or show it again.
+ *
+ * It is in use while the mouse is over it, a mouse button is held down on it
+ * or one of its menus is open. A hidden window can still be drawn into, so
+ * nothing else has to know about it.
+ */
+static void update_hiding(void)
+{
+    if (!settings.auto_hide || at_edge() || held != LAYOUT_NONE || menu_is_open() ||
+        context_is_open() || calwin_is_open() ||
+        (!tucked && IntuitionBase->FirstScreen == screen && screen->MouseY >= win->TopEdge)) {
+        show_bar();
+    } else if (!tucked && system_milliseconds() - used >= HIDE_MS) {
+        tip_close();
+        /* else the keyboard would belong to nobody */
+        if (IntuitionBase->ActiveWindow == win) windows_focus(screen, bar.current);
+        windows_hide(screen, win);
+        tucked = TRUE;
+    }
+}
+
 /** @brief Find the applications of windows that are new or have a new title. */
 static void find_apps(void)
 {
@@ -616,6 +657,12 @@ static void update(BOOL force)
             closing = NULL;
     }
     if (force) redraw();
+
+    if (!menus) update_hiding();
+    if (tucked) {
+        commodity_watch(NULL);
+        return;
+    }
 
     /* stay in front or come there, but do not disturb menus */
     covered = windows_covered(screen, win->WLayer, NULL);

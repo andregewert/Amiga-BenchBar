@@ -88,6 +88,7 @@ static const struct {
 /** The gadgets that can be operated. */
 enum GadgetId {
     ID_ONTOP = 1,   /**< always in front */
+    ID_AUTOHIDE,    /**< hide automatically */
     ID_INTERVAL,    /**< interval */
     ID_WIDTH,       /**< width of the buttons */
     ID_HINTS,       /**< hints */
@@ -109,6 +110,7 @@ static struct MsgPort port;     /**< public port, finds a running program */
 static BOOL port_added;         /**< whether the port is in the system list */
 static struct Window *win;      /**< the window, while it is open */
 static Object *on_top;          /**< checkbox: always in front */
+static Object *auto_hide;       /**< checkbox: hide automatically */
 static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons */
 static Object *button_icons;    /**< checkbox: icons on the buttons */
@@ -303,6 +305,7 @@ static Object *filler(void)
 static Object *build(const Settings *s)
 {
     on_top = checkbox(ID_ONTOP, MSG_ONTOP, s->on_top != 0);
+    auto_hide = checkbox(ID_AUTOHIDE, MSG_AUTOHIDE, s->auto_hide != 0);
     interval = integer(ID_INTERVAL, s->interval, INTERVAL_MIN, INTERVAL_MAX, 50);
     button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
     button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
@@ -338,6 +341,8 @@ static Object *build(const Settings *s)
             CHILD_Label, (ULONG)label(MSG_WINDOWKEY),
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)on_top,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)auto_hide,
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)button_icons,
             CHILD_WeightedHeight, 0,
@@ -441,6 +446,7 @@ static BOOL store(BOOL permanent)
 
     settings_defaults(&s);
     s.on_top = get(on_top, CHECKBOX_Checked) != 0;
+    s.auto_hide = get(auto_hide, CHECKBOX_Checked) != 0;
     s.interval = get(interval, INTEGER_Number);
     s.button_width = get(button_width, INTEGER_Number);
     s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;

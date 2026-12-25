@@ -21,6 +21,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   right click on an icon for moving, editing and removing it
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
+- Hides itself automatically if wanted
 - Hints: full title of the window or the long date when the mouse rests
 - Icons of the applications in the start menu and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
@@ -69,6 +70,7 @@ Interval=250
 | Key | Meaning | Default |
 |---|---|---|
 | `AlwaysOnTop` | `yes`: the bar stays in front of all windows. `no`: windows may cover it; it comes to the front when the mouse touches the lower edge of the screen | `yes` |
+| `AutoHide` | hide the bar while it is not used; it comes back when the mouse touches the lower edge of the screen | `no` |
 | `Interval` | like the argument `INTERVAL`, which has priority | `250` |
 | `ButtonIcons` | icons on the window buttons | `yes` |
 | `MenuIcons` | icons in the start menu | `yes` |

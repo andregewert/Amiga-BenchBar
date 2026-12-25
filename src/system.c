@@ -12,6 +12,7 @@
 
 #include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/intuition.h>
 #include <proto/rexxsyslib.h>
 
 #include "system.h"
@@ -112,4 +113,12 @@ void system_restart(void)
     for (i = 0; i < n; i++) DoPkt0(volume[i], ACTION_FLUSH);
     Delay(DISK_TICKS);
     ColdReboot();
+}
+
+ULONG system_milliseconds(void)
+{
+    ULONG seconds, micros;
+
+    CurrentTime(&seconds, &micros);
+    return seconds * 1000 + micros / 1000;
 }
