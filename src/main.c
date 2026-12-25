@@ -39,6 +39,7 @@
 
 #include "appdb.h"
 #include "appmatch.h"
+#include "clock.h"
 #include "commodity.h"
 #include "context.h"
 #include "draw.h"
@@ -330,9 +331,15 @@ static void update(BOOL force);
 /** @brief Compute the geometry and draw the bar. */
 static void redraw(void)
 {
+    int clock_width = 0;
+
+    if (settings.clock) {
+        bar.clock = clock_text();
+        clock_width = draw_clock_width(&canvas, bar.clock);
+    }
     layout_compute(&layout, canvas.width, canvas.height, canvas.start_width,
                    draw_button_width(&canvas, settings.button_width, settings.button_icons),
-                   bar.windows.count);
+                   clock_width, bar.windows.count);
     draw_bar(&canvas, win, &layout, &bar);
 }
 
@@ -463,6 +470,7 @@ static void update(BOOL force)
     int count = windows_snapshot(screen, win, snap, WINLIST_MAX, &active, &menus);
 
     if (winlist_update(&bar.windows, snap, count)) force = TRUE;
+    if (settings.clock && clock_update(settings.clock_date)) force = TRUE;
     find_apps();
     if (active != win && !menu_owns(active) && !context_owns(active) &&
         active != bar.current) {
@@ -889,11 +897,13 @@ int main(int argc, char **argv)
 
     if (argc > 0 && !read_args()) return RETURN_ERROR;
     locale_open();
+    clock_open();
     if (single_instance()) {
         if (setup()) run();
         else rc = RETURN_FAIL;
     }
     cleanup();
+    clock_close();
     locale_close();
     return rc;
 }

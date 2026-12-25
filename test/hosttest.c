@@ -10,6 +10,7 @@
 #include "image.h"
 #include "layout.h"
 #include "settings.h"
+#include "timeformat.h"
 #include "startmenu.h"
 #include "winlist.h"
 
@@ -78,12 +79,17 @@ static void test_winlist(void)
 static void test_layout(void)
 {
     static Layout l;
-    int width, n, i;
+    int width, n, i, clock;
 
     for (width = 60; width <= 1920; width += 31) {
-        for (n = 0; n <= WINLIST_MAX; n++) {
-            layout_compute(&l, width, 20, 50, 160, n);
-            CHECK(l.count <= n);
+        for (n = 0; n <= 2 * WINLIST_MAX + 1; n++) {
+            clock = n & 1 ? 70 : 0;
+            layout_compute(&l, width, 20, 50, 160, clock, n / 2);
+            CHECK(l.clock.w == 0 || (l.clock.w == clock && l.clock.x + l.clock.w <= width));
+            CHECK(l.clock.w == clock || width < 200);
+            CHECK(layout_hit(&l, l.clock.x, l.clock.y) == LAYOUT_NONE);
+            if (l.count > 0) CHECK(l.button[l.count - 1].x + l.button[l.count - 1].w <= l.clock.x);
+            CHECK(l.count <= n / 2);
             for (i = 0; i < l.count; i++) {
                 const Box *b = &l.button[i];
                 CHECK(b->w >= b->h && b->w <= 160 && b->x + b->w <= width);
@@ -94,7 +100,7 @@ static void test_layout(void)
             }
         }
     }
-    layout_compute(&l, 640, 20, 50, 160, 2);
+    layout_compute(&l, 640, 20, 50, 160, 0, 2);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
@@ -240,10 +246,11 @@ static void test_settings(void)
     settings_defaults(&s);
     settings_parse("", &s);
     CHECK(s.on_top && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
+    CHECK(s.clock && !s.clock_date);
     settings_parse("# AlwaysOnTop=yes\n; x\n\n alwaysontop = No \r\nINTERVAL=1000\n"
-                   "MenuIcons=off\nNew=1\nButtonIcons\nButtonWidth=30", &s);
+                   "MenuIcons=off\nNew=1\nButtonIcons\nButtonWidth=30\nclock=no\nClockDate=yes", &s);
     CHECK(!s.on_top && s.interval == 1000 && s.button_icons && !s.menu_icons);
-    CHECK(s.button_width == 30);
+    CHECK(s.button_width == 30 && !s.clock && s.clock_date);
     /* unusable values change nothing, numbers are limited */
     settings_parse("AlwaysOnTop=maybe\nInterval=\nButtonWidth=-5\nMenuIcons=\n=\n=yes\n", &s);
     CHECK(!s.on_top && s.interval == 1000 && s.button_width == 30 && !s.menu_icons);
@@ -256,7 +263,8 @@ static void test_settings(void)
     s.menu_icons = 0;
     CHECK(settings_write("# mine\n interval = 7 \nNew=x\n\nMENUICONS=1", &s, text, sizeof text));
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
-                        "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"));
+                        "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
+                        "Clock=yes\nClockDate=no\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -266,6 +274,25 @@ static void test_settings(void)
     CHECK(settings_write(text, &s, again, n + 1));
 
     CHECK(settings_interval(-1) == INTERVAL_MIN && settings_interval(100) == 100);
+}
+
+/** @brief Time formats lose their seconds and nothing else. */
+static void test_timeformat(void)
+{
+    static const char *const pairs[][2] = {
+        { "%H:%M:%S", "%H:%M" }, { "%H:%M", "%H:%M" }, { "%q.%M.%S Uhr", "%q.%M Uhr" },
+        { "%I:%M:%S %p", "%I:%M %p" }, { "%X", "%H:%M" }, { "%T", "%H:%M" },
+        { "%r", "%I:%M %p" }, { "%Hh%M", "%Hh%M" }, { "%S", "" }, { "", "" }, { "%", "%" }
+    };
+    char out[32];
+    unsigned i;
+
+    for (i = 0; i < sizeof pairs / sizeof *pairs; i++) {
+        timeformat_no_seconds(pairs[i][0], out, sizeof out);
+        CHECK(!strcmp(out, pairs[i][1]));
+    }
+    timeformat_no_seconds("%H:%M", out, 5);
+    CHECK(!strcmp(out, "%H:"));
 }
 
 /**
@@ -281,6 +308,7 @@ int main(void)
     test_appmatch();
     test_image();
     test_settings();
+    test_timeformat();
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;
 }

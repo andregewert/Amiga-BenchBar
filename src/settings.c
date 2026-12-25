@@ -20,7 +20,9 @@ static const Key keys[] = {
     { "Interval",    offsetof(Settings, interval), INTERVAL_MIN, INTERVAL_MAX },
     { "ButtonIcons", offsetof(Settings, button_icons), 0, 0 },
     { "MenuIcons",   offsetof(Settings, menu_icons), 0, 0 },
-    { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX }
+    { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX },
+    { "Clock",       offsetof(Settings, clock), 0, 0 },
+    { "ClockDate",   offsetof(Settings, clock_date), 0, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -30,6 +32,8 @@ void settings_defaults(Settings *s)
     s->button_icons = 1;
     s->menu_icons = 1;
     s->button_width = 20;
+    s->clock = 1;
+    s->clock_date = 0;
 }
 
 /**

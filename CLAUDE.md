@@ -24,6 +24,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/startmenu.c/.h` | portabel: Kategorien, Programme je Kategorie, Blättern in langen Menüs |
 | `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten |
 | `src/context.c/.h` | Kontextmenü (Rechtsklick); Befehle und Bedeutung in `src/main.c` |
+| `src/clock.c/.h` | Text der Uhr nach den Formaten der Locale; geprüft in `update()` |
+| `src/timeformat.c/.h` | portabel: Zeitformat der Locale ohne Sekunden |
 | `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |
 | `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
 | `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen |
@@ -49,7 +51,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.

@@ -35,6 +35,7 @@ typedef struct BarState {
     int pressed;                /**< button held down (see layout_hit()) */
     BOOL menu;                  /**< whether the start menu is open */
     BOOL icons;                 /**< whether the window buttons have icons */
+    const char *clock;          /**< text of the clock; unused if the layout has none */
 } BarState;
 
 /**
@@ -59,6 +60,18 @@ void draw_exit(Canvas *c);
  * @return The width.
  */
 int draw_button_width(const Canvas *c, int chars, BOOL icons);
+
+/**
+ * @brief Width of the clock.
+ *
+ * All digits count as the widest one, so the width does not change with
+ * every minute in a proportional font.
+ *
+ * @param c The canvas.
+ * @param text Its text.
+ * @return The width.
+ */
+int draw_clock_width(Canvas *c, const char *text);
 
 /**
  * @brief Draw the whole bar.

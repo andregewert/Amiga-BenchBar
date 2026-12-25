@@ -46,3 +46,12 @@ Das Fenster lässt sich nicht öffnen.%s
 ;
 MSG_ERR_WRITE
 Die Einstellungen lassen sich nicht schreiben:\n%s
+;
+MSG_GROUP_CLOCK
+Uhr
+;
+MSG_CLOCK
+_Uhr anzeigen
+;
+MSG_CLOCKDATE
+Mit _Datum

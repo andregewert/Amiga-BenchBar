@@ -17,7 +17,10 @@
 #define MSG_ERR_CLASS                12
 #define MSG_ERR_WINDOW               13
 #define MSG_ERR_WRITE                14
-#define MSG_COUNT                    15
+#define MSG_GROUP_CLOCK              15
+#define MSG_CLOCK                    16
+#define MSG_CLOCKDATE                17
+#define MSG_COUNT                    18
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -37,6 +40,9 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Cannot open %s.",
     "Cannot open the window.%s",
     "Cannot write the settings:\n%s",
+    "Clock",
+    "Show c_lock",
+    "With _date",
 };
 #endif
 

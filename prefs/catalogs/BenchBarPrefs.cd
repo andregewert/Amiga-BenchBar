@@ -50,3 +50,12 @@ Cannot open the window.%s
 ; the reason, from AmigaDOS
 MSG_ERR_WRITE (//)
 Cannot write the settings:\n%s
+;
+MSG_GROUP_CLOCK (//)
+Clock
+;
+MSG_CLOCK (//)
+Show c_lock
+;
+MSG_CLOCKDATE (//)
+With _date

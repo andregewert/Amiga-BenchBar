@@ -83,6 +83,8 @@ enum GadgetId {
     ID_WIDTH,       /**< width of the buttons */
     ID_BUTTONICONS, /**< icons on the buttons */
     ID_MENUICONS,   /**< icons in the menu */
+    ID_CLOCK,       /**< clock */
+    ID_DATE,        /**< date in the clock */
     ID_SAVE,        /**< Save */
     ID_USE,         /**< Use */
     ID_CANCEL       /**< Cancel */
@@ -96,6 +98,8 @@ static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons */
 static Object *button_icons;    /**< checkbox: icons on the buttons */
 static Object *menu_icons;      /**< checkbox: icons in the menu */
+static Object *clock_on;        /**< checkbox: clock */
+static Object *clock_date;      /**< checkbox: date in the clock, disabled without clock */
 
 /**
  * @brief Show an error in a requester.
@@ -262,6 +266,9 @@ static Object *build(const Settings *s)
     button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
     button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
     menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
+    clock_on = checkbox(ID_CLOCK, MSG_CLOCK, s->clock != 0);
+    clock_date = checkbox(ID_DATE, MSG_CLOCKDATE, s->clock_date != 0);
+    if (clock_date) SetAttrs(clock_date, GA_Disabled, !s->clock, TAG_DONE);
 
     return NewObject(LAYOUT_GetClass(), NULL,
         LAYOUT_Orientation,   LAYOUT_ORIENT_VERT,
@@ -287,6 +294,13 @@ static Object *build(const Settings *s)
         CHILD_WeightedHeight, 0,
         LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_MENU)),
             LAYOUT_AddChild, (ULONG)menu_icons,
+            CHILD_WeightedHeight, 0,
+            TAG_DONE),
+        CHILD_WeightedHeight, 0,
+        LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_CLOCK)),
+            LAYOUT_AddChild, (ULONG)clock_on,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)clock_date,
             CHILD_WeightedHeight, 0,
             TAG_DONE),
         CHILD_WeightedHeight, 0,
@@ -337,6 +351,8 @@ static BOOL store(BOOL permanent)
     s.button_width = get(button_width, INTEGER_Number);
     s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;
     s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
+    s.clock = get(clock_on, CHECKBOX_Checked) != 0;
+    s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;
     if (!(problem = save_settings(&s, permanent))) return TRUE;
     reason[0] = 0;
     Fault(problem, NULL, (STRPTR)reason, sizeof reason);
@@ -366,6 +382,10 @@ static BOOL handle(Object *window)
             case ID_SAVE: if (store(TRUE)) return FALSE; break;
             case ID_USE: if (store(FALSE)) return FALSE; break;
             case ID_CANCEL: return FALSE;
+            case ID_CLOCK:
+                SetGadgetAttrs((struct Gadget *)clock_date, win, NULL,
+                               GA_Disabled, !get(clock_on, CHECKBOX_Checked), TAG_DONE);
+                break;
             }
             break;
         }

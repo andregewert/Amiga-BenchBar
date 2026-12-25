@@ -13,6 +13,7 @@ In Entwicklung.
 - Rechtsklick auf die freie Fläche der Leiste: Menü mit Einstellungen und Beenden
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
+- Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
@@ -64,6 +65,8 @@ Interval=250
 | `ButtonIcons` | Icons auf den Fensterknöpfen | `yes` |
 | `MenuIcons` | Icons im Startmenü | `yes` |
 | `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `20` |
+| `Clock` | Uhr am rechten Rand der Leiste | `yes` |
+| `ClockDate` | Datum in der Uhr | `no` |
 
 ## Startmenü und AppDb
 

@@ -142,6 +142,20 @@ int draw_button_width(const Canvas *c, int chars, BOOL icons)
     return chars * c->dri->dri_Font->tf_XSize + (icons ? ICON_SIZE : 0);
 }
 
+int draw_clock_width(Canvas *c, const char *text)
+{
+    int width = 2 * PADDING, digit = 0, w;
+    char d;
+
+    for (d = '0'; d <= '9'; d++) {
+        w = TextLength(&c->rp, &d, 1);
+        if (w > digit) digit = w;
+    }
+    for (; *text; text++)
+        width += *text >= '0' && *text <= '9' ? digit : TextLength(&c->rp, text, 1);
+    return width;
+}
+
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
     const UWORD *pens = c->dri->dri_Pens;
@@ -170,6 +184,10 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
         if (s->icons && e->app >= 0) draw_icon(&c->rp, &b, e->app, back, down);
         draw_label(c, &c->rp, &b, e->title, pens[active ? FILLTEXTPEN : TEXTPEN],
                    FALSE, down);
+    }
+    if (l->clock.w > 0) {
+        draw_box(c, &c->rp, &l->clock, TRUE, pens[BACKGROUNDPEN]);
+        draw_label(c, &c->rp, &l->clock, s->clock, pens[TEXTPEN], TRUE, 0);
     }
     BltBitMapRastPort(c->bitmap, 0, 0, win->RPort, 0, 0, c->width, c->height, 0xC0);
 }

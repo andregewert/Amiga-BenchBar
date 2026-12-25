@@ -1,6 +1,6 @@
 /**
  * @file layout.h
- * @brief Geometry of the bar: start button and window buttons (portable).
+ * @brief Geometry of the bar: start button, window buttons, clock (portable).
  */
 #ifndef LAYOUT_H
 #define LAYOUT_H
@@ -21,6 +21,7 @@ typedef struct Box {
 /** Where everything on the bar is. */
 typedef struct Layout {
     Box start;                  /**< the start button */
+    Box clock;                  /**< the clock, width 0: none */
     int count;                  /**< number of window buttons that fit */
     Box button[WINLIST_MAX];    /**< the window buttons */
 } Layout;
@@ -30,17 +31,19 @@ typedef struct Layout {
  *
  * All window buttons have the same width: the wanted one, or less if there
  * is not enough room. They get no narrower than they are high; windows
- * beyond that have no button.
+ * beyond that have no button. The clock is at the right end; it is left out
+ * if not even one window button would fit beside it.
  *
  * @param[out] l The result.
  * @param width Width of the bar.
  * @param height Height of the bar.
  * @param start_width Width of the start button.
  * @param button_width Wanted width of a window button.
+ * @param clock_width Width of the clock, 0 for none.
  * @param count Number of windows.
  */
 void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
-                    int count);
+                    int clock_width, int count);
 
 /**
  * @brief Find the button at a position.

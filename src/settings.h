@@ -7,8 +7,8 @@
  * and unusable values are ignored, so files of other versions can be read;
  * what is missing has its default value.
  *
- * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth. Switches
- * are yes or no (also true/false, on/off, 1/0).
+ * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
+ * Clock, ClockDate. Switches are yes or no (also true/false, on/off, 1/0).
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -25,6 +25,8 @@ typedef struct Settings {
     int button_icons;   /**< whether window buttons have icons */
     int menu_icons;     /**< whether the start menu has icons */
     int button_width;   /**< largest width of a window button (characters) */
+    int clock;          /**< whether the bar has a clock */
+    int clock_date;     /**< whether the clock shows the date, too */
 } Settings;
 
 /**

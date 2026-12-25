@@ -1,15 +1,15 @@
 /**
  * @file layout.c
- * @brief Geometry of the bar: start button and window buttons (portable).
+ * @brief Geometry of the bar: start button, window buttons, clock (portable).
  */
 #include "layout.h"
 
 #define EDGE  2     /**< space around the buttons */
 #define GAP   2     /**< space between two window buttons */
-#define GROUP 6     /**< space between start button and window buttons */
+#define GROUP 6     /**< space between the window buttons and start button or clock */
 
 void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
-                    int count)
+                    int clock_width, int count)
 {
     int h = height - 2 * EDGE - 1;  /* one more line for the bar's upper edge */
     int y = EDGE + 1;
@@ -21,6 +21,13 @@ void layout_compute(Layout *l, int width, int height, int start_width, int butto
     l->start.y = y;
     l->start.w = start_width;
     l->start.h = h;
+
+    if (clock_width > 0 && room - clock_width - GROUP < h) clock_width = 0;
+    l->clock.x = width - EDGE - clock_width;
+    l->clock.y = y;
+    l->clock.w = clock_width;
+    l->clock.h = h;
+    if (clock_width > 0) room -= clock_width + GROUP;
 
     if (count > WINLIST_MAX) count = WINLIST_MAX;
     if (count > 0 && count * (w + GAP) - GAP > room) {

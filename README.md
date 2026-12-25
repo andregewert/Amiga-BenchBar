@@ -12,6 +12,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Right click on the free area of the bar: menu with settings and quit
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
   cursor keys, Return and Esc
+- Clock, with the date if wanted, in the format of the Locale preferences
 - Icons of the applications in the start menu and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
@@ -62,6 +63,8 @@ Interval=250
 | `ButtonIcons` | icons on the window buttons | `yes` |
 | `MenuIcons` | icons in the start menu | `yes` |
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
+| `Clock` | clock at the right end of the bar | `yes` |
+| `ClockDate` | date in the clock | `no` |
 
 ## Start menu and AppDb
 
