@@ -16,9 +16,11 @@
 #include <string.h>
 
 #include "draw.h"
+#include "icons.h"
 #include "locale.h"
 
 #define PADDING 6               /**< space left and right of a label */
+#define ICON_GAP 4              /**< space around an icon */
 
 BOOL draw_init(Canvas *c, struct Screen *screen)
 {
@@ -35,8 +37,11 @@ BOOL draw_init(Canvas *c, struct Screen *screen)
     c->width = screen->Width;
     c->height = font->tf_YSize + 11;
     c->start_width = TextLength(&c->rp, start, strlen(start)) + 4 * PADDING;
-    c->button_width = 20 * font->tf_XSize;
+    /* an icon fits into a button also when it moves with a pressed one */
+    if (c->height < ICON_SIZE + 8) c->height = ICON_SIZE + 8;
+    c->button_width = 20 * font->tf_XSize + ICON_SIZE;
     c->row_height = font->tf_YSize + 4;
+    if (c->row_height < ICON_SIZE + 2) c->row_height = ICON_SIZE + 2;
 
     c->bitmap = AllocBitMap(c->width, c->height, GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH),
                             BMF_MINPLANES, screen->RastPort.BitMap);
@@ -78,6 +83,25 @@ static void draw_box(Canvas *c, struct RastPort *rp, const Box *b, BOOL sunken, 
     Move(rp, x2, b->y + 1);
     Draw(rp, x2, y2);
     Draw(rp, b->x + 1, y2);
+}
+
+/**
+ * @brief Draw an icon at the left of a box and make the box smaller.
+ * @param rp Where to draw.
+ * @param b The box, afterwards the rest for the label.
+ * @param app The application.
+ * @param back Pen of the area behind the icon.
+ * @param offset Moves the icon right and down (pressed button).
+ */
+static void draw_icon(struct RastPort *rp, Box *b, int app, UWORD back, int offset)
+{
+    int used = ICON_GAP + ICON_SIZE;
+
+    /* the bitmap of the bar has no clipping */
+    if (b->w < used + 2) return;
+    icons_draw(rp, b->x + ICON_GAP + offset, b->y + (b->h - ICON_SIZE) / 2 + offset, app, back);
+    b->x += used - PADDING + ICON_GAP;
+    b->w -= used - PADDING + ICON_GAP;
 }
 
 /**
@@ -132,19 +156,24 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     for (i = 0; i < l->count; i++) {
         const WinEntry *e = &s->windows.entry[i];
         BOOL active = e->id == s->current && !e->hidden;
+        UWORD back = pens[active ? FILLPEN : BACKGROUNDPEN];
+        Box b = l->button[i];
 
         down = s->pressed == i;
-        draw_box(c, &c->rp, &l->button[i], active || down, pens[active ? FILLPEN : BACKGROUNDPEN]);
-        draw_label(c, &c->rp, &l->button[i], e->title, pens[active ? FILLTEXTPEN : TEXTPEN],
+        /* only hidden windows are recessed, the active one has another colour */
+        draw_box(c, &c->rp, &b, down || e->hidden, back);
+        if (e->app >= 0) draw_icon(&c->rp, &b, e->app, back, down);
+        draw_label(c, &c->rp, &b, e->title, pens[active ? FILLTEXTPEN : TEXTPEN],
                    FALSE, down);
     }
     BltBitMapRastPort(c->bitmap, 0, 0, win->RPort, 0, 0, c->width, c->height, 0xC0);
 }
 
-int draw_popup_width(Canvas *c, const char *text)
+int draw_popup_width(Canvas *c, const char *text, BOOL icon)
 {
     /* the arrow is about as wide as half a row */
-    return TextLength(&c->rp, text, strlen(text)) + 4 * PADDING + c->row_height / 2;
+    return TextLength(&c->rp, text, strlen(text)) + 4 * PADDING + c->row_height / 2 +
+           (icon ? ICON_SIZE + ICON_GAP : 0);
 }
 
 void draw_popup_frame(Canvas *c, struct Window *win)
@@ -182,7 +211,8 @@ static void draw_arrow(struct RastPort *rp, int x, int y, int size, int flags)
     }
 }
 
-void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int flags)
+void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,
+                    int flags)
 {
     const UWORD *pens = c->dri->dri_Pens;
     struct RastPort *rp = win->RPort;
@@ -197,6 +227,7 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
     b.h = c->row_height;
     SetAPen(rp, pens[active ? FILLPEN : BACKGROUNDPEN]);
     RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+    if (app != NO_ICON) draw_icon(rp, &b, app, pens[active ? FILLPEN : BACKGROUNDPEN], 0);
     if (flags & ROW_SUBMENU) {
         SetAPen(rp, pen);
         draw_arrow(rp, b.x + b.w - PADDING - size, b.y + b.h / 2, size, ROW_SUBMENU);

@@ -1,10 +1,12 @@
 /**
  * @file hosttest.c
- * @brief Host test of the portable modules (window list, layout, start menu).
+ * @brief Host test of the portable modules (window list, layout, start menu, icons).
  */
 #include <stdio.h>
 #include <string.h>
 
+#include "appmatch.h"
+#include "image.h"
 #include "layout.h"
 #include "startmenu.h"
 #include "winlist.h"
@@ -147,6 +149,86 @@ static void test_menuview(void)
 }
 
 /**
+ * @brief Stands in for the AmigaDOS pattern: matches the start of the title.
+ * @param pattern The start.
+ * @param title The title.
+ * @return Non-zero if it matches.
+ */
+static int starts_with(const char *pattern, const char *title)
+{
+    return !strncmp(pattern, title, strlen(pattern));
+}
+
+/** @brief Applications of windows. */
+static void test_appmatch(void)
+{
+    static AppEntry e[4];
+    AppList l = { 4, e };
+
+    e[0].program = "SYS:Utilities/Clock";
+    e[1].program = "Work:Editor/Start";
+    e[1].task_name = "EditorMain";
+    e[2].program = "NewShell";
+    e[2].window_title = "AmigaShell";
+    e[3].program = "C:clock";
+    CHECK(appmatch_find(&l, "clock", "x", starts_with) == 0);
+    CHECK(appmatch_find(&l, "editormain", "x", starts_with) == 1);
+    CHECK(appmatch_find(&l, "Start", "x", starts_with) == -1);
+    CHECK(appmatch_find(&l, "CON", "AmigaShell 3", starts_with) == 2);
+    CHECK(appmatch_find(&l, "", "", starts_with) == -1);
+    CHECK(appmatch_find(&l, "Cloc", "", starts_with) == -1);
+    CHECK(appmatch_find(NULL, "Clock", "", starts_with) == -1);
+}
+
+/** @brief Scaling and mixing of icons. */
+static void test_image(void)
+{
+    static Argb big[IMAGE_MAX * IMAGE_MAX], out[17 * 17];
+    const Argb red = 0xFFFF0000U;
+    int i, n, w;
+
+    /* small pictures keep their pixels and are centred */
+    big[0] = red;
+    big[1] = 0xFF00FF00U;
+    big[2] = big[3] = 0;
+    image_fit(big, 2, 2, out, 16);
+    CHECK(out[7 * 16 + 7] == red && out[7 * 16 + 8] == 0xFF00FF00U && !out[8 * 16 + 7]);
+
+    /* one colour stays exactly the same at every size */
+    for (i = 0; i < IMAGE_MAX * IMAGE_MAX; i++) big[i] = 0xFFFFC001U;
+    for (w = 1; w <= IMAGE_MAX; w += w < 60 ? 1 : 241) {
+        image_fit(big, w, w, out, 16);
+        for (i = n = 0; i < 256; i++) {
+            if (out[i]) {
+                CHECK(out[i] == 0xFFFFC001U);
+                n++;
+            }
+        }
+        CHECK(n == (w < 16 ? w * w : 256));
+    }
+    /* sides are kept in proportion */
+    image_fit(big, 64, 32, out, 16);
+    CHECK(!out[3 * 16] && out[4 * 16] && out[11 * 16 + 15] && !out[12 * 16]);
+    image_fit(big, 1000, 1, out, 16);
+    CHECK(out[7 * 16] == 0xFFFFC001U);
+
+    /* transparent pixels do not colour the average, empty edges are cut off */
+    for (i = 0; i < 64 * 64; i++) big[i] = i % 2 ? red : 0x0000FF00U;
+    image_fit(big, 64, 64, out, 16);
+    CHECK((out[5 * 16 + 5] & 0xFFFFFF) == 0xFF0000 && out[5 * 16 + 5] >> 24 >= 127);
+    for (i = 0; i < 64 * 64; i++) big[i] = 0;
+    image_fit(big, 64, 64, out, 16);
+    CHECK(!out[0] && !out[8 * 16 + 8]);
+    big[63 * 64 + 63] = red;
+    image_fit(big, 64, 64, out, 16);
+    CHECK(out[7 * 16 + 7] == red);
+
+    CHECK(image_over(0x00123456U, 0) == 0xFF123456U);
+    CHECK(image_over(0xFF123456U, red) == red);
+    CHECK(image_over(0xFF000000U, 0x80FFFFFFU) == 0xFF808080U);
+}
+
+/**
  * @brief Run all tests.
  * @return 0 if all checks passed.
  */
@@ -156,6 +238,8 @@ int main(void)
     test_layout();
     test_startmenu();
     test_menuview();
+    test_appmatch();
+    test_image();
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;
 }

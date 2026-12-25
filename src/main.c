@@ -14,7 +14,8 @@
  * it again on the new screen (see wbnotify.h).
  *
  * The start menu shows the applications that AppDb knows (appdb.h). The bar
- * starts AppDb if necessary and keeps the last list when AppDb quits.
+ * starts AppDb if necessary and keeps the last list when AppDb quits. Icons
+ * are read one at a time while there is nothing else to do (icons.h).
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -33,7 +34,9 @@
 #include <string.h>
 
 #include "appdb.h"
+#include "appmatch.h"
 #include "draw.h"
+#include "icons.h"
 #include "layout.h"
 #include "locale.h"
 #include "menu.h"
@@ -52,8 +55,8 @@
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
 #define APPDB_TRIES      60     /**< attempts to reach AppDb after starting it */
 
-/** Stack of the program (the Workbench may give only 4 KB). */
-unsigned long __stack = 16384;
+/** Stack of the program (the Workbench may give only 4 KB); datatypes need some. */
+unsigned long __stack = 32768;
 
 struct IntuitionBase *IntuitionBase = NULL; /**< V47 for HideWindow() */
 struct GfxBase *GfxBase = NULL;             /**< V39 for AllocBitMap() */
@@ -200,6 +203,7 @@ static LONG open_bar(void)
         screen = NULL;
         return MSG_ERR_WINDOW;
     }
+    icons_screen(screen);
     bar.pressed = LAYOUT_NONE;
     return 0;
 }
@@ -219,6 +223,7 @@ static void close_bar(void)
     for (i = 0; i < bar.windows.count; i++) {
         if (bar.windows.entry[i].ours) windows_show(screen, bar.windows.entry[i].id);
     }
+    icons_screen(NULL);     /* gives back the pens of the screen */
     draw_exit(&canvas);
     CloseWindow(win);
     win = NULL;
@@ -270,6 +275,7 @@ static BOOL setup(void)
 static void cleanup(void)
 {
     close_bar();
+    icons_exit();
     wbnotify_exit();
     if (connected) appdb_unsubscribe();
     appdb_release(apps);
@@ -285,6 +291,8 @@ static void cleanup(void)
     if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
     if (port_added) RemPort(&port);
 }
+
+static void update(BOOL force);
 
 /** @brief Compute the geometry and draw the bar. */
 static void redraw(void)
@@ -315,13 +323,17 @@ static void close_menu(BOOL refocus)
 static void get_apps(void)
 {
     const AppList *list = apps_bit != -1 ? appdb_get(1UL << apps_bit) : NULL;
+    int i;
 
     connected = list != NULL;
     if (!list) return;
     appdb_tries = 0;
     close_menu(TRUE);       /* it shows the old list */
+    icons_apps(list);
     appdb_release(apps);
     apps = list;
+    for (i = 0; i < bar.windows.count; i++) bar.windows.entry[i].app = WIN_APP_UNKNOWN;
+    if (win) update(TRUE);
 }
 
 /** @brief Connect to AppDb; start it if it is not running. */
@@ -358,6 +370,36 @@ static void menu_action(MenuAction action)
 }
 
 /**
+ * @brief Compare a window title with an AmigaDOS pattern, without case.
+ * @param pattern The pattern.
+ * @param title The title.
+ * @return Non-zero if it matches.
+ */
+static int match_title(const char *pattern, const char *title)
+{
+    static UBYTE parsed[2 * 256 + 2];
+
+    return strlen(pattern) < 256 &&
+           ParsePatternNoCase((STRPTR)pattern, parsed, sizeof parsed) >= 0 &&
+           MatchPatternNoCase(parsed, (STRPTR)title);
+}
+
+/** @brief Find the applications of windows that are new or have a new title. */
+static void find_apps(void)
+{
+    char program[64];
+    int i;
+
+    for (i = 0; i < bar.windows.count; i++) {
+        WinEntry *e = &bar.windows.entry[i];
+
+        if (e->app != WIN_APP_UNKNOWN) continue;
+        windows_program(screen, e->id, program, sizeof program);
+        e->app = appmatch_find(apps, program, e->title, match_title);
+    }
+}
+
+/**
  * @brief Look at the windows and draw the bar if something has changed.
  *
  * A click on the bar activates its own window. The window that was active
@@ -373,6 +415,7 @@ static void update(BOOL force)
     int count = windows_snapshot(screen, win, snap, WINLIST_MAX, &active, &menus);
 
     if (winlist_update(&bar.windows, snap, count)) force = TRUE;
+    find_apps();
     if (active != win && !menu_owns(active) && active != bar.current) {
         bar.current = active;
         force = TRUE;
@@ -543,6 +586,17 @@ static void handle_window(void)
     }
 }
 
+/** @brief Read an icon that is needed and draw what shows it. */
+static void load_icon(void)
+{
+    int app = icons_load(), i;
+
+    if (app < 0) return;
+    menu_icon(app);
+    for (i = 0; i < bar.windows.count && bar.windows.entry[i].app != app; i++) ;
+    if (i < bar.windows.count) redraw();
+}
+
 /** @brief Wait for events until Ctrl-C. */
 static void run(void)
 {
@@ -554,8 +608,11 @@ static void run(void)
     connect_appdb();
     start_timer();
     while (!(got & SIGBREAKF_CTRL_C)) {
-        got = Wait((win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
-                   wbnotify_signal() | menu_signals() | appsig | SIGBREAKF_CTRL_C);
+        ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
+                     wbnotify_signal() | menu_signals() | appsig | SIGBREAKF_CTRL_C;
+
+        /* do not wait while icons have to be read */
+        got = win && icons_waiting() ? SetSignal(0, mask) & mask : Wait(mask);
         handle_notify();
         if (win) handle_window();
         if (menu_is_open()) menu_action(menu_events());
@@ -567,6 +624,7 @@ static void run(void)
             /* without a bar there is nothing to look at */
             if (win || tries > 0) start_timer();
         }
+        if (win && icons_waiting()) load_icon();
     }
 }
 

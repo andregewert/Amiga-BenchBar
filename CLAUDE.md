@@ -23,12 +23,16 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/draw.c/.h` | gesamtes Aussehen von Leiste (über eine Bitmap) und Menü (direkt ins Fenster) |
 | `src/startmenu.c/.h` | portabel: Kategorien, Programme je Kategorie, Blättern in langen Menüs |
 | `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten |
+| `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
+| `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen |
+| `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
 | `appdb/client/appdb_client.c` | Client-Modul zum Einbinden in andere Programme |
 | `appdb/src/desktop.c/.h` | portabel: Parser der Desktop-Dateien, `Exec` → AmigaDOS-Befehlszeile |
 | `appdb/src/packlist.c/.h` | portabel: Liste sortieren und in einen Speicherblock packen |
 | `appdb/src/scan.c`, `launch.c`, `main.c` | Verzeichnis lesen, Programme starten (eigener Prozess), Commodity |
+| `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle im Header |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, `struct Settings`, Fenster, Timer-Abfrage, Mausklicks |
@@ -36,7 +40,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -52,5 +56,5 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - AppDb hängt nicht von Systembar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.
-- Noch offen (abgesprochen): Icons im Startmenü, Zuordnung Fenster → Programm (zuerst über den Namen des
-  Prozesses, `StartupWMClass`, zuletzt `X-Amiga-WindowTitle`), ARexx-Port für AppDb.
+- Icons nie beim Zeichnen lesen: `icons_draw()` merkt sie nur vor, `icons_load()` liest eines je Durchlauf
+  der Ereignisschleife. Sie halten Stifte des Screens: vor dessen Schließen `icons_screen(NULL)`.

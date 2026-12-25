@@ -74,11 +74,12 @@ static void draw_row(const Popup *p, int row)
     if (item == p->hover) flags |= ROW_ACTIVE;
     if (item == ITEM_UP || item == ITEM_DOWN) {
         flags |= item == ITEM_UP ? ROW_UP : ROW_DOWN;
-        draw_popup_row(canvas, p->win, row, "", flags);
+        draw_popup_row(canvas, p->win, row, "", NO_ICON, flags);
         return;
     }
     if (p == &root) flags |= ncats ? ROW_SUBMENU : ROW_DISABLED;
-    draw_popup_row(canvas, p->win, row, label(p, item), flags);
+    draw_popup_row(canvas, p->win, row, label(p, item), p == &sub ? sub_app[item] : NO_ICON,
+                   flags);
 }
 
 /**
@@ -131,7 +132,7 @@ static BOOL open_popup(Popup *p, int count, int left, int top, int bottom, BOOL 
     menuview_init(&p->view, count, (bottom - 2 * POPUP_BORDER) / canvas->row_height);
     if (p->view.rows < (count < 3 ? count : 3)) return FALSE;
     for (i = 0; i < count; i++) {
-        w = draw_popup_width(canvas, label(p, i));
+        w = draw_popup_width(canvas, label(p, i), p == &sub);
         if (w > width) width = w;
     }
     width += 2 * POPUP_BORDER;
@@ -204,6 +205,17 @@ BOOL menu_open(Canvas *c, struct Window *bar, const AppList *list)
     ncats = apps ? startmenu_categories(apps, cats) : 0;
     ticks = 0;
     return open_popup(&root, ncats ? ncats : 1, 0, bar->TopEdge, bar->TopEdge, TRUE);
+}
+
+void menu_icon(int app)
+{
+    int row;
+
+    if (!sub.win) return;
+    for (row = 0; row < sub.view.rows; row++) {
+        int item = menuview_item(&sub.view, row);
+        if (item >= 0 && sub_app[item] == app) draw_row(&sub, row);
+    }
 }
 
 void menu_close(void)

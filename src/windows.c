@@ -3,6 +3,8 @@
  * @brief Looking at and controlling the windows of other programs.
  */
 #include <exec/types.h>
+#include <exec/execbase.h>
+#include <dos/dosextens.h>
 #include <graphics/clip.h>
 #include <graphics/layers.h>
 #include <intuition/intuition.h>
@@ -15,6 +17,7 @@
 
 #include <string.h>
 
+#include "appmatch.h"
 #include "windows.h"
 
 int windows_snapshot(struct Screen *screen, struct Window *bar, WinEntry *snap, int max,
@@ -128,4 +131,71 @@ void windows_focus(struct Screen *screen, const void *id)
     Forbid();
     if ((w = find_window(screen, id)) && !(w->WLayer->Flags & LAYERHIDDEN)) ActivateWindow(w);
     Permit();
+}
+
+/**
+ * @brief Test whether a task exists. To be called under Forbid().
+ *
+ * A window can name a task that has already ended.
+ *
+ * @param task The task.
+ * @return TRUE if it is ready or waiting, or is the caller.
+ */
+static BOOL task_exists(const struct Task *task)
+{
+    struct List *lists[2];
+    struct Node *n;
+    BOOL found = task == FindTask(NULL);
+    int i;
+
+    lists[0] = &SysBase->TaskReady;
+    lists[1] = &SysBase->TaskWait;
+    /* interrupts move tasks between the lists */
+    Disable();
+    for (i = 0; i < 2 && !found; i++) {
+        for (n = lists[i]->lh_Head; n->ln_Succ && !found; n = n->ln_Succ)
+            found = n == (const struct Node *)task;
+    }
+    Enable();
+    return found;
+}
+
+void windows_program(struct Screen *screen, const void *id, char *name, int size)
+{
+    const struct Window *w;
+    const struct Task *task = NULL;
+    const struct CommandLineInterface *cli;
+    const char *full = NULL;
+    char path[256];
+    ULONG len;
+
+    name[0] = 0;
+    path[0] = 0;
+    Forbid();
+    /* PA_SIGNAL: for other ports mp_SigTask is no task */
+    if ((w = find_window(screen, id)) && w->UserPort &&
+        (w->UserPort->mp_Flags & PF_ACTION) == PA_SIGNAL)
+        task = w->UserPort->mp_SigTask;
+    if (task && task_exists(task)) {
+        full = task->tc_Node.ln_Name;
+        if (task->tc_Node.ln_Type == NT_PROCESS &&
+            (cli = BADDR(((const struct Process *)task)->pr_CLI)) &&
+            cli->cli_Module && cli->cli_CommandName) {
+            const UBYTE *command = BADDR(cli->cli_CommandName);
+
+            len = command[0];
+            if (len) {
+                memcpy(path, command + 1, len);
+                path[len] = 0;
+                full = NULL;
+            }
+        }
+        if (full) {
+            strncpy(path, full, sizeof path - 1);
+            path[sizeof path - 1] = 0;
+        }
+    }
+    Permit();
+    strncpy(name, appmatch_file(path), size - 1);
+    name[size - 1] = 0;
 }

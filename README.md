@@ -9,6 +9,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   shows it again
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
   cursor keys, Return and Esc
+- Icons of the applications in the start menu and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
 
@@ -48,13 +49,16 @@ Categories=Utility;
 
 | Key | Meaning |
 |---|---|
-| `Name`, `GenericName`, `Comment`, `Icon` | texts and icon, translatable with the language name of Locale |
+| `Name`, `GenericName`, `Comment` | texts, translatable with the language name of Locale |
 | `Exec` | program with arguments; arguments with spaces in `"` |
+| `Icon` | `.info` file or picture (datatypes); without a volume relative to the drawer of the `.desktop` files. Default: the icon of the program |
 | `Path` | current directory (Shell start), else the drawer of the program |
 | `TryExec` | only show the entry if this file exists |
 | `Categories` | submenu: `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` |
 | `Terminal` | `true`: start in a console window |
 | `NoDisplay`, `Hidden` | `true`: not shown in the menu, or ignored completely |
+| `StartupWMClass` | name of the program that owns the windows, if it differs from `Exec` (for the icon on the window button) |
+| `X-Amiga-WindowTitle` | AmigaDOS pattern for the window titles, if the name does not help |
 | `X-Amiga-Launch` | `Workbench`: like a double click (tool types, stack of the icon, no arguments), `Shell`: as a command. Default: Workbench if the program has an icon and `Exec` no arguments |
 
 The files are ISO-8859-1, not UTF-8. Systembar starts AppDb itself if it is in the same drawer or
@@ -66,6 +70,19 @@ in `C:`. Exchange can end it.
 | `AppDb RESCAN` | read the files again, if the file system does not report changes |
 | `AppDb CHECK` | list wrong files |
 | `AppDb QUIT` | quit |
+
+Scripts reach AppDb through the ARexx port `APPDB` with `LIST [stem]`, `LAUNCH <name>`, `RESCAN` and
+`QUIT`. `<name>` is the name of the file without `.desktop`:
+
+```rexx
+/* */
+ADDRESS APPDB
+LIST apps.
+DO i = 0 TO apps.COUNT - 1
+   SAY apps.i.ID '-' apps.i.NAME
+END
+LAUNCH 'Clock'
+```
 
 Your own programs use AppDb with `appdb/include/appdb.h` and `appdb/client/appdb_client.c`.
 

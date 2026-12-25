@@ -78,4 +78,18 @@ void windows_activate(struct Screen *screen, const void *id);
  */
 void windows_focus(struct Screen *screen, const void *id);
 
+/**
+ * @brief Name of the program a window belongs to.
+ *
+ * It is the task that receives the messages of the window. For a program
+ * started from the Shell the name of its command is used, since its process
+ * is only called "Background CLI" or the like.
+ *
+ * @param screen The screen.
+ * @param id The window; may have been closed in the meantime.
+ * @param[out] name The name without path, "" if it is unknown.
+ * @param size Size of the buffer.
+ */
+void windows_program(struct Screen *screen, const void *id, char *name, int size);
+
 #endif

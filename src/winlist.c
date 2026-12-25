@@ -48,6 +48,7 @@ int winlist_update(WinList *list, const WinEntry *snap, int count)
         }
         if (strcmp(e->title, s->title) != 0) {
             strcpy(e->title, s->title);
+            e->app = WIN_APP_UNKNOWN;
             changed = 1;
         }
         if (e->hidden != s->hidden) {
@@ -64,6 +65,7 @@ int winlist_update(WinList *list, const WinEntry *snap, int count)
         if (snap[i].hidden || winlist_find(list, snap[i].id) >= 0) continue;
         list->entry[list->count] = snap[i];
         list->entry[list->count].ours = 0;
+        list->entry[list->count].app = WIN_APP_UNKNOWN;
         list->count++;
         changed = 1;
     }

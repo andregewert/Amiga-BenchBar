@@ -20,13 +20,13 @@ CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter 
 LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
-CORE    := winlist layout startmenu
-AMIGA   := main windows draw menu wbnotify
+CORE    := winlist layout startmenu appmatch image
+AMIGA   := main windows draw menu icons wbnotify
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) locale appdb_client))
 
 # the same for AppDb
 DBCORE  := desktop packlist
-DBAMIGA := main scan launch
+DBAMIGA := main scan launch rexx
 DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) locale appdb_client))
 
 HEADERS := $(wildcard src/*.h common/*.h appdb/src/*.h appdb/include/*.h) \

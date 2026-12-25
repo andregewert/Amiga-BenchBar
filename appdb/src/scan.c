@@ -45,6 +45,28 @@ static char *copy_string(APTR pool, const char *s)
 }
 
 /**
+ * @brief Make a path for Icon that other programs can use.
+ *
+ * A path without volume starts at the drawer of the desktop files.
+ *
+ * @param pool The pool.
+ * @param icon The value.
+ * @return The path or NULL.
+ */
+static char *icon_path(APTR pool, const char *icon)
+{
+    static char path[MAX_COMMAND];
+    BPTR lock;
+    BOOL ok;
+
+    if (strchr(icon, ':')) return copy_string(pool, icon);
+    if (!(lock = Lock((STRPTR)"", ACCESS_READ))) return NULL;
+    ok = NameFromLock(lock, path, sizeof path) && AddPart(path, (STRPTR)icon, sizeof path);
+    UnLock(lock);
+    return ok ? copy_string(pool, path) : NULL;
+}
+
+/**
  * @brief Test whether a file exists.
  * @param path The path; a name without drawer is not checked.
  * @return FALSE if it does not exist.
@@ -101,6 +123,7 @@ static LONG read_file(Scan *s, const char *name, LONG size)
         return MSG_CHECK_MEMORY;
     id[strlen(id) - strlen(SUFFIX)] = 0;
     file.app.id = id;
+    if (file.app.icon) file.app.icon = icon_path(s->pool, file.app.icon);
     if (nargs > 0) file.app.flags |= APPF_ARGS;
     node->app = file.app;
     packlist_insert(&s->first, node);

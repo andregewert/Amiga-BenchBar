@@ -26,7 +26,7 @@ typedef struct AppEntry {
     const char *name;           /**< name in the user's language */
     const char *generic_name;   /**< kind of the program, e.g. "Text editor" */
     const char *comment;        /**< short description */
-    const char *icon;           /**< path or name of the icon */
+    const char *icon;           /**< complete path of the icon: .info file or picture */
     const char *program;        /**< path of the program, without quotes */
     const char *command;        /**< complete AmigaDOS command line */
     const char *path;           /**< current directory for the program */

@@ -10,6 +10,7 @@ In Entwicklung.
   Klick zeigt es wieder
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
+- Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
 
@@ -50,13 +51,16 @@ Categories=Utility;
 
 | Schlüssel | Bedeutung |
 |---|---|
-| `Name`, `GenericName`, `Comment`, `Icon` | Texte und Icon, übersetzbar mit dem Namen der Sprache aus Locale |
+| `Name`, `GenericName`, `Comment` | Texte, übersetzbar mit dem Namen der Sprache aus Locale |
 | `Exec` | Programm mit Argumenten; Argumente mit Leerzeichen in `"` |
+| `Icon` | `.info`-Datei oder Bild (Datatypes); ohne Laufwerk ab dem Verzeichnis der `.desktop`-Dateien. Ohne Angabe das Icon des Programms |
 | `Path` | aktuelles Verzeichnis (Shell-Start), sonst die Schublade des Programms |
 | `TryExec` | Eintrag nur zeigen, wenn diese Datei existiert |
 | `Categories` | Untermenü: `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` |
 | `Terminal` | `true`: in einem Konsolenfenster starten |
 | `NoDisplay`, `Hidden` | `true`: nicht im Menü zeigen bzw. ganz ignorieren |
+| `StartupWMClass` | Name des Programms, dem die Fenster gehören, falls er von `Exec` abweicht (für das Icon auf dem Fensterknopf) |
+| `X-Amiga-WindowTitle` | AmigaDOS-Muster für die Fenstertitel, wenn der Name nicht hilft |
 | `X-Amiga-Launch` | `Workbench`: wie per Doppelklick (Tooltypes, Stack aus dem Icon, ohne Argumente), `Shell`: als Befehl. Ohne Angabe Workbench, wenn das Programm ein Icon und `Exec` keine Argumente hat |
 
 Die Dateien sind ISO-8859-1, nicht UTF-8. Systembar startet AppDb selbst, wenn es im selben
@@ -68,6 +72,19 @@ Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.
 | `AppDb RESCAN` | Dateien neu einlesen, falls das Dateisystem Änderungen nicht meldet |
 | `AppDb CHECK` | fehlerhafte Dateien auflisten |
 | `AppDb QUIT` | beenden |
+
+Skripte erreichen AppDb über den ARexx-Port `APPDB` mit `LIST [Stem]`, `LAUNCH <Name>`, `RESCAN` und
+`QUIT`. `<Name>` ist der Name der Datei ohne `.desktop`:
+
+```rexx
+/* */
+ADDRESS APPDB
+LIST apps.
+DO i = 0 TO apps.COUNT - 1
+   SAY apps.i.ID '-' apps.i.NAME
+END
+LAUNCH 'Clock'
+```
 
 Eigene Programme benutzen AppDb über `appdb/include/appdb.h` und `appdb/client/appdb_client.c`.
 

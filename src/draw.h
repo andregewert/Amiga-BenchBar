@@ -26,7 +26,7 @@ typedef struct Canvas {
     int height;                 /**< height of the bar, from the screen font */
     int start_width;            /**< width of the start button */
     int button_width;           /**< wanted width of a window button */
-    int row_height;             /**< height of a menu row */
+    int row_height;             /**< height of a menu row, room for an icon */
 } Canvas;
 
 /** What the bar shows. */
@@ -62,6 +62,8 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 
 #define POPUP_BORDER 2  /**< width of the frame of a menu */
 
+#define NO_ICON (-1)    /**< draw_popup_row(): row without icon */
+
 /** @name Flags of a menu row */
 /** @{ */
 #define ROW_ACTIVE   1  /**< under the mouse */
@@ -75,9 +77,10 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
  * @brief Width of a menu row.
  * @param c The canvas.
  * @param text Its label.
+ * @param icon Whether it has an icon.
  * @return The width with all spaces and the arrow.
  */
-int draw_popup_width(Canvas *c, const char *text);
+int draw_popup_width(Canvas *c, const char *text, BOOL icon);
 
 /**
  * @brief Draw the frame of a menu. Has to be the first drawing in the window.
@@ -92,8 +95,10 @@ void draw_popup_frame(Canvas *c, struct Window *win);
  * @param win The window of the menu.
  * @param row Number of the row.
  * @param text The label.
+ * @param app Application whose icon is shown, see icons_draw(), or #NO_ICON.
  * @param flags ROW_...
  */
-void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int flags);
+void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,
+                    int flags);
 
 #endif

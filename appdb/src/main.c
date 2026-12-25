@@ -4,7 +4,7 @@
  *
  * Reads the desktop files of a drawer (SYS:S/Applications) at the start and
  * whenever dos.library reports a change of it, and answers the messages of
- * other programs (see appdb.h). Not every file system reports changes, and
+ * other programs (see appdb.h) and of ARexx scripts (see rexx.h). Not every file system reports changes, and
  * some do not report changed contents of a file: "AppDb RESCAN" helps.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -28,7 +28,9 @@
 
 #include "appdb.h"
 #include "launch.h"
+#include "desktop.h"
 #include "locale.h"
+#include "rexx.h"
 #include "scan.h"
 
 #define APPNAME      "AppDb"                /**< name of the program */
@@ -112,7 +114,7 @@ static void rescan(void)
 
 /**
  * @brief Start an application of the current list.
- * @param id Its name.
+ * @param id Its name, without case like all names of files.
  * @return An APPDB_... result.
  */
 static LONG launch(const char *id)
@@ -120,7 +122,7 @@ static LONG launch(const char *id)
     ULONG i;
 
     for (i = 0; i < apps->count; i++) {
-        if (!strcmp(apps->entry[i].id, id))
+        if (!latin1_icmp(apps->entry[i].id, id))
             return launch_start(apps, &apps->entry[i]) ? APPDB_OK : APPDB_NOMEM;
     }
     return APPDB_NOTFOUND;
@@ -159,6 +161,42 @@ static BOOL serve(void)
         if (command == APPDB_RESCAN) rescan();
     }
     return go_on;
+}
+
+/**
+ * @brief Carry out the waiting commands of ARexx scripts.
+ * @return FALSE if AppDb shall quit.
+ */
+static BOOL serve_rexx(void)
+{
+    const char *arg;
+    BOOL go_on = TRUE;
+    LONG result;
+
+    for (;;) {
+        switch (rexx_next(&arg)) {
+        case REXX_NONE:
+            return go_on;
+        case REXX_LIST:
+            rexx_reply_list(apps, arg);
+            break;
+        case REXX_LAUNCH:
+            result = launch(arg);
+            rexx_reply(result == APPDB_OK ? RETURN_OK :
+                       result == APPDB_NOTFOUND ? RETURN_WARN : RETURN_ERROR);
+            break;
+        case REXX_RESCAN:
+            rescan();
+            rexx_reply(RETURN_OK);
+            break;
+        case REXX_QUIT:
+            go_on = FALSE;
+            rexx_reply(RETURN_OK);
+            break;
+        default:
+            rexx_reply(RETURN_ERROR);
+        }
+    }
 }
 
 /**
@@ -244,6 +282,7 @@ static BOOL setup(void)
     server->mp_Node.ln_Name = (char *)APPDB_PORT;
     AddPort(server);
     server_public = TRUE;
+    rexx_open();
     return TRUE;
 }
 
@@ -252,6 +291,7 @@ static void cleanup(void)
 {
     struct Message *msg;
 
+    rexx_close();
     if (server) {
         Forbid();
         if (server_public) RemPort(server);
@@ -286,10 +326,11 @@ static void run(void)
     BOOL go_on = TRUE;
 
     while (go_on) {
-        ULONG got = Wait(serversig | cxsig | notifysig | SIGBREAKF_CTRL_C);
+        ULONG got = Wait(serversig | cxsig | notifysig | rexx_signal() | SIGBREAKF_CTRL_C);
 
         if (got & SIGBREAKF_CTRL_C) go_on = FALSE;
         if ((got & serversig) && !serve()) go_on = FALSE;
+        if ((got & rexx_signal()) && !serve_rexx()) go_on = FALSE;
         if ((got & cxsig) && !handle_commodity()) go_on = FALSE;
         if (go_on && (got & notifysig)) {
             Delay(SETTLE_TICKS);

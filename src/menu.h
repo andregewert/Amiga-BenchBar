@@ -32,6 +32,12 @@ typedef enum MenuAction {
  */
 BOOL menu_open(Canvas *c, struct Window *bar, const AppList *apps);
 
+/**
+ * @brief Draw an application again after its icon has been read.
+ * @param app Its place in the list.
+ */
+void menu_icon(int app);
+
 /** @brief Close the menu, if it is open. */
 void menu_close(void);
 

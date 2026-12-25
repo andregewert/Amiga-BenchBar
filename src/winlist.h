@@ -13,6 +13,9 @@
 #define WINLIST_MAX   64    /**< most windows the bar can show */
 #define WINLIST_TITLE 64    /**< size of a title buffer, with the final NUL */
 
+#define WIN_APP_NONE    (-1)    /**< WinEntry.app: belongs to no known application */
+#define WIN_APP_UNKNOWN (-2)    /**< WinEntry.app: has to be looked up */
+
 /** One window, as found in a snapshot or kept in the list. */
 typedef struct WinEntry {
     const void *id;             /**< identity (the struct Window), never dereferenced here */
@@ -20,6 +23,7 @@ typedef struct WinEntry {
     char title[WINLIST_TITLE];  /**< copy of the title */
     int hidden;                 /**< non-zero while the window is hidden */
     int ours;                   /**< non-zero if the bar hid it (unused in a snapshot) */
+    int app;                    /**< its application in the list of AppDb, or WIN_APP_... */
 } WinEntry;
 
 /** The windows of the bar. */
@@ -35,6 +39,9 @@ typedef struct WinList {
  * only shown if the bar hid it: programs may keep hidden windows on purpose.
  * The request to hide is carried out asynchronously, so WinEntry.ours is only
  * reset when a window was seen hidden before and is visible now.
+ *
+ * WinEntry.app of new windows and of windows with a new title becomes
+ * #WIN_APP_UNKNOWN; the values in the snapshot are ignored.
  *
  * @param list The list to update.
  * @param snap The windows found.
