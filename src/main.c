@@ -49,6 +49,7 @@
 #include "menu.h"
 #include "prefsfile.h"
 #include "settings.h"
+#include "system.h"
 #include "wbnotify.h"
 #include "windows.h"
 #include "winlist.h"
@@ -107,6 +108,7 @@ typedef enum Command {
     CMD_QUIT        /**< end the bar */
 } Command;
 
+static struct Window *restart_ask;  /**< requester for restarting, or NULL */
 static Command context_first;       /**< command of the first item, the others follow */
 static const void *context_id;      /**< the window of the context menu, NULL: the bar */
 
@@ -247,6 +249,8 @@ static void close_bar(void)
     commodity_watch(NULL);
     menu_close();
     context_close();
+    if (restart_ask) FreeSysRequest(restart_ask);
+    restart_ask = NULL;
     for (i = 0; i < bar.windows.count; i++) {
         if (bar.windows.entry[i].ours) windows_show(screen, bar.windows.entry[i].id);
     }
@@ -311,6 +315,7 @@ static void cleanup(void)
     icons_exit();
     prefsfile_close();
     commodity_close();
+    system_exit();
     wbnotify_exit();
     if (connected) appdb_unsubscribe();
     appdb_release(apps);
@@ -328,6 +333,7 @@ static void cleanup(void)
 }
 
 static void update(BOOL force);
+static void start_prefs(void);
 
 /** @brief Compute the geometry and draw the bar. */
 static void redraw(void)
@@ -397,6 +403,41 @@ static void open_menu(void)
 }
 
 /**
+ * @brief Ask whether the computer shall be restarted.
+ *
+ * The bar goes on working meanwhile; handle_restart() takes the answer.
+ */
+static void ask_restart(void)
+{
+    struct EasyStruct es = { sizeof es, 0, (STRPTR)APPNAME, NULL, NULL };
+
+    if (restart_ask) {
+        WindowToFront(restart_ask);
+        ActivateWindow(restart_ask);
+        return;
+    }
+    es.es_TextFormat = (STRPTR)S(MSG_RESTART);
+    es.es_GadgetFormat = (STRPTR)S(MSG_RESTART_GADGETS);
+    restart_ask = BuildEasyRequestArgs(win, &es, 0, NULL);
+    /* 0 and 1: no window, the answer of an alert; do not restart then */
+    if (restart_ask == NULL || restart_ask == (struct Window *)1) {
+        restart_ask = NULL;
+        DisplayBeep(screen);
+    }
+}
+
+/** @brief Look for the answer to ask_restart(). */
+static void handle_restart(void)
+{
+    LONG answer = SysReqHandler(restart_ask, NULL, FALSE);
+
+    if (answer == -2) return;
+    FreeSysRequest(restart_ask);
+    restart_ask = NULL;
+    if (answer == 1) system_restart();
+}
+
+/**
  * @brief Carry out what the user has chosen in the start menu.
  * @param action The choice.
  */
@@ -407,8 +448,11 @@ static void menu_action(MenuAction action)
 
         close_menu(FALSE);
         if (appdb_launch(id) != APPDB_OK) DisplayBeep(screen);
-    } else if (action == MENU_CANCEL) {
+    } else if (action != MENU_NOTHING) {
         close_menu(TRUE);
+        if (action == MENU_RUN && !system_execute()) DisplayBeep(screen);
+        if (action == MENU_SETTINGS) start_prefs();
+        if (action == MENU_RESTART) ask_restart();
     }
 }
 
@@ -655,6 +699,7 @@ static void handle_notify(void)
 static void tick(void)
 {
     windows_cleanup();
+    if (!system_poll()) DisplayBeep(screen);
     if (appdb_tries > 0) {
         appdb_tries--;
         if (appdb_running()) get_apps();
@@ -880,6 +925,7 @@ static void run(void)
     while (!(got & SIGBREAKF_CTRL_C)) {
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
                      wbnotify_signal() | menu_signals() | context_signal() | appsig |
+                     (restart_ask ? 1UL << restart_ask->UserPort->mp_SigBit : 0) |
                      prefsfile_signal() | commodity_signals() | SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
@@ -887,6 +933,7 @@ static void run(void)
         handle_notify();
         if (win) handle_window();
         if (menu_is_open()) menu_action(menu_events());
+        if (restart_ask) handle_restart();
         if (context_is_open()) context_action(context_events());
         if (got & appsig) get_apps();
         if (got & prefsfile_signal()) settings_changed();

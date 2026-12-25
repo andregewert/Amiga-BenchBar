@@ -2,8 +2,8 @@
  * @file menu.h
  * @brief Windows of the start menu.
  *
- * The menu has one window with the categories and a second one with the
- * applications of a category. Intuition sends mouse moves only to the active
+ * The menu has one window with the categories and a few fixed commands below
+ * them, and a second one with the applications of a category. Intuition sends mouse moves only to the active
  * window, also when the mouse is outside of it. So all positions are turned
  * into screen coordinates and looked up in both windows, whichever sent them.
  */
@@ -19,7 +19,11 @@
 typedef enum MenuAction {
     MENU_NOTHING,   /**< nothing to do */
     MENU_CANCEL,    /**< the menu shall be closed */
-    MENU_LAUNCH     /**< an application was chosen, see menu_choice() */
+    MENU_LAUNCH,    /**< an application was chosen, see menu_choice() */
+    /* the fixed commands, in the order of their texts from MSG_MENU_RUN on */
+    MENU_RUN,       /**< run a command */
+    MENU_SETTINGS,  /**< open the settings */
+    MENU_RESTART    /**< restart the computer */
 } MenuAction;
 
 /**

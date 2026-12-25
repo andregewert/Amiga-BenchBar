@@ -19,6 +19,8 @@
 
 #define MAX_APPS 512    /**< most applications of a category */
 
+#define FIXED_COUNT (MENU_RESTART - MENU_RUN + 1)   /**< number of fixed commands */
+
 /** A window of the menu. */
 typedef struct Popup {
     struct Window *win;     /**< the window or NULL */
@@ -29,10 +31,11 @@ typedef struct Popup {
 static Canvas *canvas;              /**< pens and sizes */
 static const AppList *apps;         /**< the applications or NULL */
 static BOOL with_icons;             /**< whether applications have icons */
-static Popup root;                  /**< the categories */
+static Popup root;                  /**< the categories and fixed commands */
 static Popup sub;                   /**< the applications of a category */
 static int cats[CAT_COUNT];         /**< categories in root */
 static int ncats;                   /**< their number, 0: root shows a message */
+static int fixed;                   /**< first item of root that is a fixed command */
 static short sub_app[MAX_APPS];     /**< applications in sub, places in apps */
 static int sub_cat = ITEM_NONE;     /**< item of root that is open in sub */
 static BOOL keys_in_sub;            /**< whether the cursor keys move in sub */
@@ -48,6 +51,7 @@ static const char *choice;          /**< the application chosen last */
 static const char *label(const Popup *p, int item)
 {
     if (p == &sub) return apps->entry[sub_app[item]].name;
+    if (item >= fixed) return S(MSG_MENU_RUN + item - fixed);
     if (!ncats) return S(apps ? MSG_NO_APPS : MSG_NO_APPDB);
     return S(MSG_CAT_FIRST + cats[item]);
 }
@@ -68,7 +72,8 @@ static void draw_row(const Popup *p, int row)
         draw_popup_row(canvas, p->win, row, "", NO_ICON, flags);
         return;
     }
-    if (p == &root) flags |= ncats ? ROW_SUBMENU : ROW_DISABLED;
+    if (p == &root && item < fixed) flags |= ncats ? ROW_SUBMENU : ROW_DISABLED;
+    if (p == &root && item == fixed) flags |= ROW_SEPARATOR;
     draw_popup_row(canvas, p->win, row, label(p, item), p == &sub && with_icons ? sub_app[item] : NO_ICON,
                    flags);
 }
@@ -166,7 +171,7 @@ static void open_sub(int item)
 
     if (item == sub_cat) return;
     close_sub();
-    if (item < 0 || !ncats) return;
+    if (item < 0 || item >= ncats) return;
     for (row = 0; row < root.view.rows && menuview_item(&root.view, row) != item; row++) ;
     n = startmenu_apps(apps, cats[item], sub_app, MAX_APPS);
     if (open_popup(&sub, n, root.win->LeftEdge + root.win->Width - POPUP_BORDER,
@@ -181,8 +186,9 @@ BOOL menu_open(Canvas *c, struct Window *bar, const AppList *list, BOOL icons)
     apps = list;
     with_icons = icons;
     ncats = apps ? startmenu_categories(apps, cats) : 0;
+    fixed = ncats ? ncats : 1;
     ticks = 0;
-    return open_popup(&root, ncats ? ncats : 1, 0, bar->TopEdge, bar->TopEdge, TRUE);
+    return open_popup(&root, fixed + FIXED_COUNT, 0, bar->TopEdge, bar->TopEdge, TRUE);
 }
 
 void menu_icon(int app)
@@ -256,6 +262,7 @@ static MenuAction select_item(Popup *p, int item)
         choice = apps->entry[sub_app[item]].id;
         return MENU_LAUNCH;
     }
+    if (item >= fixed) return MENU_RUN + item - fixed;
     open_sub(item);
     return MENU_NOTHING;
 }
@@ -303,7 +310,8 @@ static MenuAction key(UWORD code)
         break;
     case KEY_RIGHT:
     case KEY_RETURN:
-        if (keys_in_sub) return code == KEY_RETURN ? select_item(&sub, item) : MENU_NOTHING;
+        if (keys_in_sub || item >= fixed)
+            return code == KEY_RETURN ? select_item(p, item) : MENU_NOTHING;
         open_sub(item);
         if (sub.win) {
             keys_in_sub = TRUE;

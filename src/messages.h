@@ -30,7 +30,12 @@
 #define MSG_CTX_CLOSE                25
 #define MSG_CTX_SETTINGS             26
 #define MSG_CTX_QUIT                 27
-#define MSG_COUNT                    28
+#define MSG_MENU_RUN                 28
+#define MSG_MENU_SETTINGS            29
+#define MSG_MENU_RESTART             30
+#define MSG_RESTART                  31
+#define MSG_RESTART_GADGETS          32
+#define MSG_COUNT                    33
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -63,6 +68,11 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Close",
     "Settings...",
     "Quit BenchBar",
+    "Run...",
+    "Settings...",
+    "Restart...",
+    "Restart the computer?\n\nUnsaved data in other programs will be lost.",
+    "Restart|Cancel",
 };
 #endif
 

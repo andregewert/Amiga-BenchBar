@@ -1,0 +1,44 @@
+/**
+ * @file system.h
+ * @brief Commands of the start menu for the whole system: run, restart.
+ */
+#ifndef SYSTEM_H
+#define SYSTEM_H
+
+#include <exec/types.h>
+
+/**
+ * @brief Open the "Execute Command" window of the Workbench.
+ *
+ * Workbench offers it through its ARexx port (V44): the command is
+ * "MENU INVOKE WORKBENCH.EXECUTE". RexxMast need not run, only
+ * rexxsyslib.library is needed. The reply may take until the window is
+ * closed, so nobody waits for it; see system_poll().
+ *
+ * @return FALSE if that is not possible, e.g. because Workbench does not run.
+ */
+BOOL system_execute(void);
+
+/**
+ * @brief Free the replied messages of system_execute(). To be called now and then.
+ * @return FALSE if Workbench reported an error.
+ */
+BOOL system_poll(void);
+
+/**
+ * @brief End the use of the ARexx port.
+ *
+ * Messages that were not replied stay in memory, with their port and the
+ * library, as Workbench still uses them.
+ */
+void system_exit(void);
+
+/**
+ * @brief Restart the computer. Does not return.
+ *
+ * Asks the file systems to write their buffers before. The user has to have
+ * agreed: unsaved data of other programs is lost.
+ */
+void system_restart(void);
+
+#endif

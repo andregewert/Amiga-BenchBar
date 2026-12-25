@@ -13,6 +13,7 @@ In Entwicklung.
 - Rechtsklick auf die freie Fläche der Leiste: Menü mit Einstellungen und Beenden
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
+- Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere

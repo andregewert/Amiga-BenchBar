@@ -89,3 +89,18 @@ Settings...
 MSG_CTX_QUIT (//)
 Quit BenchBar
 ;
+; the fixed commands of the start menu, in the order of enum MenuAction (menu.h)
+MSG_MENU_RUN (//)
+Run...
+;
+MSG_MENU_SETTINGS (//)
+Settings...
+;
+MSG_MENU_RESTART (//)
+Restart...
+;
+MSG_RESTART (//)
+Restart the computer?\n\nUnsaved data in other programs will be lost.
+;
+MSG_RESTART_GADGETS (//)
+Restart|Cancel

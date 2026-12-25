@@ -93,6 +93,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 #define ROW_UP       4  /**< arrow for scrolling up, no label */
 #define ROW_DOWN     8  /**< arrow for scrolling down, no label */
 #define ROW_DISABLED 16 /**< cannot be chosen */
+#define ROW_SEPARATOR 32 /**< line at the upper edge, only for rows without icon */
 /** @} */
 
 /**

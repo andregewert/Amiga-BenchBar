@@ -85,3 +85,19 @@ Einstellungen...
 ;
 MSG_CTX_QUIT
 BenchBar beenden
+;
+; the fixed commands of the start menu, in the order of enum MenuAction (menu.h)
+MSG_MENU_RUN
+Ausführen...
+;
+MSG_MENU_SETTINGS
+Einstellungen...
+;
+MSG_MENU_RESTART
+Neustart...
+;
+MSG_RESTART
+Den Rechner neu starten?\n\nNicht gespeicherte Daten in anderen Programmen gehen verloren.
+;
+MSG_RESTART_GADGETS
+Neu starten|Abbrechen

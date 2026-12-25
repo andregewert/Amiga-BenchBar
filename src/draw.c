@@ -248,6 +248,14 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
     b.y = POPUP_BORDER + row * c->row_height;
     b.w = win->Width - 2 * POPUP_BORDER;
     b.h = c->row_height;
+    if (flags & ROW_SEPARATOR) {
+        SetAPen(rp, pens[SHADOWPEN]);
+        RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y);
+        SetAPen(rp, pens[SHINEPEN]);
+        RectFill(rp, b.x, b.y + 1, b.x + b.w - 1, b.y + 1);
+        b.y += 2;
+        b.h -= 2;
+    }
     SetAPen(rp, pens[active ? FILLPEN : BACKGROUNDPEN]);
     RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
     if (app != NO_ICON) draw_icon(rp, &b, app, pens[active ? FILLPEN : BACKGROUNDPEN], 0);
