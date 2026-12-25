@@ -35,7 +35,10 @@
 #define MSG_MENU_RESTART             30
 #define MSG_RESTART                  31
 #define MSG_RESTART_GADGETS          32
-#define MSG_COUNT                    33
+#define MSG_CTX_HIDE_ALL             33
+#define MSG_CTX_SHOW_ALL             34
+#define MSG_CTX_EDIT_MENU            35
+#define MSG_COUNT                    36
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -73,6 +76,9 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Restart...",
     "Restart the computer?\n\nUnsaved data in other programs will be lost.",
     "Restart|Cancel",
+    "Hide all windows",
+    "Show windows again",
+    "Edit start menu...",
 };
 #endif
 

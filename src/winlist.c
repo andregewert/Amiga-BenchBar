@@ -33,6 +33,19 @@ int winlist_find(const WinList *list, const void *id)
     return -1;
 }
 
+int winlist_together(const WinList *list)
+{
+    int i, best = -1;
+
+    for (i = 0; i < list->count; i++) {
+        const WinEntry *e = &list->entry[i];
+
+        if (e->hidden && e->together && (best < 0 || e->together < list->entry[best].together))
+            best = i;
+    }
+    return best;
+}
+
 int winlist_update(WinList *list, const WinEntry *snap, int count)
 {
     int changed = 0, i, keep = 0;
@@ -41,7 +54,7 @@ int winlist_update(WinList *list, const WinEntry *snap, int count)
         WinEntry *e = &list->entry[i];
         const WinEntry *s = snap_find(snap, count, e->id);
 
-        if (s && e->hidden && !s->hidden) e->ours = 0;
+        if (s && e->hidden && !s->hidden) e->ours = e->together = 0;
         if (!s || (s->hidden && !e->ours)) {
             changed = 1;
             continue;
@@ -65,6 +78,7 @@ int winlist_update(WinList *list, const WinEntry *snap, int count)
         if (snap[i].hidden || winlist_find(list, snap[i].id) >= 0) continue;
         list->entry[list->count] = snap[i];
         list->entry[list->count].ours = 0;
+        list->entry[list->count].together = 0;
         list->entry[list->count].app = WIN_APP_UNKNOWN;
         list->count++;
         changed = 1;

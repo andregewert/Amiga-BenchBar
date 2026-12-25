@@ -64,6 +64,14 @@ int windows_snapshot(struct Screen *screen, struct Window *bar, WinEntry *snap, 
 int windows_covered(struct Screen *screen, const void *layer, const void *ignore);
 
 /**
+ * @brief Count the layers behind a layer.
+ * @param screen The screen.
+ * @param layer The layer; it need not exist any more.
+ * @return Their number, 0 if the layer does not exist.
+ */
+int windows_depth(struct Screen *screen, const void *layer);
+
+/**
  * @brief Hide a window.
  * @param screen The screen.
  * @param id The window.

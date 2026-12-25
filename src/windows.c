@@ -45,6 +45,7 @@ int windows_snapshot(struct Screen *screen, struct Window *bar, WinEntry *snap, 
         e->layer = w->WLayer;
         e->hidden = (w->WLayer->Flags & LAYERHIDDEN) != 0;
         e->ours = 0;
+        e->together = 0;
         e->title[0] = 0;
         if (titled) {
             strncpy(e->title, (const char *)w->Title, WINLIST_TITLE - 1);
@@ -73,6 +74,19 @@ int windows_covered(struct Screen *screen, const void *layer, const void *ignore
     }
     UnlockLayerInfo(li);
     return covered;
+}
+
+int windows_depth(struct Screen *screen, const void *layer)
+{
+    struct Layer_Info *li = &screen->LayerInfo;
+    struct Layer *l;
+    int depth = 0;
+
+    LockLayerInfo(li);
+    for (l = li->top_layer; l && l != layer; l = l->back) ;
+    while (l && (l = l->back)) depth++;
+    UnlockLayerInfo(li);
+    return depth;
 }
 
 /**

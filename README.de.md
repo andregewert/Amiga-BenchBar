@@ -10,7 +10,8 @@ In Entwicklung.
   Klick zeigt es wieder
 - Rechtsklick auf einen Knopf: Menü zum Zeigen oder Verstecken, Nach-hinten-Legen, Umschalten der
   Größe und Schließen des Fensters
-- Rechtsklick auf die freie Fläche der Leiste: Menü mit Einstellungen und Beenden
+- Rechtsklick auf die freie Fläche der Leiste: Menü zum Verstecken und Zurückholen aller Fenster, mit
+  AppDbEditor, Einstellungen und Beenden
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart

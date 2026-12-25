@@ -75,6 +75,43 @@ static void test_winlist(void)
     CHECK(winlist_update(&l, s, 0) && l.count == 0);
 }
 
+/** @brief Windows that are hidden together come back in the old order. */
+static void test_together(void)
+{
+    static WinList l;
+    static int ids[4];
+    WinEntry s[4];
+    int i;
+
+    memset(&l, 0, sizeof l);
+    memset(s, 0, sizeof s);
+    for (i = 0; i < 4; i++) s[i].id = &ids[i];
+    s[0].together = 7;      /* a snapshot does not count */
+    winlist_update(&l, s, 4);
+    CHECK(winlist_together(&l) < 0 && !l.entry[0].together);
+
+    /* the last one was hidden alone */
+    for (i = 0; i < 4; i++) {
+        static const int depth[] = { 5, 2, 9, 0 };
+
+        l.entry[i].ours = 1;
+        l.entry[i].together = depth[i];
+    }
+    CHECK(winlist_together(&l) < 0);    /* not hidden yet */
+    for (i = 0; i < 4; i++) s[i].hidden = 1;
+    winlist_update(&l, s, 4);
+    CHECK(winlist_together(&l) == 1);
+    l.entry[1].together = 0;
+    CHECK(winlist_together(&l) == 0);
+
+    /* shown by its button: does not belong to the others any more */
+    s[0].hidden = 0;
+    winlist_update(&l, s, 4);
+    CHECK(!l.entry[0].together && winlist_together(&l) == 2);
+    l.entry[2].together = 0;
+    CHECK(winlist_together(&l) < 0);
+}
+
 /** @brief Buttons stay on the bar and do not overlap, whatever the size. */
 static void test_layout(void)
 {
@@ -308,6 +345,7 @@ static void test_timeformat(void)
 int main(void)
 {
     test_winlist();
+    test_together();
     test_layout();
     test_startmenu();
     test_menuview();

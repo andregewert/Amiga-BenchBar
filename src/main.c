@@ -95,6 +95,8 @@ static BarState bar;                /**< what the bar shows */
 static int held = LAYOUT_NONE;      /**< button on which the mouse button went down */
 static const void *held_id;         /**< its window */
 static const void *pending;         /**< shown again, to be activated once visible */
+static BOOL pending_raise;          /**< whether it also comes to the front */
+static const void *all_active;      /**< active window when all were hidden, or NULL */
 static const void *closing;         /**< to be closed once it is active, or NULL */
 static int close_tries;             /**< remaining looks for closing */
 
@@ -104,6 +106,8 @@ typedef enum Command {
     CMD_BACK,       /**< put it behind the others */
     CMD_ZOOM,       /**< switch its size */
     CMD_CLOSE,      /**< click its close gadget */
+    CMD_ALL,        /**< hide all windows, or show them again */
+    CMD_EDIT,       /**< start AppDbEditor */
     CMD_SETTINGS,   /**< start BenchBarPrefs */
     CMD_QUIT        /**< end the bar */
 } Command;
@@ -264,6 +268,7 @@ static void close_bar(void)
     held = LAYOUT_NONE;
     pending = NULL;
     closing = NULL;
+    all_active = NULL;
 }
 
 /**
@@ -537,7 +542,8 @@ static void update(BOOL force)
         i = winlist_find(&bar.windows, pending);
         if (i < 0) pending = NULL;
         else if (!bar.windows.entry[i].hidden) {
-            windows_activate(screen, pending);
+            if (pending_raise) windows_activate(screen, pending);
+            else windows_focus(screen, pending);
             pending = NULL;
         }
     }
@@ -566,6 +572,7 @@ static void show_window(const void *id)
 {
     windows_show(screen, id);
     pending = id;
+    pending_raise = TRUE;
 }
 
 /**
@@ -575,8 +582,61 @@ static void show_window(const void *id)
 static void hide_window(WinEntry *e)
 {
     e->ours = 1;
+    e->together = 0;
     windows_hide(screen, e->id);
     if (e->id == bar.current) bar.current = NULL;
+}
+
+/**
+ * @brief Test whether a window is visible.
+ * @return TRUE if there is one, so that toggle_all() can hide it.
+ */
+static BOOL any_visible(void)
+{
+    int i;
+
+    for (i = 0; i < bar.windows.count; i++) {
+        if (!bar.windows.entry[i].hidden) return TRUE;
+    }
+    return FALSE;
+}
+
+/**
+ * @brief Hide all windows, or show those again that were hidden this way.
+ *
+ * Windows that were hidden one by one before stay hidden. The old order and
+ * the active window come back.
+ */
+static void toggle_all(void)
+{
+    int depth[WINLIST_MAX], i = winlist_together(&bar.windows);
+
+    pending = NULL;
+    closing = NULL;
+    if (i >= 0) {
+        do {
+            WinEntry *e = &bar.windows.entry[i];
+
+            windows_show(screen, e->id);
+            e->together = 0;
+            /* the active one, else the one in front, which is the last */
+            if (pending != all_active || !pending) pending = e->id;
+        } while ((i = winlist_together(&bar.windows)) >= 0);
+        pending_raise = FALSE;
+        all_active = NULL;
+        return;
+    }
+    all_active = bar.current;
+    /* first all depths: hiding may change them */
+    for (i = 0; i < bar.windows.count; i++)
+        depth[i] = windows_depth(screen, bar.windows.entry[i].layer);
+    for (i = 0; i < bar.windows.count; i++) {
+        WinEntry *e = &bar.windows.entry[i];
+
+        if (e->hidden) continue;
+        hide_window(e);
+        e->together = 1 + depth[i];
+    }
 }
 
 /** @brief Look at the windows more often for a moment. */
@@ -717,19 +777,22 @@ static void tick(void)
 }
 
 /**
- * @brief Start BenchBarPrefs from the drawer of the bar or from SYS:Prefs.
+ * @brief Start one of the programs that belong to the bar.
  *
  * If it is already open, it comes to the front by itself.
+ *
+ * @param own Its path in the drawer of the bar.
+ * @param installed Its path after the installation.
  */
-static void start_prefs(void)
+static void start_tool(const char *own, const char *installed)
 {
-    static const char *const names[] = {
-        "PROGDIR:BenchBarPrefs", "SYS:Prefs/BenchBarPrefs"
-    };
+    const char *names[2];
     char command[260];
     BPTR lock, in;
     int i;
 
+    names[0] = own;
+    names[1] = installed;
     for (i = 0; i < 2; i++) {
         BOOL ok;
 
@@ -746,6 +809,12 @@ static void start_prefs(void)
         Close(in);
     }
     DisplayBeep(screen);
+}
+
+/** @brief Open the settings. */
+static void start_prefs(void)
+{
+    start_tool("PROGDIR:BenchBarPrefs", "SYS:Prefs/BenchBarPrefs");
 }
 
 /**
@@ -775,8 +844,14 @@ static void open_context(int x, int hit)
         items[n++].enabled = (can & WINDOW_CAN_CLOSE) != 0;
         x = layout.button[hit].x;
     } else {
-        context_first = CMD_SETTINGS;
+        BOOL again = winlist_together(&bar.windows) >= 0;
+
+        context_first = CMD_ALL;
         context_id = NULL;
+        items[n].text = again ? MSG_CTX_SHOW_ALL : MSG_CTX_HIDE_ALL;
+        items[n++].enabled = again || any_visible();
+        items[n].text = MSG_CTX_EDIT_MENU;
+        items[n++].enabled = TRUE;
         items[n].text = MSG_CTX_SETTINGS;
         items[n++].enabled = TRUE;
         items[n].text = MSG_CTX_QUIT;
@@ -833,7 +908,12 @@ static void context_action(int chosen)
     if (chosen == CONTEXT_NOTHING) return;
     close_menu(TRUE);
     if (chosen == CONTEXT_CANCEL) return;
-    if (command == CMD_SETTINGS) {
+    if (command == CMD_ALL) {
+        toggle_all();
+        look_soon();
+    } else if (command == CMD_EDIT) {
+        start_tool("PROGDIR:AppDbEditor", "SYS:Tools/AppDbEditor");
+    } else if (command == CMD_SETTINGS) {
         start_prefs();
     } else if (command == CMD_QUIT) {
         Signal(FindTask(NULL), SIGBREAKF_CTRL_C);

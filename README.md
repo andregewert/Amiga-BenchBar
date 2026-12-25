@@ -9,7 +9,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   shows it again
 - Right click on a button: menu to show or hide the window, send it to the back, switch its size or
   close it
-- Right click on the free area of the bar: menu with settings and quit
+- Right click on the free area of the bar: menu for hiding all windows and getting them back, with
+  AppDbEditor, settings and quit
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
   cursor keys, Return and Esc
 - Also in the start menu: run a command (window of the Workbench), settings, restart

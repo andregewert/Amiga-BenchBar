@@ -104,3 +104,13 @@ Restart the computer?\n\nUnsaved data in other programs will be lost.
 ;
 MSG_RESTART_GADGETS (//)
 Restart|Cancel
+;
+; more commands of the context menu of the bar
+MSG_CTX_HIDE_ALL (//)
+Hide all windows
+;
+MSG_CTX_SHOW_ALL (//)
+Show windows again
+;
+MSG_CTX_EDIT_MENU (//)
+Edit start menu...

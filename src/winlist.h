@@ -23,6 +23,8 @@ typedef struct WinEntry {
     char title[WINLIST_TITLE];  /**< copy of the title */
     int hidden;                 /**< non-zero while the window is hidden */
     int ours;                   /**< non-zero if the bar hid it (unused in a snapshot) */
+    int together;               /**< hidden with all others: 1 + its depth, the lowest window has
+                                     the smallest number; else 0 (unused in a snapshot) */
     int app;                    /**< its application in the list of AppDb, or WIN_APP_... */
 } WinEntry;
 
@@ -57,5 +59,16 @@ int winlist_update(WinList *list, const WinEntry *snap, int count);
  * @return Its index or -1.
  */
 int winlist_find(const WinList *list, const void *id);
+
+/**
+ * @brief The next window to be shown again of those that were hidden together.
+ *
+ * The lowest one comes first: when each is shown in front of all others, the
+ * old order returns. The caller resets WinEntry.together.
+ *
+ * @param list The list.
+ * @return Its index, -1 if there is none.
+ */
+int winlist_together(const WinList *list);
 
 #endif
