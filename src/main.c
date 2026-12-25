@@ -17,6 +17,9 @@
  * starts AppDb if necessary and keeps the last list when AppDb quits. Icons
  * are read one at a time while there is nothing else to do (icons.h).
  *
+ * A click with the right button opens a context menu (context.h), for a
+ * window button or for the free area of the bar.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -37,6 +40,7 @@
 #include "appdb.h"
 #include "appmatch.h"
 #include "commodity.h"
+#include "context.h"
 #include "draw.h"
 #include "icons.h"
 #include "layout.h"
@@ -54,6 +58,7 @@
 #define INTERVAL_FAST    100    /**< interval after a click (ms) */
 #define FAST_LOOKS       5      /**< number of looks at that interval */
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
+#define CLOSE_TRIES      10     /**< looks to wait until a window to be closed is active */
 #define APPDB_TRIES      60     /**< attempts to reach AppDb after starting it */
 
 /** Stack of the program (the Workbench may give only 4 KB); datatypes need some. */
@@ -88,6 +93,21 @@ static BarState bar;                /**< what the bar shows */
 static int held = LAYOUT_NONE;      /**< button on which the mouse button went down */
 static const void *held_id;         /**< its window */
 static const void *pending;         /**< shown again, to be activated once visible */
+static const void *closing;         /**< to be closed once it is active, or NULL */
+static int close_tries;             /**< remaining looks for closing */
+
+/** Commands of the context menus. */
+typedef enum Command {
+    CMD_TOGGLE,     /**< hide or show the window */
+    CMD_BACK,       /**< put it behind the others */
+    CMD_ZOOM,       /**< switch its size */
+    CMD_CLOSE,      /**< click its close gadget */
+    CMD_SETTINGS,   /**< start BenchBarPrefs */
+    CMD_QUIT        /**< end the bar */
+} Command;
+
+static Command context_first;       /**< command of the first item, the others follow */
+static const void *context_id;      /**< the window of the context menu, NULL: the bar */
 
 /**
  * @brief Show an error in a requester.
@@ -147,7 +167,7 @@ static void start_timer(void)
 {
     LONG ms = settings.interval;
 
-    if (fast > 0 || menu_is_open()) {
+    if (fast > 0 || menu_is_open() || context_is_open()) {
         if (fast > 0) fast--;
         if (ms > INTERVAL_FAST) ms = INTERVAL_FAST;
     }
@@ -224,6 +244,7 @@ static void close_bar(void)
     if (!win) return;
     commodity_watch(NULL);
     menu_close();
+    context_close();
     for (i = 0; i < bar.windows.count; i++) {
         if (bar.windows.entry[i].ours) windows_show(screen, bar.windows.entry[i].id);
     }
@@ -236,6 +257,7 @@ static void close_bar(void)
     bar.icons = settings.button_icons;
     held = LAYOUT_NONE;
     pending = NULL;
+    closing = NULL;
 }
 
 /**
@@ -315,13 +337,14 @@ static void redraw(void)
 }
 
 /**
- * @brief Close the start menu.
+ * @brief Close the start menu or the context menu.
  * @param refocus Give the window that was active before the focus back.
  */
 static void close_menu(BOOL refocus)
 {
-    if (!menu_is_open()) return;
+    if (!menu_is_open() && !context_is_open()) return;
     menu_close();
+    context_close();
     bar.menu = FALSE;
     if (refocus) windows_focus(screen, bar.current);
     redraw();
@@ -441,7 +464,8 @@ static void update(BOOL force)
 
     if (winlist_update(&bar.windows, snap, count)) force = TRUE;
     find_apps();
-    if (active != win && !menu_owns(active) && active != bar.current) {
+    if (active != win && !menu_owns(active) && !context_owns(active) &&
+        active != bar.current) {
         bar.current = active;
         force = TRUE;
     }
@@ -464,6 +488,12 @@ static void update(BOOL force)
             pending = NULL;
         }
     }
+    if (closing) {
+        i = winlist_find(&bar.windows, closing);
+        if (i < 0 || close_tries-- <= 0 ||
+            (!bar.windows.entry[i].hidden && windows_close(screen, closing) == CLOSE_DONE))
+            closing = NULL;
+    }
     if (force) redraw();
 
     /* stay in front or come there, but do not disturb menus */
@@ -473,6 +503,34 @@ static void update(BOOL force)
         covered = FALSE;
     }
     commodity_watch(covered ? NULL : win);
+}
+
+/**
+ * @brief Show a hidden window and activate it when it is visible.
+ * @param id The window.
+ */
+static void show_window(const void *id)
+{
+    windows_show(screen, id);
+    pending = id;
+}
+
+/**
+ * @brief Hide a window; it is shown again at the latest when the bar ends.
+ * @param e The window.
+ */
+static void hide_window(WinEntry *e)
+{
+    e->ours = 1;
+    windows_hide(screen, e->id);
+    if (e->id == bar.current) bar.current = NULL;
+}
+
+/** @brief Look at the windows more often for a moment. */
+static void look_soon(void)
+{
+    fast = FAST_LOOKS;
+    start_timer();
 }
 
 /**
@@ -487,16 +545,13 @@ static void clicked(int index)
 {
     WinEntry *e = &bar.windows.entry[index];
 
-    fast = FAST_LOOKS;
-    start_timer();
+    look_soon();
     pending = NULL;
+    closing = NULL;
     if (e->hidden) {
-        windows_show(screen, e->id);
-        pending = e->id;
+        show_window(e->id);
     } else if (e->id == bar.current && !windows_covered(screen, e->layer, win->WLayer)) {
-        e->ours = 1;
-        windows_hide(screen, e->id);
-        bar.current = NULL;
+        hide_window(e);
     } else {
         windows_activate(screen, e->id);
     }
@@ -590,6 +645,7 @@ static void handle_notify(void)
 /** @brief Regular work of the timer. */
 static void tick(void)
 {
+    windows_cleanup();
     if (appdb_tries > 0) {
         appdb_tries--;
         if (appdb_running()) get_apps();
@@ -598,6 +654,9 @@ static void tick(void)
         update(FALSE);
         /* bar.current is up to date now, for the focus */
         menu_action(menu_tick(IntuitionBase->ActiveWindow));
+        if (context_tick(IntuitionBase->ActiveWindow) == CONTEXT_CANCEL ||
+            (context_is_open() && context_id && winlist_find(&bar.windows, context_id) < 0))
+            close_menu(TRUE);
     } else if (tries > 0) {
         try_open();
     }
@@ -636,19 +695,114 @@ static void start_prefs(void)
 }
 
 /**
+ * @brief Open the context menu.
+ * @param x Position of the mouse in the bar.
+ * @param hit Its button (see layout_hit()): a window, or #LAYOUT_NONE for the bar.
+ */
+static void open_context(int x, int hit)
+{
+    ContextItem items[4];
+    int n = 0;
+
+    if (hit >= 0) {
+        const WinEntry *e = &bar.windows.entry[hit];
+        int can = windows_abilities(screen, e->id);
+
+        /* in the order of enum Command */
+        context_first = CMD_TOGGLE;
+        context_id = e->id;
+        items[n].text = e->hidden ? MSG_CTX_SHOW : MSG_CTX_HIDE;
+        items[n++].enabled = TRUE;
+        items[n].text = MSG_CTX_BACK;
+        items[n++].enabled = !e->hidden;
+        items[n].text = MSG_CTX_ZOOM;
+        items[n++].enabled = !e->hidden && (can & WINDOW_CAN_ZOOM);
+        items[n].text = MSG_CTX_CLOSE;
+        items[n++].enabled = (can & WINDOW_CAN_CLOSE) != 0;
+        x = layout.button[hit].x;
+    } else {
+        context_first = CMD_SETTINGS;
+        context_id = NULL;
+        items[n].text = MSG_CTX_SETTINGS;
+        items[n++].enabled = TRUE;
+        items[n].text = MSG_CTX_QUIT;
+        items[n++].enabled = TRUE;
+    }
+    if (context_open(&canvas, win, x, items, n)) start_timer();
+    else DisplayBeep(screen);
+}
+
+/**
+ * @brief Carry out a command for a window.
+ * @param command The command.
+ * @param index Its button.
+ */
+static void window_command(Command command, int index)
+{
+    WinEntry *e = &bar.windows.entry[index];
+
+    pending = NULL;
+    closing = NULL;
+    switch (command) {
+    case CMD_TOGGLE:
+        if (e->hidden) show_window(e->id);
+        else hide_window(e);
+        break;
+    case CMD_BACK:
+        windows_back(screen, e->id);
+        break;
+    case CMD_ZOOM:
+        windows_zoom(screen, e->id);
+        break;
+    case CMD_CLOSE:
+        if (windows_close(screen, e->id) == CLOSE_DONE) break;
+        /* a Shell window has to be active, update() goes on */
+        closing = e->id;
+        close_tries = CLOSE_TRIES;
+        if (e->hidden) show_window(e->id);
+        else windows_focus(screen, e->id);
+        break;
+    default:
+        break;
+    }
+}
+
+/**
+ * @brief Carry out what the user has chosen in the context menu.
+ * @param chosen Result of context_events().
+ */
+static void context_action(int chosen)
+{
+    Command command = context_first + chosen;
+    int i;
+
+    if (chosen == CONTEXT_NOTHING) return;
+    close_menu(TRUE);
+    if (chosen == CONTEXT_CANCEL) return;
+    if (command == CMD_SETTINGS) {
+        start_prefs();
+    } else if (command == CMD_QUIT) {
+        Signal(FindTask(NULL), SIGBREAKF_CTRL_C);
+    } else if ((i = winlist_find(&bar.windows, context_id)) >= 0) {
+        window_command(command, i);
+        look_soon();
+    }
+}
+
+/**
  * @brief Handle the waiting events of the commodity.
  * @return FALSE if the program shall end.
  */
 static BOOL handle_commodity(void)
 {
     CxEvent event;
-    int x, y;
+    int x, y, hit;
 
     while ((event = commodity_next(&x, &y)) != CXE_NONE) {
         if (event == CXE_QUIT) return FALSE;
         if (!win) continue;
         close_menu(TRUE);
-        if (layout_hit(&layout, x, y) == LAYOUT_NONE) start_prefs();
+        if ((hit = layout_hit(&layout, x, y)) != LAYOUT_START) open_context(x, hit);
     }
     return TRUE;
 }
@@ -700,14 +854,15 @@ static void run(void)
     start_timer();
     while (!(got & SIGBREAKF_CTRL_C)) {
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
-                     wbnotify_signal() | menu_signals() | appsig | prefsfile_signal() |
-                     commodity_signals() | SIGBREAKF_CTRL_C;
+                     wbnotify_signal() | menu_signals() | context_signal() | appsig |
+                     prefsfile_signal() | commodity_signals() | SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
         got = win && icons_waiting() ? SetSignal(0, mask) & mask : Wait(mask);
         handle_notify();
         if (win) handle_window();
         if (menu_is_open()) menu_action(menu_events());
+        if (context_is_open()) context_action(context_events());
         if (got & appsig) get_apps();
         if (got & prefsfile_signal()) settings_changed();
         if ((got & commodity_signals()) && !handle_commodity()) break;

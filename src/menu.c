@@ -14,20 +14,10 @@
 #include "draw.h"
 #include "locale.h"
 #include "menu.h"
+#include "popup.h"
 #include "startmenu.h"
 
-#define MAX_APPS    512     /**< most applications of a category */
-#define ACTIVATE_TICKS 10   /**< how long the menu may take to become active */
-
-/** @name Raw key codes */
-/** @{ */
-#define KEY_RETURN 0x44     /**< Return */
-#define KEY_ESC    0x45     /**< Esc */
-#define KEY_UP     0x4C     /**< cursor up */
-#define KEY_DOWN   0x4D     /**< cursor down */
-#define KEY_RIGHT  0x4E     /**< cursor right */
-#define KEY_LEFT   0x4F     /**< cursor left */
-/** @} */
+#define MAX_APPS 512    /**< most applications of a category */
 
 /** A window of the menu. */
 typedef struct Popup {
@@ -142,22 +132,8 @@ static BOOL open_popup(Popup *p, int count, int left, int top, int bottom, BOOL 
     if (top > bottom - height) top = bottom - height;
 
     p->hover = ITEM_NONE;
-    p->win = OpenWindowTags(NULL,
-        WA_CustomScreen, (ULONG)screen,
-        WA_Left, left,
-        WA_Top, top,
-        WA_Width, width,
-        WA_Height, height,
-        WA_Borderless, TRUE,
-        WA_SmartRefresh, TRUE,
-        WA_NoCareRefresh, TRUE,
-        WA_RMBTrap, TRUE,
-        WA_ReportMouse, TRUE,
-        WA_Activate, activate,
-        WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY,
-        TAG_DONE);
+    p->win = popup_open(canvas, left, top, width, p->view.rows, activate);
     if (!p->win) return FALSE;
-    draw_popup_frame(canvas, p->win);
     draw_rows(p);
     return TRUE;
 }
@@ -338,28 +314,6 @@ static MenuAction key(UWORD code)
     return MENU_NOTHING;
 }
 
-/**
- * @brief Take a message of a window.
- * @param p The window, may be closed.
- * @param[out] class Its IDCMP class.
- * @param[out] code Its code.
- * @param[out] x Horizontal mouse position on the screen.
- * @param[out] y Vertical mouse position on the screen.
- * @return FALSE if there is none.
- */
-static BOOL next_message(const Popup *p, ULONG *class, UWORD *code, int *x, int *y)
-{
-    struct IntuiMessage *msg;
-
-    if (!p->win || !(msg = (struct IntuiMessage *)GetMsg(p->win->UserPort))) return FALSE;
-    *class = msg->Class;
-    *code = msg->Code;
-    *x = msg->MouseX + p->win->LeftEdge;
-    *y = msg->MouseY + p->win->TopEdge;
-    ReplyMsg((struct Message *)msg);
-    return TRUE;
-}
-
 MenuAction menu_events(void)
 {
     MenuAction action = MENU_NOTHING;
@@ -368,8 +322,8 @@ MenuAction menu_events(void)
     int x, y;
 
     /* a message may close the submenu, so the windows are looked up each time */
-    while (action == MENU_NOTHING && (next_message(&root, &class, &code, &x, &y) ||
-                                      next_message(&sub, &class, &code, &x, &y))) {
+    while (action == MENU_NOTHING && (popup_message(root.win, &class, &code, &x, &y) ||
+                                      popup_message(sub.win, &class, &code, &x, &y))) {
         if (class == IDCMP_RAWKEY) action = key(code);
         else if (class == IDCMP_MOUSEMOVE) action = menu_mouse(x, y, FALSE);
         else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) action = menu_mouse(x, y, TRUE);
@@ -382,8 +336,8 @@ MenuAction menu_tick(const void *active)
     Popup *p = sub.hover == ITEM_UP || sub.hover == ITEM_DOWN ? &sub : &root;
 
     if (!root.win) return MENU_NOTHING;
-    if (menu_owns(active)) ticks = ACTIVATE_TICKS;
-    else if (ticks >= ACTIVATE_TICKS) return MENU_CANCEL;
+    if (menu_owns(active)) ticks = POPUP_ACTIVATE_TICKS;
+    else if (ticks >= POPUP_ACTIVATE_TICKS) return MENU_CANCEL;
     else ticks++;
 
     if (p->win && (p->hover == ITEM_UP || p->hover == ITEM_DOWN)) {

@@ -12,6 +12,19 @@
  * result does not tell whether it worked, the next snapshot does. A hidden
  * window stays in the window list of its screen; its layers carry
  * LAYERHIDDEN. ShowWindow() accepts WINDOW_FRONTMOST.
+ *
+ * Closing: there is no function that presses the close gadget of a window.
+ * Intuition turns the click into an input event IECLASS_CLOSEWINDOW and
+ * either sends IDCMP_CLOSEWINDOW or passes the event on to console.device. An
+ * IECLASS_CLOSEWINDOW event that comes from outside is only passed on, never
+ * sent to an IDCMP port. So there are two ways:
+ *  - Windows with IDCMP_CLOSEWINDOW get a message made by us. It has no reply
+ *    port, ReplyMsg() then marks it NT_FREEMSG and windows_cleanup() frees
+ *    it. If the window is closed first, ModifyIDCMP() replies the message
+ *    like any other; Intuition does not free it itself.
+ *  - Shell windows get the input event. console.device gives it to the
+ *    window it believes to be active, whatever address it carries, so the
+ *    window has to be active first.
  */
 #ifndef WINDOWS_H
 #define WINDOWS_H
@@ -77,6 +90,59 @@ void windows_activate(struct Screen *screen, const void *id);
  * @param id The window or NULL.
  */
 void windows_focus(struct Screen *screen, const void *id);
+
+/** @name What can be done with a window, see windows_abilities() */
+/** @{ */
+#define WINDOW_CAN_ZOOM  1  /**< it has a zoom gadget */
+#define WINDOW_CAN_CLOSE 2  /**< it has a close gadget that no requester blocks */
+/** @} */
+
+/**
+ * @brief Find out what can be done with a window.
+ * @param screen The screen.
+ * @param id The window.
+ * @return WINDOW_CAN_..., 0 if it does not exist any more.
+ */
+int windows_abilities(struct Screen *screen, const void *id);
+
+/**
+ * @brief Put a window behind all others.
+ * @param screen The screen.
+ * @param id The window.
+ */
+void windows_back(struct Screen *screen, const void *id);
+
+/**
+ * @brief Switch a window between its two sizes, like its zoom gadget.
+ * @param screen The screen.
+ * @param id The window.
+ */
+void windows_zoom(struct Screen *screen, const void *id);
+
+/** What windows_close() has done. */
+typedef enum CloseResult {
+    CLOSE_DONE,         /**< the program was told, or the window is gone */
+    CLOSE_ACTIVATE      /**< the window has to be active, try again then */
+} CloseResult;
+
+/**
+ * @brief Tell a program that the close gadget of its window was clicked.
+ *
+ * What happens then is up to the program, e.g. it may ask first.
+ *
+ * @param screen The screen.
+ * @param id The window.
+ * @return Whether that was possible.
+ */
+CloseResult windows_close(struct Screen *screen, const void *id);
+
+/**
+ * @brief Free the messages of windows_close() that were replied.
+ *
+ * To be called now and then. A message a program never replies is lost, also
+ * after the end of the bar: the program may still use it.
+ */
+void windows_cleanup(void);
 
 /**
  * @brief Name of the program a window belongs to.

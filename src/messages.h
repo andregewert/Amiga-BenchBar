@@ -23,7 +23,14 @@
 #define MSG_CAT_SETTINGS             18
 #define MSG_CAT_OTHER                19
 #define MSG_CX_DESCR                 20
-#define MSG_COUNT                    21
+#define MSG_CTX_SHOW                 21
+#define MSG_CTX_HIDE                 22
+#define MSG_CTX_BACK                 23
+#define MSG_CTX_ZOOM                 24
+#define MSG_CTX_CLOSE                25
+#define MSG_CTX_SETTINGS             26
+#define MSG_CTX_QUIT                 27
+#define MSG_COUNT                    28
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -49,6 +56,13 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Preferences",
     "Other",
     "Taskbar for the Workbench",
+    "Show",
+    "Hide",
+    "Send to back",
+    "Zoom",
+    "Close",
+    "Settings...",
+    "Quit BenchBar",
 };
 #endif
 

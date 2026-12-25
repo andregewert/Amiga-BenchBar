@@ -64,3 +64,24 @@ Sonstige
 ;
 MSG_CX_DESCR
 Taskleiste für die Workbench
+;
+MSG_CTX_SHOW
+Zeigen
+;
+MSG_CTX_HIDE
+Verstecken
+;
+MSG_CTX_BACK
+Nach hinten
+;
+MSG_CTX_ZOOM
+Größe umschalten
+;
+MSG_CTX_CLOSE
+Schließen
+;
+MSG_CTX_SETTINGS
+Einstellungen...
+;
+MSG_CTX_QUIT
+BenchBar beenden

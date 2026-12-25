@@ -4,6 +4,8 @@
  */
 #include <exec/types.h>
 #include <exec/execbase.h>
+#include <exec/memory.h>
+#include <devices/inputevent.h>
 #include <dos/dosextens.h>
 #include <graphics/clip.h>
 #include <graphics/layers.h>
@@ -11,6 +13,7 @@
 #include <intuition/intuitionbase.h>
 #include <intuition/screens.h>
 
+#include <proto/commodities.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <proto/layers.h>
@@ -131,6 +134,100 @@ void windows_focus(struct Screen *screen, const void *id)
     Forbid();
     if ((w = find_window(screen, id)) && !(w->WLayer->Flags & LAYERHIDDEN)) ActivateWindow(w);
     Permit();
+}
+
+int windows_abilities(struct Screen *screen, const void *id)
+{
+    const struct Window *w;
+    int can = 0;
+
+    Forbid();
+    if ((w = find_window(screen, id))) {
+        if (w->Flags & WFLG_HASZOOM) can |= WINDOW_CAN_ZOOM;
+        if ((w->Flags & WFLG_CLOSEGADGET) && !(w->Flags & WFLG_INREQUEST))
+            can |= WINDOW_CAN_CLOSE;
+    }
+    Permit();
+    return can;
+}
+
+void windows_back(struct Screen *screen, const void *id)
+{
+    struct Window *w;
+
+    Forbid();
+    if ((w = find_window(screen, id))) WindowToBack(w);
+    Permit();
+}
+
+void windows_zoom(struct Screen *screen, const void *id)
+{
+    struct Window *w;
+
+    Forbid();
+    if ((w = find_window(screen, id))) ZipWindow(w);
+    Permit();
+}
+
+/** A message of windows_close(). */
+typedef struct CloseMessage {
+    struct ExtIntuiMessage msg;     /**< the message; programs may expect the long form */
+    struct CloseMessage *next;      /**< the next one that was sent */
+} CloseMessage;
+
+static CloseMessage *sent;          /**< messages that were not freed yet */
+
+CloseResult windows_close(struct Screen *screen, const void *id)
+{
+    CloseMessage *m = AllocVec(sizeof *m, MEMF_PUBLIC | MEMF_CLEAR);
+    CloseResult result = CLOSE_DONE;
+    struct Window *w;
+
+    if (!m) return CLOSE_DONE;
+    Forbid();
+    w = find_window(screen, id);
+    if (w && (w->IDCMPFlags & IDCMP_CLOSEWINDOW) && w->UserPort) {
+        struct IntuiMessage *im = &m->msg.eim_IntuiMessage;
+
+        im->ExecMessage.mn_Length = sizeof m->msg - sizeof(struct Message);
+        im->Class = IDCMP_CLOSEWINDOW;
+        im->IAddress = w;
+        im->IDCMPWindow = w;
+        im->MouseX = w->MouseX;
+        im->MouseY = w->MouseY;
+        CurrentTime(&im->Seconds, &im->Micros);
+        m->next = sent;
+        sent = m;
+        PutMsg(w->UserPort, (struct Message *)im);
+        m = NULL;
+    } else if (w && w != IntuitionBase->ActiveWindow) {
+        result = CLOSE_ACTIVATE;
+    } else if (w && CxBase) {
+        struct InputEvent ie;
+
+        memset(&ie, 0, sizeof ie);
+        ie.ie_Class = IECLASS_CLOSEWINDOW;
+        ie.ie_EventAddress = w;
+        CurrentTime((ULONG *)&ie.ie_TimeStamp.tv_secs, (ULONG *)&ie.ie_TimeStamp.tv_micro);
+        AddIEvents(&ie);
+    }
+    Permit();
+    FreeVec(m);
+    return result;
+}
+
+void windows_cleanup(void)
+{
+    CloseMessage **p = &sent, *m;
+
+    while ((m = *p)) {
+        if (m->msg.eim_IntuiMessage.ExecMessage.mn_Node.ln_Type == NT_FREEMSG) {
+            *p = m->next;
+            FreeVec(m);
+        } else {
+            p = &m->next;
+        }
+    }
 }
 
 /**

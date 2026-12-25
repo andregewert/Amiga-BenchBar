@@ -1,0 +1,47 @@
+/**
+ * @file popup.h
+ * @brief What the windows of the start menu and the context menu share.
+ */
+#ifndef POPUP_H
+#define POPUP_H
+
+#include <intuition/intuition.h>
+
+#include "draw.h"
+
+#define POPUP_ACTIVATE_TICKS 10 /**< how long a menu may take to become active */
+
+/** @name Raw key codes */
+/** @{ */
+#define KEY_RETURN 0x44     /**< Return */
+#define KEY_ESC    0x45     /**< Esc */
+#define KEY_UP     0x4C     /**< cursor up */
+#define KEY_DOWN   0x4D     /**< cursor down */
+#define KEY_RIGHT  0x4E     /**< cursor right */
+#define KEY_LEFT   0x4F     /**< cursor left */
+/** @} */
+
+/**
+ * @brief Open an empty menu window and draw its frame.
+ * @param c The canvas with the screen.
+ * @param left Its left edge.
+ * @param top Its upper edge.
+ * @param width Its width with the frame.
+ * @param rows Number of rows.
+ * @param activate Whether it becomes the active window.
+ * @return The window or NULL.
+ */
+struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOOL activate);
+
+/**
+ * @brief Take a message of a menu window.
+ * @param win The window or NULL.
+ * @param[out] class Its IDCMP class.
+ * @param[out] code Its code.
+ * @param[out] x Horizontal mouse position on the screen.
+ * @param[out] y Vertical mouse position on the screen.
+ * @return FALSE if there is none.
+ */
+BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y);
+
+#endif

@@ -6,6 +6,7 @@
 #include <graphics/gfx.h>
 #include <graphics/rastport.h>
 #include <graphics/text.h>
+#include <graphics/gfxmacros.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 
@@ -241,4 +242,14 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, size, flags);
     }
     draw_label(c, rp, &b, text, pen, FALSE, 0);
+    if (flags & ROW_DISABLED) {
+        /* every fourth dot in the background colour, like Intuition's menus */
+        static const UWORD ghost[2] = { 0x8888, 0x2222 };
+
+        SetAfPt(rp, (UWORD *)ghost, 1);
+        SetDrMd(rp, JAM1);
+        SetAPen(rp, pens[BACKGROUNDPEN]);
+        RectFill(rp, POPUP_BORDER, b.y, win->Width - POPUP_BORDER - 1, b.y + b.h - 1);
+        SetAfPt(rp, NULL, 0);
+    }
 }

@@ -23,6 +23,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/draw.c/.h` | gesamtes Aussehen von Leiste (über eine Bitmap) und Menü (direkt ins Fenster) |
 | `src/startmenu.c/.h` | portabel: Kategorien, Programme je Kategorie, Blättern in langen Menüs |
 | `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten |
+| `src/context.c/.h` | Kontextmenü (Rechtsklick); Befehle und Bedeutung in `src/main.c` |
+| `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |
 | `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
 | `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen |
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |

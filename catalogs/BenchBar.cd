@@ -66,3 +66,26 @@ Other
 ;
 MSG_CX_DESCR (//)
 Taskbar for the Workbench
+;
+; the context menus of the window buttons and of the bar
+MSG_CTX_SHOW (//)
+Show
+;
+MSG_CTX_HIDE (//)
+Hide
+;
+MSG_CTX_BACK (//)
+Send to back
+;
+MSG_CTX_ZOOM (//)
+Zoom
+;
+MSG_CTX_CLOSE (//)
+Close
+;
+MSG_CTX_SETTINGS (//)
+Settings...
+;
+MSG_CTX_QUIT (//)
+Quit BenchBar
+;

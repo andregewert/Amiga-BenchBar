@@ -8,6 +8,9 @@ In Entwicklung.
 - Klick auf einen Knopf holt das Fenster nach vorn und aktiviert es
 - Klick auf den Knopf des aktiven, unverdeckten Fensters versteckt es („minimieren“), ein weiterer
   Klick zeigt es wieder
+- Rechtsklick auf einen Knopf: Menü zum Zeigen oder Verstecken, Nach-hinten-Legen, Umschalten der
+  Größe und Schließen des Fensters
+- Rechtsklick auf die freie Fläche der Leiste: Menü mit Einstellungen und Beenden
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
@@ -37,13 +40,13 @@ Run >NIL: BenchBar [INTERVAL <ms>]
 |---|---|
 | `INTERVAL` | Abstand in Millisekunden, in dem die Leiste nach geänderten Fenstern sieht (50–5000, Vorgabe 250); größere Werte entlasten langsame Rechner |
 
-Beenden: BenchBar ein zweites Mal starten, in Exchange oder mit `Break` (Ctrl-C). Versteckte Fenster werden dabei
+Beenden: über das Menü der Leiste, BenchBar ein zweites Mal starten, in Exchange oder mit `Break` (Ctrl-C). Versteckte Fenster werden dabei
 wieder angezeigt.
 
 ## Einstellungen
 
-**BenchBarPrefs** ändert die Einstellungen in einem Fenster. Es öffnet sich mit einem Rechtsklick auf
-die freie Fläche der Leiste, wenn es im selben Verzeichnis oder in `SYS:Prefs` liegt. Mit
+**BenchBarPrefs** ändert die Einstellungen in einem Fenster. Es öffnet sich über das
+Menü der Leiste (Rechtsklick auf die freie Fläche), wenn es im selben Verzeichnis oder in `SYS:Prefs` liegt. Mit
 `BenchBarPrefs.desktop` aus `Applications` erscheint es auch im Startmenü (nur in `SYS:Prefs`).
 
 Die Einstellungen stehen in der Textdatei `ENV:BenchBar/BenchBar.prefs`, dauerhaft in
