@@ -65,6 +65,7 @@ Interval=250
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
 | `Clock` | clock at the right end of the bar | `yes` |
 | `ClockDate` | date in the clock | `no` |
+| `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
 
 ## Start menu and AppDb
 

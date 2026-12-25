@@ -1,6 +1,6 @@
 /**
  * @file commodity.c
- * @brief BenchBar as a commodity: Exchange, clicks with the right button.
+ * @brief BenchBar as a commodity: Exchange, clicks with the right button, hotkey.
  *
  * filter_input() runs in the task of input.device, which has a higher
  * priority than the program and does not wait inside the function. So plain
@@ -17,6 +17,7 @@
 #include <proto/commodities.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
+#include <clib/alib_protos.h>
 
 #include <string.h>
 
@@ -26,6 +27,7 @@ struct Library *CxBase = NULL;      /**< commodities.library or NULL */
 
 static struct MsgPort *port;        /**< messages of Exchange */
 static CxObj *broker;               /**< our broker */
+static CxObj *hotkey;               /**< filter of the start menu's key or NULL */
 static BYTE click_bit = -1;         /**< signal for a click */
 static struct Task *task;           /**< the program */
 
@@ -102,6 +104,7 @@ void commodity_close(void)
 
     if (broker) DeleteCxObjAll(broker);
     broker = NULL;
+    hotkey = NULL;
     if (click_bit != -1) FreeSignal(click_bit);
     click_bit = -1;
     if (port) {
@@ -111,6 +114,20 @@ void commodity_close(void)
     port = NULL;
     if (CxBase) CloseLibrary(CxBase);
     CxBase = NULL;
+}
+
+void commodity_hotkey(const char *key)
+{
+    if (!broker) return;
+    if (hotkey) DeleteCxObjAll(hotkey);
+    hotkey = NULL;
+    if (!*key || !(hotkey = HotKey((STRPTR)key, port, CXE_MENU))) return;
+    if (CxObjError(hotkey)) {
+        DeleteCxObjAll(hotkey);
+        hotkey = NULL;
+        return;
+    }
+    AttachCxObj(broker, hotkey);
 }
 
 void commodity_watch(const struct Window *win)
@@ -143,8 +160,12 @@ CxEvent commodity_next(int *x, int *y)
     while ((msg = (CxMsg *)GetMsg(port))) {
         ULONG type = CxMsgType(msg);
         LONG id = CxMsgID(msg);
+        const struct InputEvent *ie = type == CXM_IEVENT ? CxMsgData(msg) : NULL;
+        /* a key held down would open and close the menu again and again */
+        BOOL pressed = ie && !(ie->ie_Qualifier & IEQUALIFIER_REPEAT);
 
         ReplyMsg((struct Message *)msg);
+        if (pressed && id == CXE_MENU) return CXE_MENU;
         if (type != CXM_COMMAND) continue;
         if (id == CXCMD_KILL) return CXE_QUIT;
         if (id == CXCMD_ENABLE) ActivateCxObj(broker, TRUE);

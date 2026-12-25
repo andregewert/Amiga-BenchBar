@@ -20,7 +20,9 @@
 #define MSG_GROUP_CLOCK              15
 #define MSG_CLOCK                    16
 #define MSG_CLOCKDATE                17
-#define MSG_COUNT                    18
+#define MSG_MENUKEY                  18
+#define MSG_ERR_KEY                  19
+#define MSG_COUNT                    20
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -43,6 +45,8 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Clock",
     "Show c_lock",
     "With _date",
+    "Open with _key ",
+    "\"%s\" does not describe a key.\nExamples: ctrl esc, lcommand space",
 };
 #endif
 

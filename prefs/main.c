@@ -20,19 +20,25 @@
 #include <gadgets/checkbox.h>
 #include <gadgets/integer.h>
 #include <gadgets/layout.h>
+#include <gadgets/string.h>
 #include <images/bevel.h>
 #include <images/label.h>
+#include <libraries/commodities.h>
 
 #include <proto/button.h>
 #include <proto/checkbox.h>
+#include <proto/commodities.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
 #include <proto/integer.h>
 #include <proto/intuition.h>
 #include <proto/label.h>
 #include <proto/layout.h>
+#include <proto/string.h>
 #include <proto/window.h>
 #include <clib/alib_protos.h>
+
+#include <string.h>
 
 #include "locale.h"
 #include "prefsfile.h"
@@ -57,6 +63,8 @@ struct Library *LayoutBase = NULL;          /**< layout.gadget */
 struct Library *ButtonBase = NULL;          /**< button.gadget */
 struct Library *CheckBoxBase = NULL;        /**< checkbox.gadget */
 struct Library *IntegerBase = NULL;         /**< integer.gadget */
+struct Library *StringBase = NULL;          /**< string.gadget */
+struct Library *CxBase = NULL;              /**< commodities.library or NULL */
 struct Library *LabelBase = NULL;           /**< label.image */
 
 /** Version string for the Version command. */
@@ -72,6 +80,7 @@ static const struct {
     { &ButtonBase,   "gadgets/button.gadget" },
     { &CheckBoxBase, "gadgets/checkbox.gadget" },
     { &IntegerBase,  "gadgets/integer.gadget" },
+    { &StringBase,   "gadgets/string.gadget" },
     { &LabelBase,    "images/label.image" }
 };
 #define CLASS_COUNT (sizeof classes / sizeof *classes)  /**< number of classes */
@@ -83,6 +92,7 @@ enum GadgetId {
     ID_WIDTH,       /**< width of the buttons */
     ID_BUTTONICONS, /**< icons on the buttons */
     ID_MENUICONS,   /**< icons in the menu */
+    ID_KEY,         /**< key of the menu */
     ID_CLOCK,       /**< clock */
     ID_DATE,        /**< date in the clock */
     ID_SAVE,        /**< Save */
@@ -98,6 +108,7 @@ static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons */
 static Object *button_icons;    /**< checkbox: icons on the buttons */
 static Object *menu_icons;      /**< checkbox: icons in the menu */
+static Object *menu_key;        /**< text: key of the menu */
 static Object *clock_on;        /**< checkbox: clock */
 static Object *clock_date;      /**< checkbox: date in the clock, disabled without clock */
 
@@ -154,6 +165,7 @@ static BOOL open_classes(void)
             return FALSE;
         }
     }
+    CxBase = OpenLibrary((STRPTR)"commodities.library", 37);
     return TRUE;
 }
 
@@ -165,6 +177,7 @@ static void close_classes(void)
     for (i = 0; i < CLASS_COUNT; i++) {
         if (*classes[i].base) CloseLibrary(*classes[i].base);
     }
+    if (CxBase) CloseLibrary(CxBase);
     if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
 }
 
@@ -266,6 +279,14 @@ static Object *build(const Settings *s)
     button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
     button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
     menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
+    menu_key = NewObject(STRING_GetClass(), NULL,
+        GA_ID, ID_KEY,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        STRINGA_TextVal, (ULONG)s->menu_key,
+        STRINGA_MaxChars, MENU_KEY_SIZE,
+        STRINGA_MinVisible, 16,
+        TAG_DONE);
     clock_on = checkbox(ID_CLOCK, MSG_CLOCK, s->clock != 0);
     clock_date = checkbox(ID_DATE, MSG_CLOCKDATE, s->clock_date != 0);
     if (clock_date) SetAttrs(clock_date, GA_Disabled, !s->clock, TAG_DONE);
@@ -293,6 +314,9 @@ static Object *build(const Settings *s)
             TAG_DONE),
         CHILD_WeightedHeight, 0,
         LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_MENU)),
+            LAYOUT_AddChild, (ULONG)menu_key,
+            CHILD_Label, (ULONG)label(MSG_MENUKEY),
+            CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)menu_icons,
             CHILD_WeightedHeight, 0,
             TAG_DONE),
@@ -335,6 +359,22 @@ static ULONG get(Object *o, ULONG attr)
 }
 
 /**
+ * @brief Test the description of a key.
+ * @param key The description.
+ * @return FALSE if commodities.library does not understand it.
+ */
+static BOOL valid_key(const char *key)
+{
+    IX ix;
+
+    while (*key == ' ') key++;
+    if (!*key || !CxBase) return TRUE;
+    memset(&ix, 0, sizeof ix);
+    ix.ix_Version = IX_VERSION;
+    return ParseIX((STRPTR)key, &ix) == 0;
+}
+
+/**
  * @brief Write what the gadgets show.
  * @param permanent Whether it is saved for good.
  * @return FALSE if that failed (a requester was shown).
@@ -353,6 +393,12 @@ static BOOL store(BOOL permanent)
     s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
     s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;
+    strncpy(s.menu_key, (const char *)get(menu_key, STRINGA_TextVal), MENU_KEY_SIZE - 1);
+    s.menu_key[MENU_KEY_SIZE - 1] = 0;
+    if (!valid_key(s.menu_key)) {
+        error(MSG_ERR_KEY, s.menu_key);
+        return FALSE;
+    }
     if (!(problem = save_settings(&s, permanent))) return TRUE;
     reason[0] = 0;
     Fault(problem, NULL, (STRPTR)reason, sizeof reason);

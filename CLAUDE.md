@@ -32,7 +32,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
 | `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |
 | `src/prefsfile.c/.h` | Einstellungsdatei in `ENV:` lesen und überwachen |
-| `src/commodity.c/.h` | Commodity: Exchange, Rechtsklick auf die (nicht aktive) Leiste |
+| `src/commodity.c/.h` | Commodity: Exchange, Rechtsklick auf die (nicht aktive) Leiste, Taste des Startmenüs |
 | `prefs/main.c` | Voreinsteller `BenchBarPrefs`: ReAction-Fenster, eigener Katalog in `prefs/catalogs/` |
 | `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
 | `tools/icons.py`, `tools/mkdist.py` | Motive der Programm-Icons (`make icons`), Aminet-Archiv (`make dist`) |

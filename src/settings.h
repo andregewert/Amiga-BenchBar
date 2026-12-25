@@ -8,7 +8,7 @@
  * what is missing has its default value.
  *
  * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
- * Clock, ClockDate. Switches are yes or no (also true/false, on/off, 1/0).
+ * Clock, ClockDate, MenuKey (a text, may be empty). Switches are yes or no (also true/false, on/off, 1/0).
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -17,6 +17,8 @@
 #define INTERVAL_MAX     5000   /**< longest interval (ms) */
 #define BUTTON_WIDTH_MIN 4      /**< narrowest window button (characters) */
 #define BUTTON_WIDTH_MAX 80     /**< widest window button (characters) */
+
+#define MENU_KEY_SIZE    64     /**< room for the key of the start menu with NUL */
 
 /** The user's settings. */
 typedef struct Settings {
@@ -27,6 +29,8 @@ typedef struct Settings {
     int button_width;   /**< largest width of a window button (characters) */
     int clock;          /**< whether the bar has a clock */
     int clock_date;     /**< whether the clock shows the date, too */
+    char menu_key[MENU_KEY_SIZE];   /**< key for the start menu, description for
+                                         commodities.library, "" for none */
 } Settings;
 
 /**
@@ -38,7 +42,8 @@ void settings_defaults(Settings *s);
 /**
  * @brief Read the text of a settings file.
  *
- * Numbers out of range become the nearest valid one.
+ * Numbers out of range become the nearest valid one, texts that are too long
+ * are ignored.
  *
  * @param text The text, terminated with NUL.
  * @param[in,out] s The settings; what is not in the text stays.

@@ -3,15 +3,18 @@
  * @brief The user's settings and their text format (portable).
  */
 #include <stddef.h>
+#include <string.h>
 
 #include "settings.h"
+
+#define TEXT (-1)   /**< Key.min: the value is a text */
 
 /** Description of a key. */
 typedef struct Key {
     const char *name;   /**< the name */
     size_t offset;      /**< place in Settings */
-    int min;            /**< smallest number */
-    int max;            /**< largest number, 0 for a switch */
+    int min;            /**< smallest number, or #TEXT */
+    int max;            /**< largest number, 0 for a switch, size of a text */
 } Key;
 
 /** All keys. */
@@ -22,7 +25,8 @@ static const Key keys[] = {
     { "MenuIcons",   offsetof(Settings, menu_icons), 0, 0 },
     { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX },
     { "Clock",       offsetof(Settings, clock), 0, 0 },
-    { "ClockDate",   offsetof(Settings, clock_date), 0, 0 }
+    { "ClockDate",   offsetof(Settings, clock_date), 0, 0 },
+    { "MenuKey",     offsetof(Settings, menu_key), TEXT, MENU_KEY_SIZE }
 };
 
 void settings_defaults(Settings *s)
@@ -34,6 +38,7 @@ void settings_defaults(Settings *s)
     s->button_width = 20;
     s->clock = 1;
     s->clock_date = 0;
+    strcpy(s->menu_key, "ctrl esc");
 }
 
 /**
@@ -157,9 +162,16 @@ void settings_parse(const char *text, Settings *s)
         text = read_line(text, &line);
         if (*text) text++;
         if (line.key) {
-            int *field = (int *)((char *)s + line.key->offset);
+            char *place = (char *)s + line.key->offset;
+            int *field = (int *)place;
+            int len = line.value_end - line.value;
 
-            if (line.key->max) read_number(line.value, line.value_end, line.key, field);
+            if (line.key->min == TEXT) {
+                if (len < line.key->max) {
+                    memcpy(place, line.value, len);
+                    place[len] = 0;
+                }
+            } else if (line.key->max) read_number(line.value, line.value_end, line.key, field);
             else read_switch(line.value, line.value_end, field);
         }
     }
@@ -194,11 +206,17 @@ static void append(Output *o, const char *from, const char *to)
  */
 static void append_setting(Output *o, const Key *key, const Settings *s)
 {
-    int n = *(const int *)((const char *)s + key->offset);
+    const char *place = (const char *)s + key->offset;
+    int n;
     char digits[12], *d = digits + sizeof digits - 1;
 
     append(o, key->name, NULL);
     append(o, "=", NULL);
+    if (key->min == TEXT) {
+        append(o, place, NULL);
+        return;
+    }
+    n = *(const int *)place;
     if (!key->max) {
         append(o, n ? "yes" : "no", NULL);
         return;

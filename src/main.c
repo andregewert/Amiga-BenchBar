@@ -151,6 +151,7 @@ static void read_settings(void)
     prefsfile_read(&settings);
     if (shell_interval) settings.interval = shell_interval;
     bar.icons = settings.button_icons;
+    commodity_hotkey(settings.menu_key);
 }
 
 /** @brief Stop the timer. */
@@ -797,6 +798,18 @@ static void context_action(int chosen)
     }
 }
 
+/** @brief Open the start menu with its key, or close it. */
+static void toggle_menu(void)
+{
+    BOOL was_open = menu_is_open();
+
+    close_menu(TRUE);
+    if (was_open) return;
+    if (IntuitionBase->FirstScreen != screen) ScreenToFront(screen);
+    if (!settings.on_top) WindowToFront(win);
+    open_menu();
+}
+
 /**
  * @brief Handle the waiting events of the commodity.
  * @return FALSE if the program shall end.
@@ -809,6 +822,10 @@ static BOOL handle_commodity(void)
     while ((event = commodity_next(&x, &y)) != CXE_NONE) {
         if (event == CXE_QUIT) return FALSE;
         if (!win) continue;
+        if (event == CXE_MENU) {
+            toggle_menu();
+            continue;
+        }
         close_menu(TRUE);
         if ((hit = layout_hit(&layout, x, y)) != LAYOUT_START) open_context(x, hit);
     }

@@ -67,6 +67,7 @@ Interval=250
 | `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `20` |
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
 | `ClockDate` | Datum in der Uhr | `no` |
+| `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
 
 ## Startmenü und AppDb
 

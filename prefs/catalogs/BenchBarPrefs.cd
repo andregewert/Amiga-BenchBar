@@ -59,3 +59,10 @@ Show c_lock
 ;
 MSG_CLOCKDATE (//)
 With _date
+;
+; with a space at the end
+MSG_MENUKEY (//)
+Open with _key 
+;
+MSG_ERR_KEY (//)
+"%s" does not describe a key.\nExamples: ctrl esc, lcommand space

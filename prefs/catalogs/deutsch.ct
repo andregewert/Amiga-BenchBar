@@ -55,3 +55,10 @@ _Uhr anzeigen
 ;
 MSG_CLOCKDATE
 Mit _Datum
+;
+; with a space at the end
+MSG_MENUKEY
+Öffnen mit _Taste 
+;
+MSG_ERR_KEY
+"%s" beschreibt keine Taste.\nBeispiele: ctrl esc, lcommand space
