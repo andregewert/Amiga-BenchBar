@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# mkdist.py - builds the Aminet archive BenchBar.lha from the built tree
+#
+# Copyright (c) 2026 André Gewert <agewert@ubergeek.de>, MIT License
+#
+# Creates dist/BenchBar/ with the programs, their catalogs and desktop files
+# laid out as in bin/ (BenchBar runs from the archive), the installer, the
+# documentation (README*.md converted to ISO-8859-1), the sources, which
+# build without git, and icons: classic ones next to the files and a
+# complete set of every style in Icons/<Style>/. Then packs it with lha. The
+# common parts come from amiga-devkit/tools/distlib.py. Run "make dist".
+
+import os, shutil, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from icons import ROOT, WBDRAWER, WBTOOL, WBPROJECT  # noqa: E402  (registers the motifs)
+from distlib import copy, copytree, copy_devkit, latin1_copy, package_icons, pack  # noqa: E402
+
+NAME = 'BenchBar'
+DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
+DIST = os.path.join(ROOT, 'dist')
+PKG = os.path.join(DIST, NAME)
+PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb')
+
+
+def main():
+    b = lambda *p: os.path.join(ROOT, *p)
+    shutil.rmtree(DIST, ignore_errors=True)
+    os.makedirs(PKG)
+
+    for name in PROGRAMS:
+        copy(b('bin', name), os.path.join(PKG, name))
+    # not all of bin/: it may hold files of a test on the Amiga
+    languages = sorted(f[:-3] for f in os.listdir(b('catalogs')) if f.endswith('.ct'))
+    for lang in languages:
+        for name in PROGRAMS:
+            copy(b('bin', 'Catalogs', lang, name + '.catalog'),
+                 os.path.join(PKG, 'Catalogs', lang, name + '.catalog'))
+    for d in (b('appdb', 'examples'), b('prefs')):
+        for f in sorted(os.listdir(d)):
+            if f.endswith('.desktop'):
+                copy(os.path.join(d, f), os.path.join(PKG, 'Applications', f))
+    copy(b('package', NAME + '.readme'), os.path.join(PKG, NAME + '.readme'))
+    copy(b('package', 'Install'), os.path.join(PKG, 'Install'))
+    copy(b('LICENSE'), os.path.join(PKG, 'LICENSE'))
+    for name in ('README.md', 'README.de.md'):
+        latin1_copy(b(name), os.path.join(PKG, 'Docs', name))
+
+    # sources in the layout of the repository, so "make" works there
+    src = os.path.join(PKG, 'Source')
+    for d in ('src', 'common', 'prefs', 'appdb', 'test', 'tools', 'catalogs', 'package'):
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest'))
+    for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
+        copy(b(f), os.path.join(src, f))
+    copy_devkit(os.path.join(src, 'amiga-devkit'))
+
+    mv = dict(default_tool='SYS:Utilities/MultiView')
+    icons = [('Install', 'install', WBPROJECT,
+              dict(default_tool='Installer', tooltypes=('APPNAME=BenchBar', 'MINUSER=AVERAGE'))),
+             # DONOTWAIT: in WBStartup the Workbench must not wait for its end
+             ('BenchBar', 'benchbar', WBTOOL, dict(stack=32768, tooltypes=('DONOTWAIT',))),
+             ('AppDb', 'appdb', WBTOOL, dict(stack=16384, tooltypes=('DONOTWAIT',))),
+             ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
+             (NAME + '.readme', 'readme', WBPROJECT, mv),
+             ('LICENSE', 'license', WBPROJECT, mv),
+             ('Docs/README.md', 'readme', WBPROJECT, mv),
+             ('Docs/README.de.md', 'readme', WBPROJECT, mv)]
+    for d in ['Applications', 'Catalogs', 'Docs', 'Icons', 'Source'] + ['Catalogs/' + l for l in languages]:
+        icons.append((d, 'drawer', WBDRAWER, {}))
+    # the drawer is called like the program, whose icon is BenchBar.info
+    package_icons(PKG, NAME, icons, DRAWER_ICON)
+
+    pack(DIST, NAME)
+
+
+if __name__ == '__main__':
+    main()

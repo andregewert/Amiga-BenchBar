@@ -1,0 +1,95 @@
+Short:        Taskbar with start menu for the Workbench
+Author:       André Gewert <agewert@ubergeek.de>
+Uploader:     André Gewert <agewert@ubergeek.de>
+Type:         util/wb
+Version:      0.1
+Architecture: m68k-amigaos >= 3.2.0
+Requires:     AmigaOS 3.2
+Distribution: Aminet
+
+BenchBar is a taskbar for the Workbench of AmigaOS 3.2, modelled on the one
+of Windows 95/98. English and German.
+
+ - One button per window of the Workbench screen; a click brings the window
+   to the front, hides it ("minimise") or shows it again
+ - Start menu with your applications, sorted by category
+ - Icons in the start menu and on the window buttons
+ - Preferences program BenchBarPrefs, changes take effect at once
+ - Works without patching the system, on native and RTG screens
+
+The start menu gets its entries from AppDb, a small commodity that comes
+along. It reads .desktop files, modelled on the freedesktop.org standard,
+from SYS:S/Applications. Entries for programs of AmigaOS 3.2 are included.
+Other programs and ARexx scripts can use AppDb, too.
+
+Installation: start the script Install. To try BenchBar without installing
+it, copy the files of Applications/ to SYS:S/Applications and start it from
+its drawer.
+
+Recommended: screennotify.library 1.0 by Stefan Becker (Aminet,
+ScreenNotify). Without it a running BenchBar keeps the Workbench screen
+open, for example when the screen mode is changed.
+
+More in Docs/README.md. The sources are included.
+
+History
+-------
+0.1 (25.12.2026)
+ - first release
+
+License
+-------
+MIT License, see LICENSE.
+
+Deutsch
+-------
+BenchBar ist eine Taskleiste für die Workbench von AmigaOS 3.2, nach dem
+Vorbild von Windows 95/98. Deutsch und Englisch.
+
+ - Ein Knopf je Fenster des Workbench-Bildschirms; ein Klick holt das
+   Fenster nach vorn, versteckt es ("minimieren") oder zeigt es wieder
+ - Startmenü mit Ihren Programmen, nach Kategorien geordnet
+ - Icons im Startmenü und auf den Fensterknöpfen
+ - Voreinsteller BenchBarPrefs, Änderungen wirken sofort
+ - Kommt ohne Patches am System aus, auf nativen und RTG-Bildschirmen
+
+Die Einträge des Startmenüs liefert AppDb, ein kleines Commodity, das
+beiliegt. Es liest .desktop-Dateien nach dem Vorbild des Standards von
+freedesktop.org aus SYS:S/Applications. Einträge für Programme von
+AmigaOS 3.2 liegen bei. Auch andere Programme und ARexx-Skripte können
+AppDb benutzen.
+
+Installation: das Skript Install starten. Zum Ausprobieren ohne
+Installation die Dateien aus Applications/ nach SYS:S/Applications kopieren
+und BenchBar aus seiner Schublade starten.
+
+Empfohlen: screennotify.library 1.0 von Stefan Becker (Aminet,
+ScreenNotify). Ohne sie hält ein laufendes BenchBar den
+Workbench-Bildschirm offen, zum Beispiel beim Ändern des Bildschirmmodus.
+
+Mehr in Docs/README.de.md. Die Quellen liegen bei.
+
+Versionsgeschichte
+------------------
+0.1 (25.12.2026)
+ - erste Veröffentlichung
+
+Author / Autor
+--------------
+André Gewert
+Elisenstraße 4
+23554 Lübeck, Germany
+E-Mail: agewert@ubergeek.de
+Web:    https://www.ubergeek.de
+
+If you like this software and want to say thank you or support me, please
+send a postcard to the address above.
+
+Wer sich bedanken oder mich unterstützen möchte, schickt mir bitte eine
+Postkarte an die genannte Adresse.
+
+Most of the code was written with Claude Code (Anthropic). Concept,
+decisions and tests on the Amiga: André Gewert.
+
+Der Code wurde weitgehend mit Claude Code (Anthropic) geschrieben.
+Konzept, Entscheidungen und Tests auf dem Amiga: André Gewert.

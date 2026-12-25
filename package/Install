@@ -1,0 +1,120 @@
+;
+; $VER: Install_BenchBar 0.1 (25.12.2026)
+; Installer script for BenchBar, BenchBarPrefs and AppDb
+; Copyright (c) 2026 André Gewert, MIT License
+;
+; BenchBar goes to SYS:WBStartup or a drawer of the user's choice, AppDb to
+; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs and the
+; desktop files to SYS:S/Applications. Desktop files that are there already
+; are kept: the user may have changed them.
+;
+; Languages: English is built in. Every translation is a drawer in Catalogs/;
+; for a new one add its name to #langs and a choice to the question below.
+;
+(set #l (if (= @language "deutsch") 1 0))
+(set @app-name "BenchBar")
+(set @default-dest "SYS:WBStartup")
+
+(if (< (/ (getversion "intuition.library" (resident)) 65536) 47)
+    (abort
+        (select #l
+            "BenchBar needs AmigaOS 3.2."
+            "BenchBar braucht AmigaOS 3.2.")))
+
+(welcome
+    (select #l
+        "Welcome to the installation of BenchBar, a taskbar with a start menu for the Workbench."
+        "Willkommen zur Installation von BenchBar, einer Taskleiste mit Startmenü für die Workbench."))
+
+; copies one file of the archive to #to
+(procedure P_COPYFILE #file #to #prompt
+    (copyfiles
+        (prompt #prompt)
+        (help @copyfiles-help)
+        (source #file)
+        (dest #to)))
+
+; copies the icon of #name from the chosen set to #to
+(procedure P_ICON #name #to
+    (copyfiles
+        (prompt (select #l "Copying the icons" "Die Icons werden kopiert"))
+        (help @copyfiles-help)
+        (source (tackon #set (cat #name ".info")))
+        (dest #to)))
+
+(set #start
+    (askchoice
+        (prompt (select #l
+            "Should BenchBar start automatically together with the Workbench?"
+            "Soll BenchBar automatisch mit der Workbench starten?"))
+        (help @askchoice-help)
+        (choices
+            (select #l "Yes, install it in WBStartup" "Ja, in WBStartup installieren")
+            (select #l "No, install it in another drawer" "Nein, in eine andere Schublade installieren"))
+        (default 0)))
+
+(set #dest "SYS:WBStartup")
+(if (= #start 1)
+    (set #dest
+        (askdir
+            (prompt (select #l "Where should BenchBar go?" "Wohin soll BenchBar?"))
+            (help @askdir-help)
+            (default "SYS:Tools/Commodities"))))
+(set @default-dest #dest)
+
+(set #style
+    (askchoice
+        (prompt (select #l "Which icons do you want?" "Welche Icons möchten Sie?"))
+        (help @askchoice-help)
+        (choices "Classic" "GlowIcons" "NewIcons")
+        (default 1)))
+(set #set (tackon "Icons" (select #style "Classic" "GlowIcons" "NewIcons")))
+
+; the programs
+(P_COPYFILE "BenchBar" #dest (select #l "Copying BenchBar" "BenchBar wird kopiert"))
+(P_ICON "BenchBar" #dest)
+(P_COPYFILE "BenchBarPrefs" "SYS:Prefs"
+    (select #l "Copying BenchBarPrefs to SYS:Prefs" "BenchBarPrefs wird nach SYS:Prefs kopiert"))
+(P_ICON "BenchBarPrefs" "SYS:Prefs")
+(P_COPYFILE "AppDb" "C:" (select #l "Copying AppDb to C:" "AppDb wird nach C: kopiert"))
+
+; the entries of the start menu
+(if (= (exists "SYS:S/Applications") 0)
+    (makedir "SYS:S/Applications"))
+(foreach "Applications" "#?.desktop"
+    (if (= (exists (tackon "SYS:S/Applications" @each-name)) 0)
+        (P_COPYFILE (tackon "Applications" @each-name) "SYS:S/Applications"
+            (select #l "Copying the entries of the start menu"
+                       "Die Einträge des Startmenüs werden kopiert"))))
+
+; catalogs: English is built in, the system language is preselected
+(set #langs
+    (askoptions
+        (prompt (select #l
+            "Which languages do you want? English is always included. The catalogs go to LOCALE:Catalogs."
+            "Welche Sprachen möchten Sie? Englisch ist immer dabei. Die Kataloge kommen nach LOCALE:Catalogs."))
+        (help @askoptions-help)
+        (choices "Deutsch")
+        (default (if (= @language "deutsch") 1 0))))
+
+(if (IN #langs 0)
+    (
+        (if (= (exists "LOCALE:Catalogs/deutsch") 0)
+            (makedir "LOCALE:Catalogs/deutsch"))
+        (copyfiles
+            (prompt (select #l "Copying the German catalogs" "Die deutschen Kataloge werden kopiert"))
+            (help @copyfiles-help)
+            (source "Catalogs/deutsch")
+            (dest "LOCALE:Catalogs/deutsch")
+            (pattern "#?.catalog"))))
+
+(if (= (exists "LIBS:screennotify.library" (noreq)) 0)
+    (message
+        (select #l
+            "screennotify.library is not installed. Without it a running BenchBar keeps the Workbench screen open, e.g. when you change the screen mode. It is on Aminet (ScreenNotify)."
+            "screennotify.library ist nicht installiert. Ohne sie hält BenchBar den Workbench-Bildschirm offen, z. B. beim Ändern des Bildschirmmodus. Sie liegt im Aminet (ScreenNotify).")))
+
+(exit
+    (select #l
+        "BenchBar has been installed. Start it with a double click, or reboot if it is in WBStartup. If an older version is running, end it before."
+        "BenchBar ist installiert. Starten Sie es mit einem Doppelklick, oder starten Sie den Rechner neu, wenn es in WBStartup liegt. Eine laufende ältere Version bitte vorher beenden."))

@@ -21,6 +21,12 @@ In Entwicklung.
   schließt sich die Leiste mit dem Workbench-Bildschirm und öffnet sich danach wieder. Ohne die
   Library hält die laufende Leiste den Bildschirm offen.
 
+## Installation
+
+Das Skript `Install` im Archiv kopiert BenchBar nach `SYS:WBStartup` oder in eine Schublade nach Wahl,
+BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:` und die Einträge des Startmenüs nach
+`SYS:S/Applications`. Vorhandene Einträge bleiben erhalten.
+
 ## Benutzung
 
 ```
@@ -38,7 +44,7 @@ wieder angezeigt.
 
 **BenchBarPrefs** ändert die Einstellungen in einem Fenster. Es öffnet sich mit einem Rechtsklick auf
 die freie Fläche der Leiste, wenn es im selben Verzeichnis oder in `SYS:Prefs` liegt. Mit
-`BenchBarPrefs.desktop` aus `bin/Applications` erscheint es auch im Startmenü (nur in `SYS:Prefs`).
+`BenchBarPrefs.desktop` aus `Applications` erscheint es auch im Startmenü (nur in `SYS:Prefs`).
 
 Die Einstellungen stehen in der Textdatei `ENV:BenchBar/BenchBar.prefs`, dauerhaft in
 `ENVARC:BenchBar/BenchBar.prefs`. Änderungen in `ENV:` wirken sofort.
@@ -60,7 +66,7 @@ Interval=250
 
 Die Programme stehen als `.desktop`-Dateien in `SYS:S/Applications`, angelehnt an den
 [Standard von freedesktop.org](https://specifications.freedesktop.org/desktop-entry/latest/).
-Beispiele für Programme von AmigaOS 3.2 liegen in `bin/Applications`, einfach dorthin kopieren.
+Beispiele für Programme von AmigaOS 3.2 liegen im Archiv in `Applications`, einfach dorthin kopieren.
 
 ```
 [Desktop Entry]
@@ -123,6 +129,7 @@ Braucht bebbos amiga-gcc und das NDK 3.2 unter `/opt/amiga`.
 git submodule update --init
 make          # bin/
 make check    # Host-Tests
+make dist     # dist/BenchBar.lha
 ```
 
 ## Lizenz

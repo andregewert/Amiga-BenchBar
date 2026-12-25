@@ -20,6 +20,12 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   it the bar closes together with the Workbench screen and opens again afterwards. Without it the
   running bar keeps the screen open.
 
+## Installation
+
+The script `Install` in the archive copies BenchBar to `SYS:WBStartup` or a drawer of your choice,
+BenchBarPrefs to `SYS:Prefs`, AppDb to `C:` and the entries of the start menu to
+`SYS:S/Applications`. Existing entries are kept.
+
 ## Usage
 
 ```
@@ -36,7 +42,7 @@ To quit, start BenchBar a second time, or use Exchange or `Break` (Ctrl-C). Hidd
 
 **BenchBarPrefs** changes the settings in a window. It opens with a right click on the free area of
 the bar, if it is in the same drawer or in `SYS:Prefs`. With `BenchBarPrefs.desktop` from
-`bin/Applications` it is also in the start menu (only in `SYS:Prefs`).
+`Applications` it is also in the start menu (only in `SYS:Prefs`).
 
 The settings are in the text file `ENV:BenchBar/BenchBar.prefs`, permanently in
 `ENVARC:BenchBar/BenchBar.prefs`. Changes in `ENV:` take effect at once.
@@ -58,7 +64,7 @@ Interval=250
 
 The applications are `.desktop` files in `SYS:S/Applications`, modelled on the
 [freedesktop.org standard](https://specifications.freedesktop.org/desktop-entry/latest/). Examples
-for programs of AmigaOS 3.2 are in `bin/Applications`, just copy them there.
+for programs of AmigaOS 3.2 are in `Applications` in the archive, just copy them there.
 
 ```
 [Desktop Entry]
@@ -121,6 +127,7 @@ Needs bebbo's amiga-gcc and the NDK 3.2 in `/opt/amiga`.
 git submodule update --init
 make          # bin/
 make check    # host tests
+make dist     # dist/BenchBar.lha
 ```
 
 ## License

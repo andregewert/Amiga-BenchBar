@@ -118,7 +118,7 @@ $(O)/BenchBarPrefs: $(PFOBJS)
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
 LATIN1  := $(wildcard src/*.[ch] common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
-           appdb/catalogs/* appdb/examples/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* LICENSE Makefile)
+           appdb/catalogs/* appdb/examples/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules
@@ -140,7 +140,15 @@ $(eval $(call DOXYGEN_DOCS,docs,BenchBar,0.1,src common test,$(B)/docs))
 $(eval $(call DOXYGEN_DOCS,docs-appdb,AppDb,0.1,appdb/include appdb/client appdb/src appdb/test,$(B)/docs-appdb))
 $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h,$(B)/docs-prefs))
 
-clean:
-	rm -rf $(B) $(O) test/hosttest test/appdbtest
+# sample icons of every style (icons/<Style>/*.info) and icons/preview.png
+icons:
+	python3 tools/icons.py
 
-.PHONY: all clean check
+# Aminet archive dist/BenchBar.lha and dist/BenchBar.readme (tools/mkdist.py)
+dist: all
+	python3 tools/mkdist.py
+
+clean:
+	rm -rf $(B) $(O) dist test/hosttest test/appdbtest
+
+.PHONY: all clean check icons dist
