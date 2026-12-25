@@ -38,6 +38,7 @@ typedef struct Popup {
 
 static Canvas *canvas;              /**< pens and sizes */
 static const AppList *apps;         /**< the applications or NULL */
+static BOOL with_icons;             /**< whether applications have icons */
 static Popup root;                  /**< the categories */
 static Popup sub;                   /**< the applications of a category */
 static int cats[CAT_COUNT];         /**< categories in root */
@@ -78,7 +79,7 @@ static void draw_row(const Popup *p, int row)
         return;
     }
     if (p == &root) flags |= ncats ? ROW_SUBMENU : ROW_DISABLED;
-    draw_popup_row(canvas, p->win, row, label(p, item), p == &sub ? sub_app[item] : NO_ICON,
+    draw_popup_row(canvas, p->win, row, label(p, item), p == &sub && with_icons ? sub_app[item] : NO_ICON,
                    flags);
 }
 
@@ -132,7 +133,7 @@ static BOOL open_popup(Popup *p, int count, int left, int top, int bottom, BOOL 
     menuview_init(&p->view, count, (bottom - 2 * POPUP_BORDER) / canvas->row_height);
     if (p->view.rows < (count < 3 ? count : 3)) return FALSE;
     for (i = 0; i < count; i++) {
-        w = draw_popup_width(canvas, label(p, i), p == &sub);
+        w = draw_popup_width(canvas, label(p, i), p == &sub && with_icons);
         if (w > width) width = w;
     }
     width += 2 * POPUP_BORDER;
@@ -198,10 +199,11 @@ static void open_sub(int item)
         sub_cat = item;
 }
 
-BOOL menu_open(Canvas *c, struct Window *bar, const AppList *list)
+BOOL menu_open(Canvas *c, struct Window *bar, const AppList *list, BOOL icons)
 {
     canvas = c;
     apps = list;
+    with_icons = icons;
     ncats = apps ? startmenu_categories(apps, cats) : 0;
     ticks = 0;
     return open_popup(&root, ncats ? ncats : 1, 0, bar->TopEdge, bar->TopEdge, TRUE);
@@ -211,7 +213,7 @@ void menu_icon(int app)
 {
     int row;
 
-    if (!sub.win) return;
+    if (!sub.win || !with_icons) return;
     for (row = 0; row < sub.view.rows; row++) {
         int item = menuview_item(&sub.view, row);
         if (item >= 0 && sub_app[item] == app) draw_row(&sub, row);

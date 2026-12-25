@@ -25,7 +25,6 @@ typedef struct Canvas {
     int width;                  /**< width of the bar */
     int height;                 /**< height of the bar, from the screen font */
     int start_width;            /**< width of the start button */
-    int button_width;           /**< wanted width of a window button */
     int row_height;             /**< height of a menu row, room for an icon */
 } Canvas;
 
@@ -35,6 +34,7 @@ typedef struct BarState {
     const void *current;        /**< the window shown as active, or NULL */
     int pressed;                /**< button held down (see layout_hit()) */
     BOOL menu;                  /**< whether the start menu is open */
+    BOOL icons;                 /**< whether the window buttons have icons */
 } BarState;
 
 /**
@@ -50,6 +50,15 @@ BOOL draw_init(Canvas *c, struct Screen *screen);
  * @param c The canvas.
  */
 void draw_exit(Canvas *c);
+
+/**
+ * @brief Wanted width of a window button.
+ * @param c The canvas.
+ * @param chars Room for the title in characters.
+ * @param icons Whether there is an icon, too.
+ * @return The width.
+ */
+int draw_button_width(const Canvas *c, int chars, BOOL icons);
 
 /**
  * @brief Draw the whole bar.

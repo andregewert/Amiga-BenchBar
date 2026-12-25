@@ -5,7 +5,7 @@
  * The bar is a borderless window at the lower edge of the Workbench screen.
  * Intuition does not report changes of other programs' windows, so the bar
  * looks at them at regular intervals and only draws when something has
- * changed. The interval is a setting (argument INTERVAL, in milliseconds);
+ * changed. The interval is a setting (settings.h, or the argument INTERVAL);
  * after a click the bar looks more often for a moment, so that it reacts
  * quickly even with a long interval. Ctrl-C or a second start ends the
  * program; windows it has hidden are shown again.
@@ -40,6 +40,8 @@
 #include "layout.h"
 #include "locale.h"
 #include "menu.h"
+#include "prefsfile.h"
+#include "settings.h"
 #include "wbnotify.h"
 #include "windows.h"
 #include "winlist.h"
@@ -47,9 +49,6 @@
 #define APPNAME      "BenchBar"             /**< name of the program */
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
 
-#define INTERVAL_DEFAULT 250    /**< time between two looks at the windows (ms) */
-#define INTERVAL_MIN     50     /**< shortest interval (ms) */
-#define INTERVAL_MAX     5000   /**< longest interval (ms) */
 #define INTERVAL_FAST    100    /**< interval after a click (ms) */
 #define FAST_LOOKS       5      /**< number of looks at that interval */
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
@@ -65,12 +64,8 @@ struct Library *LayersBase = NULL;          /**< V45 for LAYERHIDDEN */
 /** Version string for the Version command. */
 static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION_TEXT;
 
-/** The user's settings. */
-struct Settings {
-    LONG interval;  /**< time between two looks at the windows (ms) */
-};
-
-static struct Settings settings = { INTERVAL_DEFAULT }; /**< the settings in use */
+static Settings settings;           /**< the settings in use */
+static LONG shell_interval;         /**< argument INTERVAL, 0 if it was not given */
 
 static struct MsgPort port;         /**< public port, finds a running bar */
 static BOOL port_added;             /**< whether the port is in the system list */
@@ -127,6 +122,14 @@ static BOOL single_instance(void)
     return port_added;
 }
 
+/** @brief Read the settings file; if that is not possible, all stays as it is. */
+static void read_settings(void)
+{
+    prefsfile_read(&settings);
+    if (shell_interval) settings.interval = shell_interval;
+    bar.icons = settings.button_icons;
+}
+
 /** @brief Stop the timer. */
 static void stop_timer(void)
 {
@@ -167,9 +170,7 @@ static BOOL read_args(void)
         PrintFault(IoErr(), (STRPTR)APPNAME);
         return FALSE;
     }
-    if (args[0]) settings.interval = *args[0];
-    if (settings.interval < INTERVAL_MIN) settings.interval = INTERVAL_MIN;
-    if (settings.interval > INTERVAL_MAX) settings.interval = INTERVAL_MAX;
+    if (args[0]) shell_interval = settings_interval(*args[0]);
     FreeArgs(rda);
     return TRUE;
 }
@@ -229,6 +230,7 @@ static void close_bar(void)
     win = NULL;
     screen = NULL;
     memset(&bar, 0, sizeof bar);
+    bar.icons = settings.button_icons;
     held = LAYOUT_NONE;
     pending = NULL;
 }
@@ -262,6 +264,9 @@ static BOOL setup(void)
         return FALSE;
     }
 
+    settings_defaults(&settings);   /* in case the file cannot be read now */
+    prefsfile_open();               /* first watch, then read: no change is missed */
+    read_settings();
     apps_bit = AllocSignal(-1);
     wbnotify_init();
     if ((problem = open_bar())) {
@@ -276,6 +281,7 @@ static void cleanup(void)
 {
     close_bar();
     icons_exit();
+    prefsfile_close();
     wbnotify_exit();
     if (connected) appdb_unsubscribe();
     appdb_release(apps);
@@ -298,7 +304,8 @@ static void update(BOOL force);
 static void redraw(void)
 {
     layout_compute(&layout, canvas.width, canvas.height, canvas.start_width,
-                   canvas.button_width, bar.windows.count);
+                   draw_button_width(&canvas, settings.button_width, settings.button_icons),
+                   bar.windows.count);
     draw_bar(&canvas, win, &layout, &bar);
 }
 
@@ -347,7 +354,7 @@ static void connect_appdb(void)
 static void open_menu(void)
 {
     if (!connected) connect_appdb();
-    if (!menu_open(&canvas, win, apps)) return;
+    if (!menu_open(&canvas, win, apps, settings.menu_icons)) return;
     bar.menu = TRUE;
     redraw();
     start_timer();
@@ -382,6 +389,18 @@ static int match_title(const char *pattern, const char *title)
     return strlen(pattern) < 256 &&
            ParsePatternNoCase((STRPTR)pattern, parsed, sizeof parsed) >= 0 &&
            MatchPatternNoCase(parsed, (STRPTR)title);
+}
+
+/**
+ * @brief Test whether the mouse touches the lower edge of our screen.
+ *
+ * A bar that does not always stay in front comes there this way.
+ *
+ * @return TRUE if it does and the screen is the front one.
+ */
+static BOOL at_edge(void)
+{
+    return IntuitionBase->FirstScreen == screen && screen->MouseY >= screen->Height - 1;
 }
 
 /** @brief Find the applications of windows that are new or have a new title. */
@@ -441,8 +460,9 @@ static void update(BOOL force)
     }
     if (force) redraw();
 
-    /* stay in front, but do not disturb menus */
-    if (!menus && windows_covered(screen, win->WLayer, NULL)) WindowToFront(win);
+    /* stay in front or come there, but do not disturb menus */
+    if (!menus && (settings.on_top || at_edge()) && windows_covered(screen, win->WLayer, NULL))
+        WindowToFront(win);
 }
 
 /**
@@ -497,6 +517,8 @@ static void handle(ULONG class, UWORD code, int x, int y)
 
     if (class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
         BOOL was_open = menu_is_open();
+
+        if (!settings.on_top) WindowToFront(win);   /* may be partly covered */
 
         close_menu(hit == LAYOUT_START);
         if (hit == LAYOUT_START) {
@@ -571,6 +593,15 @@ static void tick(void)
     }
 }
 
+/** @brief Use the changed settings file. */
+static void settings_changed(void)
+{
+    close_menu(TRUE);
+    read_settings();
+    if (win) update(TRUE);
+    if (timer_running) start_timer();   /* with the new interval */
+}
+
 /** @brief Handle all waiting messages of the window. */
 static void handle_window(void)
 {
@@ -609,7 +640,8 @@ static void run(void)
     start_timer();
     while (!(got & SIGBREAKF_CTRL_C)) {
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
-                     wbnotify_signal() | menu_signals() | appsig | SIGBREAKF_CTRL_C;
+                     wbnotify_signal() | menu_signals() | appsig | prefsfile_signal() |
+                     SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
         got = win && icons_waiting() ? SetSignal(0, mask) & mask : Wait(mask);
@@ -617,6 +649,7 @@ static void run(void)
         if (win) handle_window();
         if (menu_is_open()) menu_action(menu_events());
         if (got & appsig) get_apps();
+        if (got & prefsfile_signal()) settings_changed();
         if (timer_running && CheckIO((struct IORequest *)timer)) {
             WaitIO((struct IORequest *)timer);
             timer_running = FALSE;

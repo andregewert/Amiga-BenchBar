@@ -28,9 +28,10 @@ typedef enum MenuAction {
  * @param bar The window of the bar.
  * @param apps The applications, which have to stay until menu_close(), or
  *             NULL if AppDb does not answer.
+ * @param icons Whether applications have icons.
  * @return FALSE if the window could not be opened.
  */
-BOOL menu_open(Canvas *c, struct Window *bar, const AppList *apps);
+BOOL menu_open(Canvas *c, struct Window *bar, const AppList *apps, BOOL icons);
 
 /**
  * @brief Draw an application again after its icon has been read.

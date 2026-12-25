@@ -34,6 +34,24 @@ Run >NIL: BenchBar [INTERVAL <ms>]
 Beenden: BenchBar ein zweites Mal starten oder `Break` (Ctrl-C). Versteckte Fenster werden dabei
 wieder angezeigt.
 
+## Einstellungen
+
+Die Einstellungen stehen in der Textdatei `ENV:BenchBar/BenchBar.prefs`, dauerhaft in
+`ENVARC:BenchBar/BenchBar.prefs`. Änderungen in `ENV:` wirken sofort.
+
+```
+AlwaysOnTop=yes
+Interval=250
+```
+
+| Schlüssel | Bedeutung | Vorgabe |
+|---|---|---|
+| `AlwaysOnTop` | `yes`: Die Leiste bleibt vor allen Fenstern. `no`: Fenster dürfen sie verdecken; sie kommt nach vorn, wenn die Maus den unteren Bildschirmrand berührt | `yes` |
+| `Interval` | wie das Argument `INTERVAL`, das Vorrang hat | `250` |
+| `ButtonIcons` | Icons auf den Fensterknöpfen | `yes` |
+| `MenuIcons` | Icons im Startmenü | `yes` |
+| `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `20` |
+
 ## Startmenü und AppDb
 
 Die Programme stehen als `.desktop`-Dateien in `SYS:S/Applications`, angelehnt an den

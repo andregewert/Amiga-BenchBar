@@ -26,6 +26,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
 | `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen |
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
+| `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |
+| `src/prefsfile.c/.h` | Einstellungsdatei in `ENV:` lesen und überwachen |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
 | `appdb/client/appdb_client.c` | Client-Modul zum Einbinden in andere Programme |
@@ -35,20 +37,20 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle im Header |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
-| `src/main.c` | Start, zweiter Start beendet, `struct Settings`, Fenster, Timer-Abfrage, Mausklicks |
+| `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |
 | `test/hosttest.c`, `appdb/test/appdbtest.c` | Host-Tests (ASan/UBSan) der portablen Module |
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
 - Keine Intuition-Funktionen patchen (Entscheidung des Benutzers). Nur der Workbench-Screen.
 - ScreenNotify liegt unter `~/AmiLib/ScreenNotify10`. Seine Lizenz verbietet, Dateien daraus in andere
   Pakete zu übernehmen: weder Header noch Library ins Repository oder Archiv kopieren.
-- Noch offen: Ablage der Einstellungen (Idee: eigener Voreinsteller, Datei in `ENVARC:`), „immer im
-  Vordergrund“ als Einstellung. Bis dahin gibt es nur das Shell-Argument `INTERVAL`.
+- Noch offen (abgesprochen): Voreinsteller `BenchBarPrefs` mit ReAction (die Leiste selbst bleibt ohne),
+  aufrufbar auch per Rechtsklick auf die freie Fläche der Leiste.
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
 - Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge

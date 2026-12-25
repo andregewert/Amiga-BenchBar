@@ -1,6 +1,7 @@
 /**
  * @file hosttest.c
- * @brief Host test of the portable modules (window list, layout, start menu, icons).
+ * @brief Host test of the portable modules (window list, layout, start menu, icons,
+ *        settings).
  */
 #include <stdio.h>
 #include <string.h>
@@ -8,6 +9,7 @@
 #include "appmatch.h"
 #include "image.h"
 #include "layout.h"
+#include "settings.h"
 #include "startmenu.h"
 #include "winlist.h"
 
@@ -228,6 +230,26 @@ static void test_image(void)
     CHECK(image_over(0xFF000000U, 0x80FFFFFFU) == 0xFF808080U);
 }
 
+/** @brief Settings file. */
+static void test_settings(void)
+{
+    Settings s;
+
+    settings_defaults(&s);
+    settings_parse("", &s);
+    CHECK(s.on_top && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
+    settings_parse("# AlwaysOnTop=yes\n; x\n\n alwaysontop = No \r\nINTERVAL=1000\n"
+                   "MenuIcons=off\nNew=1\nButtonIcons\nButtonWidth=30", &s);
+    CHECK(!s.on_top && s.interval == 1000 && s.button_icons && !s.menu_icons);
+    CHECK(s.button_width == 30);
+    /* unusable values change nothing, numbers are limited */
+    settings_parse("AlwaysOnTop=maybe\nInterval=\nButtonWidth=-5\nMenuIcons=\n=\n=yes\n", &s);
+    CHECK(!s.on_top && s.interval == 1000 && s.button_width == 30 && !s.menu_icons);
+    settings_parse("Interval=99999999999999999999\nButtonWidth=0\nMenuIcons=TRUE", &s);
+    CHECK(s.interval == INTERVAL_MAX && s.button_width == BUTTON_WIDTH_MIN && s.menu_icons);
+    CHECK(settings_interval(-1) == INTERVAL_MIN && settings_interval(100) == 100);
+}
+
 /**
  * @brief Run all tests.
  * @return 0 if all checks passed.
@@ -240,6 +262,7 @@ int main(void)
     test_menuview();
     test_appmatch();
     test_image();
+    test_settings();
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;
 }

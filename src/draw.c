@@ -39,7 +39,6 @@ BOOL draw_init(Canvas *c, struct Screen *screen)
     c->start_width = TextLength(&c->rp, start, strlen(start)) + 4 * PADDING;
     /* an icon fits into a button also when it moves with a pressed one */
     if (c->height < ICON_SIZE + 8) c->height = ICON_SIZE + 8;
-    c->button_width = 20 * font->tf_XSize + ICON_SIZE;
     c->row_height = font->tf_YSize + 4;
     if (c->row_height < ICON_SIZE + 2) c->row_height = ICON_SIZE + 2;
 
@@ -137,6 +136,11 @@ static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char 
     if (dots) Text(rp, "...", 3);
 }
 
+int draw_button_width(const Canvas *c, int chars, BOOL icons)
+{
+    return chars * c->dri->dri_Font->tf_XSize + (icons ? ICON_SIZE : 0);
+}
+
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
     const UWORD *pens = c->dri->dri_Pens;
@@ -162,7 +166,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
         down = s->pressed == i;
         /* only hidden windows are recessed, the active one has another colour */
         draw_box(c, &c->rp, &b, down || e->hidden, back);
-        if (e->app >= 0) draw_icon(&c->rp, &b, e->app, back, down);
+        if (s->icons && e->app >= 0) draw_icon(&c->rp, &b, e->app, back, down);
         draw_label(c, &c->rp, &b, e->title, pens[active ? FILLTEXTPEN : TEXTPEN],
                    FALSE, down);
     }

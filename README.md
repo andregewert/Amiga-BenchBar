@@ -32,6 +32,24 @@ Run >NIL: BenchBar [INTERVAL <ms>]
 
 To quit, start BenchBar a second time or use `Break` (Ctrl-C). Hidden windows are shown again.
 
+## Settings
+
+The settings are in the text file `ENV:BenchBar/BenchBar.prefs`, permanently in
+`ENVARC:BenchBar/BenchBar.prefs`. Changes in `ENV:` take effect at once.
+
+```
+AlwaysOnTop=yes
+Interval=250
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `AlwaysOnTop` | `yes`: the bar stays in front of all windows. `no`: windows may cover it; it comes to the front when the mouse touches the lower edge of the screen | `yes` |
+| `Interval` | like the argument `INTERVAL`, which has priority | `250` |
+| `ButtonIcons` | icons on the window buttons | `yes` |
+| `MenuIcons` | icons in the start menu | `yes` |
+| `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
+
 ## Start menu and AppDb
 
 The applications are `.desktop` files in `SYS:S/Applications`, modelled on the
