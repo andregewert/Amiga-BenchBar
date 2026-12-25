@@ -28,6 +28,11 @@ Run >NIL: Systembar [INTERVAL <ms>]
 
 To quit, start Systembar a second time or use `Break` (Ctrl-C). Hidden windows are shown again.
 
+## Known behaviour
+
+When the Workbench screen is closed and opened again (e.g. after changing the screen mode), hidden
+windows are visible again.
+
 ## Building
 
 Needs bebbo's amiga-gcc and the NDK 3.2 in `/opt/amiga`.

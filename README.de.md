@@ -30,6 +30,11 @@ Run >NIL: Systembar [INTERVAL <ms>]
 Beenden: Systembar ein zweites Mal starten oder `Break` (Ctrl-C). Versteckte Fenster werden dabei
 wieder angezeigt.
 
+## Bekanntes Verhalten
+
+Wird der Workbench-Bildschirm geschlossen und neu geöffnet (z. B. beim Wechsel des
+Bildschirmmodus), sind versteckte Fenster danach wieder sichtbar.
+
 ## Bauen
 
 Braucht bebbos amiga-gcc und das NDK 3.2 unter `/opt/amiga`.
