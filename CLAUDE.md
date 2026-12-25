@@ -28,6 +28,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
 | `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |
 | `src/prefsfile.c/.h` | Einstellungsdatei in `ENV:` lesen und überwachen |
+| `src/commodity.c/.h` | Commodity: Exchange, Rechtsklick auf die (nicht aktive) Leiste |
+| `prefs/main.c` | Voreinsteller `BenchBarPrefs`: ReAction-Fenster, eigener Katalog in `prefs/catalogs/` |
+| `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
 | `appdb/client/appdb_client.c` | Client-Modul zum Einbinden in andere Programme |
@@ -49,8 +52,10 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Keine Intuition-Funktionen patchen (Entscheidung des Benutzers). Nur der Workbench-Screen.
 - ScreenNotify liegt unter `~/AmiLib/ScreenNotify10`. Seine Lizenz verbietet, Dateien daraus in andere
   Pakete zu übernehmen: weder Header noch Library ins Repository oder Archiv kopieren.
-- Noch offen (abgesprochen): Voreinsteller `BenchBarPrefs` mit ReAction (die Leiste selbst bleibt ohne),
-  aufrufbar auch per Rechtsklick auf die freie Fläche der Leiste.
+- ReAction nur in `prefs/`, die Leiste selbst bleibt ohne. BenchBarPrefs und Leiste kennen nur die
+  gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes, keine Kategorienliste (zu wenige
+  Einstellungen). Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
+- `filter_input()` in `commodity.c` läuft in der Task von input.device: kein DOS, kein Warten.
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
 - Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge

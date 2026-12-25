@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BenchBar
+Comment=Settings of the taskbar
+Comment[deutsch]=Einstellungen der Taskleiste
+Exec=SYS:Prefs/BenchBarPrefs
+TryExec=SYS:Prefs/BenchBarPrefs
+Categories=Settings;

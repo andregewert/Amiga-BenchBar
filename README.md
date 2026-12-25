@@ -30,9 +30,13 @@ Run >NIL: BenchBar [INTERVAL <ms>]
 |---|---|
 | `INTERVAL` | time in milliseconds between two looks for changed windows (50–5000, default 250); higher values take load off slow machines |
 
-To quit, start BenchBar a second time or use `Break` (Ctrl-C). Hidden windows are shown again.
+To quit, start BenchBar a second time, or use Exchange or `Break` (Ctrl-C). Hidden windows are shown again.
 
 ## Settings
+
+**BenchBarPrefs** changes the settings in a window. It opens with a right click on the free area of
+the bar, if it is in the same drawer or in `SYS:Prefs`. With `BenchBarPrefs.desktop` from
+`bin/Applications` it is also in the start menu (only in `SYS:Prefs`).
 
 The settings are in the text file `ENV:BenchBar/BenchBar.prefs`, permanently in
 `ENVARC:BenchBar/BenchBar.prefs`. Changes in `ENV:` take effect at once.

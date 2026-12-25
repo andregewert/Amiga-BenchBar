@@ -233,7 +233,9 @@ static void test_image(void)
 /** @brief Settings file. */
 static void test_settings(void)
 {
+    static char text[300], again[300];
     Settings s;
+    int n;
 
     settings_defaults(&s);
     settings_parse("", &s);
@@ -247,6 +249,22 @@ static void test_settings(void)
     CHECK(!s.on_top && s.interval == 1000 && s.button_width == 30 && !s.menu_icons);
     settings_parse("Interval=99999999999999999999\nButtonWidth=0\nMenuIcons=TRUE", &s);
     CHECK(s.interval == INTERVAL_MAX && s.button_width == BUTTON_WIDTH_MIN && s.menu_icons);
+
+    /* writing keeps comments and unknown keys */
+    settings_defaults(&s);
+    s.interval = 9999;
+    s.menu_icons = 0;
+    CHECK(settings_write("# mine\n interval = 7 \nNew=x\n\nMENUICONS=1", &s, text, sizeof text));
+    CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
+                        "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"));
+    settings_defaults(&s);
+    settings_parse(text, &s);
+    CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
+    CHECK(settings_write(text, &s, again, sizeof again) && !strcmp(text, again));
+    n = strlen(text);
+    CHECK(!settings_write("", &s, again, 0) && !settings_write(text, &s, again, n));
+    CHECK(settings_write(text, &s, again, n + 1));
+
     CHECK(settings_interval(-1) == INTERVAL_MIN && settings_interval(100) == 100);
 }
 

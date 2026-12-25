@@ -12,8 +12,6 @@
 
 #include "prefsfile.h"
 
-#define MAX_FILE 4096   /**< only this much of the file is read */
-
 static struct NotifyRequest notify; /**< watches the file */
 static BOOL notifying;              /**< whether it is active */
 static BYTE notify_bit = -1;        /**< signal for changes */
@@ -58,7 +56,7 @@ BOOL prefsfile_read(Settings *s)
         return TRUE;
     }
     len = -1;
-    if ((text = AllocVec(MAX_FILE + 1, MEMF_ANY))) len = Read(file, text, MAX_FILE);
+    if ((text = AllocVec(PREFS_MAX + 1, MEMF_ANY))) len = Read(file, text, PREFS_MAX);
     Close(file);
     if (len >= 0) {
         text[len] = 0;

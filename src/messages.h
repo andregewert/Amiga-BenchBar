@@ -22,7 +22,8 @@
 #define MSG_CAT_SYSTEM               17
 #define MSG_CAT_SETTINGS             18
 #define MSG_CAT_OTHER                19
-#define MSG_COUNT                    20
+#define MSG_CX_DESCR                 20
+#define MSG_COUNT                    21
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -47,6 +48,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "System",
     "Preferences",
     "Other",
+    "Taskbar for the Workbench",
 };
 #endif
 

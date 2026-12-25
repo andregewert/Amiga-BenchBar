@@ -44,6 +44,20 @@ void settings_defaults(Settings *s);
 void settings_parse(const char *text, Settings *s);
 
 /**
+ * @brief Write settings into the text of a settings file.
+ *
+ * Lines with known keys get the new values, all others (comments, unknown
+ * keys) stay as they are. Missing keys are appended.
+ *
+ * @param old The present text, "" for a new file.
+ * @param s The settings.
+ * @param[out] out The new text.
+ * @param size Size of this buffer.
+ * @return 0 if the buffer is too small.
+ */
+int settings_write(const char *old, const Settings *s, char *out, int size);
+
+/**
  * @brief Limit an interval to the valid range.
  * @param ms The interval.
  * @return The limited interval.

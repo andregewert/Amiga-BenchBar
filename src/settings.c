@@ -8,7 +8,7 @@
 
 /** Description of a key. */
 typedef struct Key {
-    const char *name;   /**< the name in lower case */
+    const char *name;   /**< the name */
     size_t offset;      /**< place in Settings */
     int min;            /**< smallest number */
     int max;            /**< largest number, 0 for a switch */
@@ -16,11 +16,11 @@ typedef struct Key {
 
 /** All keys. */
 static const Key keys[] = {
-    { "alwaysontop", offsetof(Settings, on_top), 0, 0 },
-    { "interval",    offsetof(Settings, interval), INTERVAL_MIN, INTERVAL_MAX },
-    { "buttonicons", offsetof(Settings, button_icons), 0, 0 },
-    { "menuicons",   offsetof(Settings, menu_icons), 0, 0 },
-    { "buttonwidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX }
+    { "AlwaysOnTop", offsetof(Settings, on_top), 0, 0 },
+    { "Interval",    offsetof(Settings, interval), INTERVAL_MIN, INTERVAL_MAX },
+    { "ButtonIcons", offsetof(Settings, button_icons), 0, 0 },
+    { "MenuIcons",   offsetof(Settings, menu_icons), 0, 0 },
+    { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX }
 };
 
 void settings_defaults(Settings *s)
@@ -43,16 +43,26 @@ static int blank(char c)
 }
 
 /**
+ * @brief Convert a letter to lower case (ASCII).
+ * @param c The character.
+ * @return The converted character.
+ */
+static int lower(char c)
+{
+    return c >= 'A' && c <= 'Z' ? c + 32 : c;
+}
+
+/**
  * @brief Compare a part of the text with a word, without case (ASCII).
  * @param from Start of the part.
  * @param to Its end.
- * @param word The word in lower case.
+ * @param word The word.
  * @return Non-zero if they are equal.
  */
 static int same(const char *from, const char *to, const char *word)
 {
     for (; from < to && *word; from++, word++) {
-        if ((*from >= 'A' && *from <= 'Z' ? *from + 32 : *from) != *word) return 0;
+        if (lower(*from) != lower(*word)) return 0;
     }
     return from == to && !*word;
 }
@@ -100,30 +110,133 @@ static int read_number(const char *from, const char *to, const Key *key, int *va
     return 1;
 }
 
+/** A line of the file with a key and a value. */
+typedef struct Line {
+    const Key *key;         /**< the key */
+    const char *value;      /**< start of the value */
+    const char *value_end;  /**< end of the value */
+} Line;
+
+/**
+ * @brief Take a line of the text apart.
+ * @param text Start of the line.
+ * @param[out] line The parts, if it has a known key; else Line.key is NULL.
+ * @return The end of the line, at the newline or NUL.
+ */
+static const char *read_line(const char *text, Line *line)
+{
+    const char *key = text, *end, *next, *equals, *key_end;
+    size_t i;
+
+    line->key = NULL;
+    for (end = text; *end && *end != '\n'; end++) ;
+    next = end;
+    while (key < end && blank(*key)) key++;
+    while (end > key && blank(end[-1])) end--;
+    if (key == end || *key == '#' || *key == ';') return next;
+    for (equals = key; equals < end && *equals != '='; equals++) ;
+    if (equals == end) return next;
+    for (key_end = equals; key_end > key && blank(key_end[-1]); key_end--) ;
+    for (line->value = equals + 1; line->value < end && blank(*line->value); line->value++) ;
+    line->value_end = end;
+    for (i = 0; i < sizeof keys / sizeof *keys; i++) {
+        if (same(key, key_end, keys[i].name)) line->key = &keys[i];
+    }
+    return next;
+}
+
 void settings_parse(const char *text, Settings *s)
 {
+    Line line;
+
     while (*text) {
-        const char *key = text, *end, *equals, *key_end, *value;
-        size_t i;
+        text = read_line(text, &line);
+        if (*text) text++;
+        if (line.key) {
+            int *field = (int *)((char *)s + line.key->offset);
 
-        for (end = text; *end && *end != '\n'; end++) ;
-        text = *end ? end + 1 : end;
-        while (key < end && blank(*key)) key++;
-        while (end > key && blank(end[-1])) end--;
-        if (key == end || *key == '#' || *key == ';') continue;
-        for (equals = key; equals < end && *equals != '='; equals++) ;
-        if (equals == end) continue;
-        for (key_end = equals; key_end > key && blank(key_end[-1]); key_end--) ;
-        for (value = equals + 1; value < end && blank(*value); value++) ;
-
-        for (i = 0; i < sizeof keys / sizeof *keys; i++) {
-            int *field = (int *)((char *)s + keys[i].offset);
-
-            if (!same(key, key_end, keys[i].name)) continue;
-            if (keys[i].max) read_number(value, end, &keys[i], field);
-            else read_switch(value, end, field);
+            if (line.key->max) read_number(line.value, line.value_end, line.key, field);
+            else read_switch(line.value, line.value_end, field);
         }
     }
+}
+
+/** Text that is being written. */
+typedef struct Output {
+    char *text;     /**< the buffer */
+    int size;       /**< its size */
+    int len;        /**< characters written so far, may exceed the size */
+} Output;
+
+/**
+ * @brief Append a part of a text.
+ * @param o The output.
+ * @param from Start of the part.
+ * @param to Its end, or NULL if it ends with NUL.
+ */
+static void append(Output *o, const char *from, const char *to)
+{
+    for (; to ? from < to : *from != 0; from++) {
+        if (o->len < o->size) o->text[o->len] = *from;
+        o->len++;
+    }
+}
+
+/**
+ * @brief Append "Key=Value".
+ * @param o The output.
+ * @param key The key.
+ * @param s The settings.
+ */
+static void append_setting(Output *o, const Key *key, const Settings *s)
+{
+    int n = *(const int *)((const char *)s + key->offset);
+    char digits[12], *d = digits + sizeof digits - 1;
+
+    append(o, key->name, NULL);
+    append(o, "=", NULL);
+    if (!key->max) {
+        append(o, n ? "yes" : "no", NULL);
+        return;
+    }
+    if (n < key->min) n = key->min;
+    if (n > key->max) n = key->max;
+    *d = 0;
+    do *--d = '0' + n % 10; while (n /= 10);
+    append(o, d, NULL);
+}
+
+int settings_write(const char *old, const Settings *s, char *out, int size)
+{
+    int done[sizeof keys / sizeof *keys] = { 0 };
+    Output o;
+    Line line;
+    size_t i;
+
+    o.text = out;
+    o.size = size;
+    o.len = 0;
+    while (*old) {
+        const char *start = old;
+
+        old = read_line(old, &line);
+        if (line.key) {
+            append_setting(&o, line.key, s);
+            done[line.key - keys] = 1;
+        } else {
+            append(&o, start, old);
+        }
+        append(&o, "\n", NULL);
+        if (*old) old++;
+    }
+    for (i = 0; i < sizeof keys / sizeof *keys; i++) {
+        if (done[i]) continue;
+        append_setting(&o, &keys[i], s);
+        append(&o, "\n", NULL);
+    }
+    if (o.len >= size) return 0;
+    out[o.len] = 0;
+    return 1;
 }
 
 int settings_interval(long ms)

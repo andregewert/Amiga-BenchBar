@@ -24,6 +24,7 @@
 #include <exec/ports.h>
 #include <devices/timer.h>
 #include <dos/dos.h>
+#include <dos/dostags.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 
@@ -35,6 +36,7 @@
 
 #include "appdb.h"
 #include "appmatch.h"
+#include "commodity.h"
 #include "draw.h"
 #include "icons.h"
 #include "layout.h"
@@ -220,6 +222,7 @@ static void close_bar(void)
     int i;
 
     if (!win) return;
+    commodity_watch(NULL);
     menu_close();
     for (i = 0; i < bar.windows.count; i++) {
         if (bar.windows.entry[i].ours) windows_show(screen, bar.windows.entry[i].id);
@@ -265,6 +268,7 @@ static BOOL setup(void)
     }
 
     settings_defaults(&settings);   /* in case the file cannot be read now */
+    commodity_open(APPNAME, APPNAME " " VERSION_TEXT, S(MSG_CX_DESCR));
     prefsfile_open();               /* first watch, then read: no change is missed */
     read_settings();
     apps_bit = AllocSignal(-1);
@@ -282,6 +286,7 @@ static void cleanup(void)
     close_bar();
     icons_exit();
     prefsfile_close();
+    commodity_close();
     wbnotify_exit();
     if (connected) appdb_unsubscribe();
     appdb_release(apps);
@@ -431,6 +436,7 @@ static void update(BOOL force)
     static WinEntry snap[WINLIST_MAX];
     const void *active;
     int menus, i;
+    BOOL covered;
     int count = windows_snapshot(screen, win, snap, WINLIST_MAX, &active, &menus);
 
     if (winlist_update(&bar.windows, snap, count)) force = TRUE;
@@ -461,8 +467,12 @@ static void update(BOOL force)
     if (force) redraw();
 
     /* stay in front or come there, but do not disturb menus */
-    if (!menus && (settings.on_top || at_edge()) && windows_covered(screen, win->WLayer, NULL))
+    covered = windows_covered(screen, win->WLayer, NULL);
+    if (covered && !menus && (settings.on_top || at_edge())) {
         WindowToFront(win);
+        covered = FALSE;
+    }
+    commodity_watch(covered ? NULL : win);
 }
 
 /**
@@ -593,6 +603,56 @@ static void tick(void)
     }
 }
 
+/**
+ * @brief Start BenchBarPrefs from the drawer of the bar or from SYS:Prefs.
+ *
+ * If it is already open, it comes to the front by itself.
+ */
+static void start_prefs(void)
+{
+    static const char *const names[] = {
+        "PROGDIR:BenchBarPrefs", "SYS:Prefs/BenchBarPrefs"
+    };
+    char command[260];
+    BPTR lock, in;
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        BOOL ok;
+
+        if (!(lock = Lock((STRPTR)names[i], ACCESS_READ))) continue;
+        /* PROGDIR: means another drawer in the new Shell, so use the full path */
+        command[0] = '"';
+        ok = NameFromLock(lock, (STRPTR)command + 1, sizeof command - 2);
+        UnLock(lock);
+        if (!ok || !(in = Open((STRPTR)"NIL:", MODE_OLDFILE))) continue;
+        strcat(command, "\"");
+        if (SystemTags((STRPTR)command, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
+                       TAG_DONE) != -1)
+            return;
+        Close(in);
+    }
+    DisplayBeep(screen);
+}
+
+/**
+ * @brief Handle the waiting events of the commodity.
+ * @return FALSE if the program shall end.
+ */
+static BOOL handle_commodity(void)
+{
+    CxEvent event;
+    int x, y;
+
+    while ((event = commodity_next(&x, &y)) != CXE_NONE) {
+        if (event == CXE_QUIT) return FALSE;
+        if (!win) continue;
+        close_menu(TRUE);
+        if (layout_hit(&layout, x, y) == LAYOUT_NONE) start_prefs();
+    }
+    return TRUE;
+}
+
 /** @brief Use the changed settings file. */
 static void settings_changed(void)
 {
@@ -641,7 +701,7 @@ static void run(void)
     while (!(got & SIGBREAKF_CTRL_C)) {
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
                      wbnotify_signal() | menu_signals() | appsig | prefsfile_signal() |
-                     SIGBREAKF_CTRL_C;
+                     commodity_signals() | SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
         got = win && icons_waiting() ? SetSignal(0, mask) & mask : Wait(mask);
@@ -650,6 +710,7 @@ static void run(void)
         if (menu_is_open()) menu_action(menu_events());
         if (got & appsig) get_apps();
         if (got & prefsfile_signal()) settings_changed();
+        if ((got & commodity_signals()) && !handle_commodity()) break;
         if (timer_running && CheckIO((struct IORequest *)timer)) {
             WaitIO((struct IORequest *)timer);
             timer_running = FALSE;

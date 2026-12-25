@@ -1,0 +1,52 @@
+; BenchBarPrefs.cd - catalog description of BenchBarPrefs (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. The letters
+; after '_' have to be different from each other in every language.
+;
+MSG_OK (//)
+OK
+;
+MSG_TITLE (//)
+BenchBar Preferences
+;
+MSG_GROUP_BAR (//)
+Bar
+;
+MSG_GROUP_MENU (//)
+Start menu
+;
+; with a space at the end, as a distance to the gadget
+MSG_INTERVAL (//)
+Check _interval (ms) 
+;
+MSG_WIDTH (//)
+Button _width (characters) 
+;
+MSG_ONTOP (//)
+Always in _front
+;
+MSG_BUTTONICONS (//)
+Icons on the _buttons
+;
+MSG_MENUICONS (//)
+Icons in the _menu
+;
+MSG_SAVE (//)
+_Save
+;
+MSG_USE (//)
+_Use
+;
+MSG_CANCEL (//)
+_Cancel
+;
+; name of the class
+MSG_ERR_CLASS (//)
+Cannot open %s.
+;
+MSG_ERR_WINDOW (//)
+Cannot open the window.%s
+;
+; the reason, from AmigaDOS
+MSG_ERR_WRITE (//)
+Cannot write the settings:\n%s

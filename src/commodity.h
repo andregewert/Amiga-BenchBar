@@ -1,0 +1,55 @@
+/**
+ * @file commodity.h
+ * @brief BenchBar as a commodity: Exchange, clicks with the right button.
+ *
+ * Intuition only sends the right mouse button to the active window, and the
+ * bar is hardly ever active. So a custom object of commodities.library looks
+ * at the input events, takes those of the right button over the bar out of
+ * the stream and reports them.
+ */
+#ifndef COMMODITY_H
+#define COMMODITY_H
+
+#include <exec/types.h>
+#include <intuition/intuition.h>
+
+/** What has happened. */
+typedef enum CxEvent {
+    CXE_NONE,       /**< nothing more */
+    CXE_RIGHT,      /**< the right button was pressed over the bar */
+    CXE_QUIT        /**< Exchange ends the program */
+} CxEvent;
+
+/**
+ * @brief Register the commodity. Without it only the right button is missing.
+ * @param name Name of the program.
+ * @param title Name with version for Exchange.
+ * @param description Description for Exchange.
+ */
+void commodity_open(const char *name, const char *title, const char *description);
+
+/** @brief Remove the commodity. */
+void commodity_close(void);
+
+/**
+ * @brief Tell where the bar is.
+ * @param win The bar, or NULL while it is closed or covered by a window.
+ *            Has to be called with NULL before the window is closed.
+ */
+void commodity_watch(const struct Window *win);
+
+/**
+ * @brief The signals of the commodity.
+ * @return The signal mask, 0 if there is none.
+ */
+ULONG commodity_signals(void);
+
+/**
+ * @brief Take the next event.
+ * @param[out] x #CXE_RIGHT: horizontal position in the bar.
+ * @param[out] y #CXE_RIGHT: vertical position in the bar.
+ * @return The event.
+ */
+CxEvent commodity_next(int *x, int *y);
+
+#endif

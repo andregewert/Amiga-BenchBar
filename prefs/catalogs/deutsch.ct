@@ -1,0 +1,48 @@
+## version $VER: BenchBarPrefs.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_OK
+OK
+;
+MSG_TITLE
+BenchBar-Voreinstellungen
+;
+MSG_GROUP_BAR
+Leiste
+;
+MSG_GROUP_MENU
+Startmenü
+;
+MSG_INTERVAL
+Abfrage_intervall (ms) 
+;
+MSG_WIDTH
+B_reite der Knöpfe (Zeichen) 
+;
+MSG_ONTOP
+Immer im _Vordergrund
+;
+MSG_BUTTONICONS
+Icons auf den _Knöpfen
+;
+MSG_MENUICONS
+Icons im Start_menü
+;
+MSG_SAVE
+_Speichern
+;
+MSG_USE
+_Benutzen
+;
+MSG_CANCEL
+_Abbrechen
+;
+MSG_ERR_CLASS
+%s lässt sich nicht öffnen.
+;
+MSG_ERR_WINDOW
+Das Fenster lässt sich nicht öffnen.%s
+;
+MSG_ERR_WRITE
+Die Einstellungen lassen sich nicht schreiben:\n%s

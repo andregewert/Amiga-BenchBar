@@ -1,6 +1,6 @@
 /**
  * @file locale.c
- * @brief Translations through locale.library, for BenchBar and AppDb.
+ * @brief Translations through locale.library, for all programs.
  */
 #include <exec/types.h>
 #include <libraries/locale.h>

@@ -31,10 +31,14 @@ Run >NIL: BenchBar [INTERVAL <ms>]
 |---|---|
 | `INTERVAL` | Abstand in Millisekunden, in dem die Leiste nach geänderten Fenstern sieht (50–5000, Vorgabe 250); größere Werte entlasten langsame Rechner |
 
-Beenden: BenchBar ein zweites Mal starten oder `Break` (Ctrl-C). Versteckte Fenster werden dabei
+Beenden: BenchBar ein zweites Mal starten, in Exchange oder mit `Break` (Ctrl-C). Versteckte Fenster werden dabei
 wieder angezeigt.
 
 ## Einstellungen
+
+**BenchBarPrefs** ändert die Einstellungen in einem Fenster. Es öffnet sich mit einem Rechtsklick auf
+die freie Fläche der Leiste, wenn es im selben Verzeichnis oder in `SYS:Prefs` liegt. Mit
+`BenchBarPrefs.desktop` aus `bin/Applications` erscheint es auch im Startmenü (nur in `SYS:Prefs`).
 
 Die Einstellungen stehen in der Textdatei `ENV:BenchBar/BenchBar.prefs`, dauerhaft in
 `ENVARC:BenchBar/BenchBar.prefs`. Änderungen in `ENV:` wirken sofort.

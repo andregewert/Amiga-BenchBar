@@ -14,6 +14,7 @@
 
 #define PREFS_DRAWER "ENV:BenchBar"                 /**< drawer of the file */
 #define PREFS_FILE   PREFS_DRAWER "/BenchBar.prefs" /**< the file in use */
+#define PREFS_MAX    4096                           /**< largest size of the file */
 
 /**
  * @brief Watch the file. It need not exist; its drawer is made if necessary.

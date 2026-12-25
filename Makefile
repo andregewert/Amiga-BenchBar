@@ -21,7 +21,7 @@ LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := winlist layout startmenu appmatch image settings
-AMIGA   := main windows draw menu icons prefsfile wbnotify
+AMIGA   := main windows draw menu icons prefsfile commodity wbnotify
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) locale appdb_client))
 
 # the same for AppDb
@@ -29,15 +29,20 @@ DBCORE  := desktop packlist
 DBAMIGA := main scan launch rexx
 DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) locale appdb_client))
 
-HEADERS := $(wildcard src/*.h common/*.h appdb/src/*.h appdb/include/*.h) \
-           src/messages.h appdb/src/messages.h
+# the preferences program
+PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o settings.o prefsfile.o locale.o)
+
+HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/include/*.h) \
+           src/messages.h appdb/src/messages.h prefs/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
 CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
-            $(foreach l,$(basename $(notdir $(wildcard appdb/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDb.catalog)
+            $(foreach l,$(basename $(notdir $(wildcard appdb/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDb.catalog) \
+            $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(CATALOGS) $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/BenchBarPrefs $(CATALOGS) \
+     $(O)/Applications/BenchBarPrefs.desktop $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
 
 # the built-in strings; messages.h is in git, so building needs no Python as
 # long as the .cd is not changed
@@ -45,6 +50,9 @@ src/messages.h: catalogs/BenchBar.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 appdb/src/messages.h: appdb/catalogs/AppDb.cd $(CATCOMP)
+	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
+
+prefs/messages.h: prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 $(O)/Catalogs/%/BenchBar.catalog: catalogs/%.ct catalogs/BenchBar.cd $(CATCOMP)
@@ -55,6 +63,14 @@ $(O)/Catalogs/%/AppDb.catalog: appdb/catalogs/%.ct appdb/catalogs/AppDb.cd $(CAT
 	@mkdir -p $(dir $@)
 	python3 $(CATCOMP) catalog appdb/catalogs/AppDb.cd $< $@
 
+$(O)/Catalogs/%/BenchBarPrefs.catalog: prefs/catalogs/%.ct prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
+	@mkdir -p $(dir $@)
+	python3 $(CATCOMP) catalog prefs/catalogs/BenchBarPrefs.cd $< $@
+
+$(O)/Applications/BenchBarPrefs.desktop: prefs/BenchBarPrefs.desktop
+	@mkdir -p $(dir $@)
+	cp $< $@
+
 $(O)/Applications/%: appdb/examples/%
 	@mkdir -p $(dir $@)
 	cp $< $@
@@ -62,6 +78,8 @@ $(O)/Applications/%: appdb/examples/%
 # common/ and the client are compiled for each program, with its own messages.h
 BARCC   = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Isrc -DCATALOG_NAME='"BenchBar.catalog"' -c $< -o $@
 DBCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/src -DCATALOG_NAME='"AppDb.catalog"' -c $< -o $@
+# prefs/ before src/: both have a messages.h
+PFCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iprefs -Isrc -DCATALOG_NAME='"BenchBarPrefs.catalog"' -c $< -o $@
 
 $(B)/bar/%.o: src/%.c $(HEADERS)
 	$(BARCC)
@@ -76,6 +94,13 @@ $(B)/appdb/%.o: common/%.c $(HEADERS)
 $(B)/appdb/%.o: appdb/client/%.c $(HEADERS)
 	$(DBCC)
 
+$(B)/prefs/%.o: prefs/%.c $(HEADERS)
+	$(PFCC)
+$(B)/prefs/%.o: src/%.c $(HEADERS)
+	$(PFCC)
+$(B)/prefs/%.o: common/%.c $(HEADERS)
+	$(PFCC)
+
 $(O)/BenchBar: $(OBJS)
 	@mkdir -p $(O)
 	$(CC) $(LDFLAGS) -o $(B)/BenchBar.debug $(OBJS)
@@ -86,9 +111,14 @@ $(O)/AppDb: $(DBOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/AppDb.debug $(DBOBJS)
 	$(STRIP) -o $@ $(B)/AppDb.debug
 
+$(O)/BenchBarPrefs: $(PFOBJS)
+	@mkdir -p $(O)
+	$(CC) $(LDFLAGS) -o $(B)/BenchBarPrefs.debug $(PFOBJS)
+	$(STRIP) -o $@ $(B)/BenchBarPrefs.debug
+
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
 LATIN1  := $(wildcard src/*.[ch] common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
-           appdb/catalogs/* appdb/examples/* LICENSE Makefile)
+           appdb/catalogs/* appdb/examples/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules
@@ -102,12 +132,13 @@ test/appdbtest: appdb/test/appdbtest.c $(addprefix appdb/src/,$(addsuffix .c,$(D
 
 check: test/hosttest test/appdbtest
 	./test/hosttest
-	./test/appdbtest $(EXAMPLES)
+	./test/appdbtest $(EXAMPLES) prefs/BenchBarPrefs.desktop
 
 # documentation comments (Doxygen), fails on warnings
 include $(DEVKIT)/make/docs.mk
 $(eval $(call DOXYGEN_DOCS,docs,BenchBar,0.1,src common test,$(B)/docs))
 $(eval $(call DOXYGEN_DOCS,docs-appdb,AppDb,0.1,appdb/include appdb/client appdb/src appdb/test,$(B)/docs-appdb))
+$(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h,$(B)/docs-prefs))
 
 clean:
 	rm -rf $(B) $(O) test/hosttest test/appdbtest

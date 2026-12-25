@@ -1,0 +1,440 @@
+/**
+ * @file main.c
+ * @brief BenchBarPrefs: window for the settings of BenchBar.
+ *
+ * A ReAction window. "Use" writes the settings file in ENV:, "Save" also the
+ * one in ENVARC:. BenchBar watches the file, so both programs do not have to
+ * know each other. There are too few settings for a list of categories. A
+ * second start brings the open window to the front.
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <exec/types.h>
+#include <exec/ports.h>
+#include <dos/dos.h>
+#include <intuition/intuition.h>
+#include <intuition/gadgetclass.h>
+#include <classes/window.h>
+#include <gadgets/button.h>
+#include <gadgets/checkbox.h>
+#include <gadgets/integer.h>
+#include <gadgets/layout.h>
+#include <images/bevel.h>
+#include <images/label.h>
+
+#include <proto/button.h>
+#include <proto/checkbox.h>
+#include <proto/dos.h>
+#include <proto/exec.h>
+#include <proto/integer.h>
+#include <proto/intuition.h>
+#include <proto/label.h>
+#include <proto/layout.h>
+#include <proto/window.h>
+#include <clib/alib_protos.h>
+
+#include "locale.h"
+#include "prefsfile.h"
+#include "save.h"
+#include "settings.h"
+
+#define APPNAME      "BenchBarPrefs"        /**< name of the program */
+#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+
+#define FRAME_SIDE   8      /**< space left and right inside a frame */
+#define FRAME_TOPBOT 6      /**< space above and below inside a frame */
+#define ROW_SPACING  4      /**< space between the rows of a group */
+#define AREA_SPACING 6      /**< space between window border, frames and buttons */
+#define KEY_ESC      27     /**< character of Esc */
+
+/** Stack of the program (the Workbench may give only 4 KB, too little for ReAction). */
+unsigned long __stack = 32768;
+
+struct IntuitionBase *IntuitionBase = NULL; /**< intuition.library */
+struct Library *WindowBase = NULL;          /**< window.class */
+struct Library *LayoutBase = NULL;          /**< layout.gadget */
+struct Library *ButtonBase = NULL;          /**< button.gadget */
+struct Library *CheckBoxBase = NULL;        /**< checkbox.gadget */
+struct Library *IntegerBase = NULL;         /**< integer.gadget */
+struct Library *LabelBase = NULL;           /**< label.image */
+
+/** Version string for the Version command. */
+static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION_TEXT;
+
+/** The classes. */
+static const struct {
+    struct Library **base;  /**< where its base is */
+    const char *name;       /**< name of the class */
+} classes[] = {
+    { &WindowBase,   "window.class" },
+    { &LayoutBase,   "gadgets/layout.gadget" },
+    { &ButtonBase,   "gadgets/button.gadget" },
+    { &CheckBoxBase, "gadgets/checkbox.gadget" },
+    { &IntegerBase,  "gadgets/integer.gadget" },
+    { &LabelBase,    "images/label.image" }
+};
+#define CLASS_COUNT (sizeof classes / sizeof *classes)  /**< number of classes */
+
+/** The gadgets that can be operated. */
+enum GadgetId {
+    ID_ONTOP = 1,   /**< always in front */
+    ID_INTERVAL,    /**< interval */
+    ID_WIDTH,       /**< width of the buttons */
+    ID_BUTTONICONS, /**< icons on the buttons */
+    ID_MENUICONS,   /**< icons in the menu */
+    ID_SAVE,        /**< Save */
+    ID_USE,         /**< Use */
+    ID_CANCEL       /**< Cancel */
+};
+
+static struct MsgPort port;     /**< public port, finds a running program */
+static BOOL port_added;         /**< whether the port is in the system list */
+static struct Window *win;      /**< the window, while it is open */
+static Object *on_top;          /**< checkbox: always in front */
+static Object *interval;        /**< number: interval */
+static Object *button_width;    /**< number: width of the buttons */
+static Object *button_icons;    /**< checkbox: icons on the buttons */
+static Object *menu_icons;      /**< checkbox: icons in the menu */
+
+/**
+ * @brief Show an error in a requester.
+ * @param text Number of the text, which has a %s.
+ * @param detail The string for it.
+ */
+static void error(LONG text, const char *detail)
+{
+    struct EasyStruct es = { sizeof es, 0, (STRPTR)APPNAME, NULL, NULL };
+
+    es.es_TextFormat = (STRPTR)S(text);
+    es.es_GadgetFormat = (STRPTR)S(MSG_OK);
+    if (IntuitionBase) EasyRequestArgs(win, &es, NULL, (APTR)&detail);
+}
+
+/**
+ * @brief Register the public port, or ask a running program to show itself.
+ * @return TRUE if this is the only one.
+ */
+static BOOL single_instance(void)
+{
+    struct MsgPort *other;
+
+    port.mp_Node.ln_Type = NT_MSGPORT;
+    port.mp_Node.ln_Name = (char *)APPNAME;
+    port.mp_Flags = PA_IGNORE;
+    port.mp_SigTask = FindTask(NULL);
+    Forbid();
+    if ((other = FindPort((STRPTR)APPNAME))) {
+        Signal(other->mp_SigTask, SIGBREAKF_CTRL_F);
+    } else {
+        AddPort(&port);
+        port_added = TRUE;
+    }
+    Permit();
+    return port_added;
+}
+
+/**
+ * @brief Open the libraries and classes.
+ * @return FALSE if one is missing (a requester was shown).
+ */
+static BOOL open_classes(void)
+{
+    ULONG i;
+
+    if (!(IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39)))
+        return FALSE;
+    for (i = 0; i < CLASS_COUNT; i++) {
+        if (!(*classes[i].base = OpenLibrary((STRPTR)classes[i].name, 44))) {
+            error(MSG_ERR_CLASS, classes[i].name);
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+/** @brief Close what open_classes() opened. */
+static void close_classes(void)
+{
+    ULONG i;
+
+    for (i = 0; i < CLASS_COUNT; i++) {
+        if (*classes[i].base) CloseLibrary(*classes[i].base);
+    }
+    if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
+}
+
+/**
+ * @brief Make a checkbox.
+ * @param id Its enum GadgetId.
+ * @param text Number of its text.
+ * @param on Whether it is checked.
+ * @return The gadget or NULL.
+ */
+static Object *checkbox(ULONG id, LONG text, BOOL on)
+{
+    return NewObject(CHECKBOX_GetClass(), NULL,
+        GA_ID, id,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        GA_Text, (ULONG)S(text),
+        CHECKBOX_Checked, on,
+        TAG_DONE);
+}
+
+/**
+ * @brief Make a gadget for a number.
+ * @param id Its enum GadgetId.
+ * @param value The number.
+ * @param min The smallest one.
+ * @param max The largest one.
+ * @param step What the arrows change.
+ * @return The gadget or NULL.
+ */
+static Object *integer(ULONG id, LONG value, LONG min, LONG max, LONG step)
+{
+    return NewObject(INTEGER_GetClass(), NULL,
+        GA_ID, id,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        INTEGER_Number, value,
+        INTEGER_Minimum, min,
+        INTEGER_Maximum, max,
+        INTEGER_SkipVal, step,
+        INTEGER_Arrows, TRUE,
+        INTEGER_MaxChars, 5,
+        TAG_DONE);
+}
+
+/**
+ * @brief Make a button as wide as its text.
+ * @param id Its enum GadgetId.
+ * @param text Number of its text.
+ * @return The gadget or NULL.
+ */
+static Object *button(ULONG id, LONG text)
+{
+    return NewObject(BUTTON_GetClass(), NULL,
+        GA_ID, id,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        GA_Text, (ULONG)S(text),
+        BUTTON_TextPadding, TRUE,
+        TAG_DONE);
+}
+
+/**
+ * @brief Make the label of a gadget.
+ * @param text Number of its text.
+ * @return The image or NULL.
+ */
+static Object *label(LONG text)
+{
+    return NewObject(LABEL_GetClass(), NULL, LABEL_Text, (ULONG)S(text), TAG_DONE);
+}
+
+/**
+ * @brief Make an empty group that takes the remaining room.
+ * @return The group or NULL.
+ */
+static Object *filler(void)
+{
+    return NewObject(LAYOUT_GetClass(), NULL, TAG_DONE);
+}
+
+/** Tags of a vertical group with a frame and a title. */
+#define FRAMED_GROUP(title) \
+    LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_BevelStyle, BVS_GROUP, \
+    LAYOUT_Label, (ULONG)(title), LAYOUT_SpaceOuter, TRUE, \
+    LAYOUT_LeftSpacing, FRAME_SIDE, LAYOUT_RightSpacing, FRAME_SIDE, \
+    LAYOUT_TopSpacing, FRAME_TOPBOT, LAYOUT_BottomSpacing, FRAME_TOPBOT, \
+    LAYOUT_InnerSpacing, ROW_SPACING
+
+/**
+ * @brief Make the contents of the window.
+ * @param s The settings to show.
+ * @return The root group or NULL.
+ */
+static Object *build(const Settings *s)
+{
+    on_top = checkbox(ID_ONTOP, MSG_ONTOP, s->on_top != 0);
+    interval = integer(ID_INTERVAL, s->interval, INTERVAL_MIN, INTERVAL_MAX, 50);
+    button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
+    button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
+    menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
+
+    return NewObject(LAYOUT_GetClass(), NULL,
+        LAYOUT_Orientation,   LAYOUT_ORIENT_VERT,
+        LAYOUT_SpaceOuter,    TRUE,
+        LAYOUT_LeftSpacing,   AREA_SPACING,
+        LAYOUT_RightSpacing,  AREA_SPACING,
+        LAYOUT_TopSpacing,    AREA_SPACING,
+        LAYOUT_BottomSpacing, AREA_SPACING,
+        LAYOUT_InnerSpacing,  AREA_SPACING,
+        LAYOUT_DeferLayout,   TRUE,
+        LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_BAR)),
+            LAYOUT_AddChild, (ULONG)interval,
+            CHILD_Label, (ULONG)label(MSG_INTERVAL),
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)button_width,
+            CHILD_Label, (ULONG)label(MSG_WIDTH),
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)on_top,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)button_icons,
+            CHILD_WeightedHeight, 0,
+            TAG_DONE),
+        CHILD_WeightedHeight, 0,
+        LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_MENU)),
+            LAYOUT_AddChild, (ULONG)menu_icons,
+            CHILD_WeightedHeight, 0,
+            TAG_DONE),
+        CHILD_WeightedHeight, 0,
+        LAYOUT_AddChild, (ULONG)filler(),
+        /* positive actions left, negative right, each as wide as its text */
+        LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
+            LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
+            LAYOUT_AddChild, (ULONG)button(ID_SAVE, MSG_SAVE),
+            CHILD_WeightedWidth, 0,
+            LAYOUT_AddChild, (ULONG)button(ID_USE, MSG_USE),
+            CHILD_WeightedWidth, 0,
+            LAYOUT_AddChild, (ULONG)filler(),
+            LAYOUT_AddChild, (ULONG)button(ID_CANCEL, MSG_CANCEL),
+            CHILD_WeightedWidth, 0,
+            TAG_DONE),
+        CHILD_WeightedHeight, 0,
+        TAG_DONE);
+}
+
+/**
+ * @brief Get an attribute of an object.
+ * @param o The object.
+ * @param attr The attribute.
+ * @return Its value.
+ */
+static ULONG get(Object *o, ULONG attr)
+{
+    ULONG value = 0;
+
+    GetAttr(attr, o, &value);
+    return value;
+}
+
+/**
+ * @brief Write what the gadgets show.
+ * @param permanent Whether it is saved for good.
+ * @return FALSE if that failed (a requester was shown).
+ */
+static BOOL store(BOOL permanent)
+{
+    static char reason[84];
+    Settings s;
+    LONG problem;
+
+    settings_defaults(&s);
+    s.on_top = get(on_top, CHECKBOX_Checked) != 0;
+    s.interval = get(interval, INTEGER_Number);
+    s.button_width = get(button_width, INTEGER_Number);
+    s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;
+    s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
+    if (!(problem = save_settings(&s, permanent))) return TRUE;
+    reason[0] = 0;
+    Fault(problem, NULL, (STRPTR)reason, sizeof reason);
+    error(MSG_ERR_WRITE, reason);
+    return FALSE;
+}
+
+/**
+ * @brief Handle the waiting events of the window.
+ * @param window The window object.
+ * @return FALSE if the program shall end.
+ */
+static BOOL handle(Object *window)
+{
+    ULONG result;
+    UWORD code;
+
+    while ((result = DoMethod(window, WM_HANDLEINPUT, (ULONG)&code)) != WMHI_LASTMSG) {
+        switch (result & WMHI_CLASSMASK) {
+        case WMHI_CLOSEWINDOW:
+            return FALSE;
+        case WMHI_VANILLAKEY:
+            if ((result & WMHI_KEYMASK) == KEY_ESC) return FALSE;
+            break;
+        case WMHI_GADGETUP:
+            switch (result & WMHI_GADGETMASK) {
+            case ID_SAVE: if (store(TRUE)) return FALSE; break;
+            case ID_USE: if (store(FALSE)) return FALSE; break;
+            case ID_CANCEL: return FALSE;
+            }
+            break;
+        }
+    }
+    return TRUE;
+}
+
+/**
+ * @brief Open the window and wait until it is closed.
+ * @return FALSE if it could not be opened.
+ */
+static BOOL run(void)
+{
+    Settings s;
+    Object *root, *window;
+    ULONG got = 0, sig;
+
+    settings_defaults(&s);
+    prefsfile_read(&s);
+    if (!(root = build(&s))) return FALSE;
+    window = NewObject(WINDOW_GetClass(), NULL,
+        WA_Title,           (ULONG)S(MSG_TITLE),
+        WA_Activate,        TRUE,
+        WA_DepthGadget,     TRUE,
+        WA_DragBar,         TRUE,
+        WA_CloseGadget,     TRUE,
+        WA_SizeGadget,      TRUE,
+        WA_IDCMP,           IDCMP_VANILLAKEY,
+        WINDOW_Position,    WPOS_CENTERSCREEN,
+        WINDOW_ParentGroup, (ULONG)root,
+        TAG_DONE);
+    if (!window) {
+        DisposeObject(root);
+        return FALSE;
+    }
+    if ((win = (struct Window *)DoMethod(window, WM_OPEN))) {
+        sig = get(window, WINDOW_SigMask);
+        do {
+            got = Wait(sig | SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_F);
+            if (got & SIGBREAKF_CTRL_F) {
+                WindowToFront(win);
+                ActivateWindow(win);
+            }
+        } while (!(got & SIGBREAKF_CTRL_C) && handle(window));
+        win = NULL;
+        got = TRUE;
+    }
+    DisposeObject(window);
+    return got != 0;
+}
+
+/**
+ * @brief Program start, from the Shell or the Workbench.
+ * @return A DOS return code.
+ */
+int main(void)
+{
+    int rc = RETURN_OK;
+
+    if (!single_instance()) return RETURN_OK;
+    locale_open();
+    if (!open_classes()) {
+        rc = RETURN_FAIL;
+    } else if (!run()) {
+        error(MSG_ERR_WINDOW, "");
+        rc = RETURN_FAIL;
+    }
+    close_classes();
+    locale_close();
+    RemPort(&port);
+    return rc;
+}
