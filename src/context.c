@@ -26,7 +26,7 @@ static int ticks;                       /**< context_tick() calls until the menu
 static void draw_item(int i)
 {
     draw_popup_row(canvas, win, i, S(item[i].text), NO_ICON,
-                   (i == hover ? ROW_ACTIVE : 0) | (item[i].enabled ? 0 : ROW_DISABLED));
+                   ROW_PLAIN | (i == hover ? ROW_ACTIVE : 0) | (item[i].enabled ? 0 : ROW_DISABLED));
 }
 
 /**
@@ -60,7 +60,7 @@ BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextIt
     count = n;
     hover = CONTEXT_NOTHING;
     ticks = 0;
-    win = popup_open(c, x, top, width, n, TRUE);
+    win = popup_open(c, x, top, width, n, TRUE, TRUE);
     if (!win) return FALSE;
     for (i = 0; i < n; i++) draw_item(i);
     return TRUE;

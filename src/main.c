@@ -83,6 +83,7 @@ unsigned long __stack = 32768;
 struct IntuitionBase *IntuitionBase = NULL; /**< V47 for HideWindow() */
 struct GfxBase *GfxBase = NULL;             /**< V39 for AllocBitMap() */
 extern struct Library *KeymapBase;          /* popup.c */
+extern struct Library *DiskfontBase;        /* draw.c */
 struct Library *LayersBase = NULL;          /**< V45 for LAYERHIDDEN */
 
 /** Version string for the Version command. */
@@ -108,6 +109,7 @@ static const AppList *apps;         /**< the applications or NULL */
 static BOOL connected;              /**< whether AppDb tells us about changes */
 static int appdb_tries;             /**< remaining attempts to reach AppDb */
 static Canvas canvas;               /**< drawing */
+static char font[FONT_SIZE];        /**< its font as in the settings */
 static Layout layout;               /**< geometry of the buttons */
 static BarState bar;                /**< what the bar shows */
 static int held = LAYOUT_NONE;      /**< button on which the mouse button went down */
@@ -249,6 +251,28 @@ static BOOL read_args(void)
 }
 
 /**
+ * @brief Open the window of the bar.
+ * @param c Its canvas.
+ * @return The window or NULL.
+ */
+static struct Window *open_window(const Canvas *c)
+{
+    return OpenWindowTags(NULL,
+        WA_PubScreen, (ULONG)c->screen,
+        WA_Left, 0,
+        WA_Top, c->screen->Height - c->height,
+        WA_Width, c->width,
+        WA_Height, c->height,
+        WA_Borderless, TRUE,
+        WA_SmartRefresh, TRUE,
+        WA_NoCareRefresh, TRUE,
+        WA_RMBTrap, TRUE,
+        WA_ReportMouse, TRUE,
+        WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW,
+        TAG_DONE);
+}
+
+/**
  * @brief Open the bar on the Workbench screen.
  * @return 0 on success, else the number of the message with the reason.
  */
@@ -256,33 +280,48 @@ static LONG open_bar(void)
 {
     /* the lock is released once the window keeps the screen open */
     if (!(screen = LockPubScreen((STRPTR)"Workbench"))) return MSG_ERR_SCREEN;
-    if (draw_init(&canvas, screen)) {
-        win = OpenWindowTags(NULL,
-            WA_PubScreen, (ULONG)screen,
-            WA_Left, 0,
-            WA_Top, screen->Height - canvas.height,
-            WA_Width, canvas.width,
-            WA_Height, canvas.height,
-            WA_Borderless, TRUE,
-            WA_SmartRefresh, TRUE,
-            WA_NoCareRefresh, TRUE,
-            WA_RMBTrap, TRUE,
-            WA_ReportMouse, TRUE,
-            WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW,
-            TAG_DONE);
-    }
+    if (draw_init(&canvas, screen, settings.font)) win = open_window(&canvas);
     if (!win) draw_exit(&canvas);
     UnlockPubScreen(NULL, screen);
     if (!win) {
         screen = NULL;
         return MSG_ERR_WINDOW;
     }
+    strcpy(font, settings.font);
     icons_screen(screen);
     bar.pressed = LAYOUT_NONE;
     set_quick();
     tucked = FALSE;
     used = system_milliseconds();
     return 0;
+}
+
+/**
+ * @brief Use the font of the settings.
+ *
+ * The height of the bar depends on it, so it gets a new window. The menus have
+ * to be closed. The old window stays if that fails; hidden windows stay hidden.
+ */
+static void change_font(void)
+{
+    struct Window *fresh = NULL;
+    Canvas c;
+
+    strcpy(font, settings.font);
+    if (draw_init(&c, screen, font)) fresh = open_window(&c);
+    if (!fresh) {
+        draw_exit(&c);
+        return;
+    }
+    tip_close();
+    commodity_watch(NULL);
+    CloseWindow(win);
+    draw_exit(&canvas);
+    canvas = c;
+    win = fresh;
+    held = bar.pressed = LAYOUT_NONE;
+    tucked = FALSE;
+    used = system_milliseconds();
 }
 
 /**
@@ -331,6 +370,7 @@ static BOOL setup(void)
     GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
     LayersBase = OpenLibrary((STRPTR)"layers.library", 45);
     KeymapBase = OpenLibrary((STRPTR)"keymap.library", 37);
+    DiskfontBase = OpenLibrary((STRPTR)"diskfont.library", 36);
     if (!IntuitionBase || !GfxBase || !LayersBase) {
         if (!IntuitionBase)
             IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 36);
@@ -381,6 +421,7 @@ static void cleanup(void)
         DeleteIORequest((struct IORequest *)timer);
     }
     if (timer_port) DeleteMsgPort(timer_port);
+    if (DiskfontBase) CloseLibrary(DiskfontBase);
     if (KeymapBase) CloseLibrary(KeymapBase);
     if (LayersBase) CloseLibrary(LayersBase);
     if (GfxBase) CloseLibrary((struct Library *)GfxBase);
@@ -1241,6 +1282,7 @@ static void settings_changed(void)
 {
     close_menu(TRUE);
     read_settings();
+    if (win && strcmp(font, settings.font)) change_font();
     if (win) update(TRUE);
     if (timer_running) start_timer();   /* with the new interval */
 }

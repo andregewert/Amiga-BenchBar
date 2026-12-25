@@ -152,7 +152,7 @@ static BOOL open_popup(Popup *p, int count, int left, int top, int bottom, BOOL 
     if (top > bottom - height) top = bottom - height;
 
     p->hover = ITEM_NONE;
-    p->win = popup_open(canvas, left, top, width, p->view.rows, activate);
+    p->win = popup_open(canvas, left, top, width, p->view.rows, activate, FALSE);
     if (!p->win) return FALSE;
     draw_rows(p);
     return TRUE;

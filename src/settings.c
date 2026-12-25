@@ -32,7 +32,8 @@ static const Key keys[] = {
     { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX },
     { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE },
     { "QuickLaunch", offsetof(Settings, quick), 0, 0 },
-    { "AutoHide",    offsetof(Settings, auto_hide), 0, 0 }
+    { "AutoHide",    offsetof(Settings, auto_hide), 0, 0 },
+    { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE }
 };
 
 void settings_defaults(Settings *s)
@@ -51,6 +52,7 @@ void settings_defaults(Settings *s)
     s->recent_count = 5;
     strcpy(s->menu_key, "ctrl esc");
     strcpy(s->window_key, "ctrl tab");
+    s->font[0] = 0;
 }
 
 /**
@@ -271,6 +273,23 @@ int settings_write(const char *old, const Settings *s, char *out, int size)
     if (o.len >= size) return 0;
     out[o.len] = 0;
     return 1;
+}
+
+int settings_font(const char *font, char *name, int size)
+{
+    const char *slash = strrchr(font, '/'), *d;
+    int len = slash ? (int)(slash - font) : 0, height = 0;
+
+    if (!len || !slash[1]) return 0;
+    for (d = slash + 1; *d; d++) {
+        if (*d < '0' || *d > '9') return 0;
+        if (height <= FONT_MAX) height = height * 10 + *d - '0';
+    }
+    if (len >= 5 && same(slash - 5, slash, ".font")) len -= 5;
+    if (!len || len + 6 > size) return 0;
+    memcpy(name, font, len);
+    strcpy(name + len, ".font");
+    return height < FONT_MIN ? FONT_MIN : height > FONT_MAX ? FONT_MAX : height;
 }
 
 int settings_interval(long ms)

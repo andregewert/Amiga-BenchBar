@@ -95,7 +95,7 @@ BOOL calwin_open(Canvas *c, struct Window *bar, int right)
     if (left < 0) left = 0;
     ticks = 0;
     win = popup_open(c, left, bar->TopEdge - CAL_ROWS * c->row_height - 2 * POPUP_BORDER, width,
-                     CAL_ROWS, TRUE);
+                     CAL_ROWS, TRUE, FALSE);
     if (!win) return FALSE;
     go_today();
     return TRUE;

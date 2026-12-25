@@ -10,7 +10,7 @@
  * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
- * QuickLaunch, AutoHide. Switches are yes or no (also true/false, on/off, 1/0).
+ * QuickLaunch, AutoHide, Font (see settings_font()). Switches are yes or no (also true/false, on/off, 1/0).
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -24,6 +24,10 @@
 #define RECENT_COUNT_MAX 10     /**< most recent applications in the start menu */
 
 #define HOTKEY_SIZE    64     /**< room for the description of a key with NUL */
+
+#define FONT_SIZE        64     /**< room for the font with NUL */
+#define FONT_MIN         6      /**< smallest height of a font */
+#define FONT_MAX         40     /**< largest height of a font */
 
 /** The user's settings. */
 typedef struct Settings {
@@ -42,6 +46,7 @@ typedef struct Settings {
     char menu_key[HOTKEY_SIZE];   /**< key for the start menu, description for
                                          commodities.library, "" for none */
     char window_key[HOTKEY_SIZE];   /**< key for the next window, the same way */
+    char font[FONT_SIZE];           /**< font, "" for that of the screen; see settings_font() */
 } Settings;
 
 /**
@@ -74,6 +79,16 @@ void settings_parse(const char *text, Settings *s);
  * @return 0 if the buffer is too small.
  */
 int settings_write(const char *old, const Settings *s, char *out, int size);
+
+/**
+ * @brief Take the setting for the font apart.
+ * @param font The setting: name and height, e.g. "helvetica.font/13".
+ * @param[out] name The name with ".font".
+ * @param size Size of the buffer; #FONT_SIZE + 8 is always enough.
+ * @return The height, limited to #FONT_MIN and #FONT_MAX, 0 if there is no
+ *         usable font.
+ */
+int settings_font(const char *font, char *name, int size);
 
 /**
  * @brief Limit an interval to the valid range.

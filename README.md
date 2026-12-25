@@ -22,6 +22,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
 - Hides itself automatically if wanted
+- Font of your choice, or that of the screen
 - Hints: full title of the window or the long date when the mouse rests
 - Icons of the applications in the start menu and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
@@ -75,6 +76,7 @@ Interval=250
 | `ButtonIcons` | icons on the window buttons | `yes` |
 | `MenuIcons` | icons in the start menu | `yes` |
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
+| `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | empty |
 | `Clock` | clock at the right end of the bar | `yes` |
 | `ClockDate` | date in the clock | `no` |
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |

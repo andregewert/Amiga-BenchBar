@@ -403,7 +403,7 @@ static void test_settings(void)
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -411,6 +411,15 @@ static void test_settings(void)
     n = strlen(text);
     CHECK(!settings_write("", &s, again, 0) && !settings_write(text, &s, again, n));
     CHECK(settings_write(text, &s, again, n + 1));
+
+    CHECK(settings_font("helvetica.font/13", text, sizeof text) == 13);
+    CHECK(!strcmp(text, "helvetica.font"));
+    CHECK(settings_font("XEN/99999999999", text, sizeof text) == FONT_MAX && !strcmp(text, "XEN.font"));
+    CHECK(settings_font("a/b.FONT/1", text, sizeof text) == FONT_MIN && !strcmp(text, "a/b.font"));
+    CHECK(!settings_font("", text, sizeof text) && !settings_font("topaz", text, sizeof text));
+    CHECK(!settings_font("/8", text, sizeof text) && !settings_font(".font/8", text, sizeof text));
+    CHECK(!settings_font("topaz/", text, sizeof text) && !settings_font("topaz/8x", text, sizeof text));
+    CHECK(!settings_font("topaz/8", text, 10) && settings_font("topaz/8", text, 11) == 8);
 
     CHECK(settings_interval(-1) == INTERVAL_MIN && settings_interval(100) == 100);
 }

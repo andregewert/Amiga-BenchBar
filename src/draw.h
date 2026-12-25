@@ -20,10 +20,16 @@
 typedef struct Canvas {
     struct Screen *screen;      /**< the screen of the bar */
     struct DrawInfo *dri;       /**< its pens and font */
+    struct TextFont *font;      /**< the font in use */
+    BOOL own_font;              /**< whether that was opened by us */
+    int ink_top;                /**< empty lines of the font above the capitals */
+    int ink_height;             /**< height of the capitals */
+    LONG light_pen;             /**< area of the active window's button, -1 if there is no such colour */
+    LONG dim_pen;               /**< frame of a hidden window's button, -1 if there is no such colour */
     struct BitMap *bitmap;      /**< the off-screen bitmap */
     struct RastPort rp;         /**< draws into the bitmap */
     int width;                  /**< width of the bar */
-    int height;                 /**< height of the bar, from the screen font */
+    int height;                 /**< height of the bar, from the font */
     int start_width;            /**< width of the start button */
     int row_height;             /**< height of a menu row, room for an icon */
 } Canvas;
@@ -44,9 +50,11 @@ typedef struct BarState {
  * @brief Prepare drawing on a screen and compute the sizes.
  * @param[out] c The canvas; draw_exit() must be called even after a failure.
  * @param screen The screen; it must stay open until draw_exit().
+ * @param font The font, see settings_font(); "" for that of the screen, which
+ *             is also used if the font cannot be opened.
  * @return TRUE on success.
  */
-BOOL draw_init(Canvas *c, struct Screen *screen);
+BOOL draw_init(Canvas *c, struct Screen *screen, const char *font);
 
 /**
  * @brief Free what draw_init() allocated.
@@ -96,6 +104,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 #define ROW_DOWN     8  /**< arrow for scrolling down, no label */
 #define ROW_DISABLED 16 /**< cannot be chosen */
 #define ROW_SEPARATOR 32 /**< line at the upper edge, only for rows without icon */
+#define ROW_PLAIN    128 /**< in a window with a plain frame, see draw_popup_frame() */
 /** @} */
 
 /**
@@ -116,12 +125,7 @@ int draw_popup_width(Canvas *c, const char *text, BOOL icon);
 int draw_tip_width(Canvas *c, const char *text);
 
 /**
- * @brief Draw a hint, the whole window.
- *
- * It has the colours of Intuition's menu bar (black on white by default), so
- * it stands out from the bar and the menus. These pens belong together: the
- * text stays readable with any palette.
- *
+ * @brief Draw the text of a hint into a window with a plain frame.
  * @param c The canvas.
  * @param win The window.
  * @param text The text.
@@ -132,8 +136,12 @@ void draw_tip(Canvas *c, struct Window *win, const char *text);
  * @brief Draw the frame of a menu. Has to be the first drawing in the window.
  * @param c The canvas.
  * @param win The window of the menu.
+ * @param plain FALSE for a raised frame in the colours of the bar, TRUE for a
+ *              thin one in the colours of Intuition's menus (black on white by
+ *              default). Those pens belong together: the text stays readable
+ *              with any palette.
  */
-void draw_popup_frame(Canvas *c, struct Window *win);
+void draw_popup_frame(Canvas *c, struct Window *win, BOOL plain);
 
 /**
  * @brief Draw a row of a menu.

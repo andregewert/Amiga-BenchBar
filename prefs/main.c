@@ -18,6 +18,7 @@
 #include <classes/window.h>
 #include <gadgets/button.h>
 #include <gadgets/checkbox.h>
+#include <gadgets/getfont.h>
 #include <gadgets/integer.h>
 #include <gadgets/layout.h>
 #include <gadgets/string.h>
@@ -30,6 +31,7 @@
 #include <proto/commodities.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/getfont.h>
 #include <proto/integer.h>
 #include <proto/intuition.h>
 #include <proto/label.h>
@@ -62,6 +64,7 @@ struct Library *WindowBase = NULL;          /**< window.class */
 struct Library *LayoutBase = NULL;          /**< layout.gadget */
 struct Library *ButtonBase = NULL;          /**< button.gadget */
 struct Library *CheckBoxBase = NULL;        /**< checkbox.gadget */
+struct Library *GetFontBase = NULL;         /**< getfont.gadget */
 struct Library *IntegerBase = NULL;         /**< integer.gadget */
 struct Library *StringBase = NULL;          /**< string.gadget */
 struct Library *CxBase = NULL;              /**< commodities.library or NULL */
@@ -79,6 +82,7 @@ static const struct {
     { &LayoutBase,   "gadgets/layout.gadget" },
     { &ButtonBase,   "gadgets/button.gadget" },
     { &CheckBoxBase, "gadgets/checkbox.gadget" },
+    { &GetFontBase,  "gadgets/getfont.gadget" },
     { &IntegerBase,  "gadgets/integer.gadget" },
     { &StringBase,   "gadgets/string.gadget" },
     { &LabelBase,    "images/label.image" }
@@ -91,6 +95,8 @@ enum GadgetId {
     ID_AUTOHIDE,    /**< hide automatically */
     ID_INTERVAL,    /**< interval */
     ID_WIDTH,       /**< width of the buttons */
+    ID_OWNFONT,     /**< own font */
+    ID_FONT,        /**< choose the font */
     ID_HINTS,       /**< hints */
     ID_QUICK,       /**< quick launch */
     ID_BUTTONICONS, /**< icons on the buttons */
@@ -114,6 +120,8 @@ static Object *auto_hide;       /**< checkbox: hide automatically */
 static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons */
 static Object *button_icons;    /**< checkbox: icons on the buttons */
+static Object *own_font;        /**< checkbox: own font */
+static Object *font;            /**< the font, disabled without own font */
 static Object *hints;           /**< checkbox: hints */
 static Object *quick;           /**< checkbox: quick launch */
 static Object *menu_icons;      /**< checkbox: icons in the menu */
@@ -298,6 +306,39 @@ static Object *filler(void)
     LAYOUT_InnerSpacing, ROW_SPACING
 
 /**
+ * @brief Make the gadget for choosing the font.
+ * @param setting The setting; without a font it starts with that of the screen.
+ * @return The gadget or NULL.
+ */
+static Object *font_field(const char *setting)
+{
+    static char name[FONT_SIZE + 8];
+    struct TextAttr attr;
+    struct Screen *screen = NULL;
+    Object *o;
+
+    attr.ta_Name = (STRPTR)name;
+    attr.ta_Style = FS_NORMAL;
+    attr.ta_Flags = 0;
+    if (!(attr.ta_YSize = settings_font(setting, name, sizeof name))) {
+        if (!(screen = LockPubScreen(NULL))) return NULL;
+        attr = *screen->Font;
+    }
+    o = NewObject(GETFONT_GetClass(), NULL,
+        GA_ID, ID_FONT,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        GA_Disabled, !*setting,
+        GETFONT_TextAttr, (ULONG)&attr,     /* copied */
+        GETFONT_TitleText, (ULONG)S(MSG_ASL_FONT),
+        GETFONT_MinHeight, FONT_MIN,
+        GETFONT_MaxHeight, FONT_MAX,
+        TAG_DONE);
+    if (screen) UnlockPubScreen(NULL, screen);
+    return o;
+}
+
+/**
  * @brief Make the contents of the window.
  * @param s The settings to show.
  * @return The root group or NULL.
@@ -309,6 +350,8 @@ static Object *build(const Settings *s)
     interval = integer(ID_INTERVAL, s->interval, INTERVAL_MIN, INTERVAL_MAX, 50);
     button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
     button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
+    own_font = checkbox(ID_OWNFONT, MSG_OWNFONT, *s->font != 0);
+    font = font_field(s->font);
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
     quick = checkbox(ID_QUICK, MSG_QUICK, s->quick != 0);
     menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
@@ -339,6 +382,13 @@ static Object *build(const Settings *s)
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)window_key,
             CHILD_Label, (ULONG)label(MSG_WINDOWKEY),
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
+                LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
+                LAYOUT_AddChild, (ULONG)own_font,
+                CHILD_WeightedWidth, 0,
+                LAYOUT_AddChild, (ULONG)font,
+                TAG_DONE),
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)on_top,
             CHILD_WeightedHeight, 0,
@@ -419,6 +469,30 @@ static BOOL valid_key(const char *key)
 }
 
 /**
+ * @brief Get the setting for the font.
+ * @param[out] out The setting, room for #FONT_SIZE characters; "" if the font
+ *                 of the screen is wanted or the name is too long.
+ */
+static void get_font(char *out)
+{
+    const struct TextAttr *attr = (const struct TextAttr *)get(font, GETFONT_TextAttr);
+    int n;
+
+    *out = 0;
+    if (!get(own_font, CHECKBOX_Checked) || !attr || !attr->ta_Name || !*attr->ta_Name ||
+        strlen((const char *)attr->ta_Name) + 5 > FONT_SIZE)
+        return;
+    strcpy(out, (const char *)attr->ta_Name);
+    out += strlen(out);
+    n = attr->ta_YSize;
+    *out++ = '/';
+    if (n >= 100) *out++ = '0' + n / 100 % 10;
+    if (n >= 10) *out++ = '0' + n / 10 % 10;
+    *out++ = '0' + n % 10;
+    *out = 0;
+}
+
+/**
  * @brief Get the description of a key.
  * @param field Its gadget.
  * @param[out] key The description, room for #HOTKEY_SIZE characters.
@@ -457,6 +531,7 @@ static BOOL store(BOOL permanent)
     s.recent_count = get(recent_count, INTEGER_Number);
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
     s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;
+    get_font(s.font);
     if (!get_key(menu_key, s.menu_key) || !get_key(window_key, s.window_key)) return FALSE;
     if (!(problem = save_settings(&s, permanent))) return TRUE;
     reason[0] = 0;
@@ -487,6 +562,15 @@ static BOOL handle(Object *window)
             case ID_SAVE: if (store(TRUE)) return FALSE; break;
             case ID_USE: if (store(FALSE)) return FALSE; break;
             case ID_CANCEL: return FALSE;
+            case ID_OWNFONT:
+                /* unlike the others, getfont.gadget only reports that it has to be redrawn */
+                if (SetGadgetAttrs((struct Gadget *)font, win, NULL,
+                                   GA_Disabled, !get(own_font, CHECKBOX_Checked), TAG_DONE))
+                    RefreshGList((struct Gadget *)font, win, NULL, 1);
+                break;
+            case ID_FONT:
+                gfRequestFont(font, win);
+                break;
             case ID_RECENT:
                 SetGadgetAttrs((struct Gadget *)recent_count, win, NULL,
                                GA_Disabled, !get(recent, CHECKBOX_Checked), TAG_DONE);

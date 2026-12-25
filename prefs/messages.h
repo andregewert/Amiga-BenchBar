@@ -28,7 +28,9 @@
 #define MSG_WINDOWKEY                23
 #define MSG_QUICK                    24
 #define MSG_AUTOHIDE                 25
-#define MSG_COUNT                    26
+#define MSG_OWNFONT                  26
+#define MSG_ASL_FONT                 27
+#define MSG_COUNT                    28
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -59,6 +61,8 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Ne_xt window with ",
     "_Quick launch area",
     "Hide _automatically",
+    "_Own font",
+    "Choose the font",
 };
 #endif
 

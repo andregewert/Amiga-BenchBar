@@ -23,6 +23,7 @@ In Entwicklung.
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Auf Wunsch automatisches Ausblenden der Leiste
+- Schrift wählbar, sonst die des Bildschirms
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
@@ -77,6 +78,7 @@ Interval=250
 | `ButtonIcons` | Icons auf den Fensterknöpfen | `yes` |
 | `MenuIcons` | Icons im Startmenü | `yes` |
 | `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `20` |
+| `Font` | Schrift mit Höhe, z. B. `helvetica.font/13`; leer: die Schrift des Bildschirms | leer |
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
 | `ClockDate` | Datum in der Uhr | `no` |
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |

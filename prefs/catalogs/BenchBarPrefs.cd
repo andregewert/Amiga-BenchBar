@@ -86,3 +86,9 @@ _Quick launch area
 ;
 MSG_AUTOHIDE (//)
 Hide _automatically
+;
+MSG_OWNFONT (//)
+_Own font
+;
+MSG_ASL_FONT (//)
+Choose the font

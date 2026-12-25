@@ -82,3 +82,9 @@ Schne_llstart zeigen
 ;
 MSG_AUTOHIDE
 Automatisch ausbl_enden
+;
+MSG_OWNFONT
+Ei_gene Schrift
+;
+MSG_ASL_FONT
+Schrift auswählen

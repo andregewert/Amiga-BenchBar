@@ -6,10 +6,12 @@
 #include <graphics/gfx.h>
 #include <graphics/rastport.h>
 #include <graphics/text.h>
+#include <graphics/view.h>
 #include <graphics/gfxmacros.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 
+#include <proto/diskfont.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
 #include <proto/intuition.h>
@@ -19,35 +21,134 @@
 #include "draw.h"
 #include "icons.h"
 #include "locale.h"
+#include "settings.h"
 
 #define PADDING 6               /**< space left and right of a label */
 #define ICON_GAP 4              /**< space around an icon */
+struct Library *DiskfontBase = NULL;    /**< V36 for OpenDiskFont(), or NULL; opened by main.c */
+
 #define ROW_LEFT 64             /**< draw_arrow(): to the left, for the calendar */
 
-BOOL draw_init(Canvas *c, struct Screen *screen)
+/**
+ * @brief Get a pen for a mixture of two colours of the screen.
+ * @param c The canvas.
+ * @param from Pen of the first colour.
+ * @param to Pen of the second one.
+ * @param percent Share of the second one.
+ * @return The pen, to be released, or -1 if the screen has no colour that
+ *         differs from the first one.
+ */
+static LONG mix_pen(Canvas *c, UWORD from, UWORD to, int percent)
 {
-    struct TextFont *font;
+    struct ColorMap *cm = c->screen->ViewPort.ColorMap;
+    struct TagItem tags[] = { { OBP_Precision, PRECISION_GUI }, { TAG_DONE, 0 } };
+    ULONG a[3], b[3], mix[3], got[3];
+    LONG pen;
+    int i;
+
+    GetRGB32(cm, from, 1, a);
+    GetRGB32(cm, to, 1, b);
+    for (i = 0; i < 3; i++) {
+        int x = a[i] >> 24, y = b[i] >> 24;
+
+        mix[i] = (ULONG)(x + (y - x) * percent / 100) * 0x01010101UL;
+    }
+    if ((pen = ObtainBestPenA(cm, mix[0], mix[1], mix[2], tags)) < 0) return -1;
+    GetRGB32(cm, pen, 1, got);
+    /* the nearest colour may be one of the two themselves, or something else */
+    for (i = 0; i < 3; i++) {
+        int d = (int)(got[i] >> 24) - (int)(mix[i] >> 24);
+
+        if (d < -12 || d > 12) {
+            ReleasePen(cm, pen);
+            return -1;
+        }
+    }
+    return pen;
+}
+
+/**
+ * @brief Open the font.
+ * @param c The canvas with screen and DrawInfo.
+ * @param setting See draw_init().
+ */
+static void open_font(Canvas *c, const char *setting)
+{
+    char name[FONT_SIZE + 8];
+    struct TextAttr attr;
+
+    c->font = c->dri->dri_Font;
+    attr.ta_YSize = settings_font(setting, name, sizeof name);
+    if (!attr.ta_YSize || !DiskfontBase) return;
+    attr.ta_Name = (STRPTR)name;
+    attr.ta_Style = FS_NORMAL;
+    attr.ta_Flags = 0;
+    if ((c->font = OpenDiskFont(&attr))) c->own_font = TRUE;
+    else c->font = c->dri->dri_Font;
+}
+
+/**
+ * @brief Find out where the capitals are inside the lines of the font.
+ *
+ * A text looks centred if its capitals are: neither empty lines of the font
+ * nor the few descenders count, see draw_label(). The bitmap is used for a trial.
+ *
+ * @param c The canvas with bitmap and font.
+ */
+static void measure_font(Canvas *c)
+{
+    static const char sample[] = "H";
+    int width = TextLength(&c->rp, sample, 1), height = c->font->tf_YSize, x, y, last = -1;
+
+    c->ink_top = 0;
+    c->ink_height = height;
+    if (width > c->width) return;
+    SetAPen(&c->rp, 0);
+    RectFill(&c->rp, 0, 0, width - 1, height - 1);
+    SetAPen(&c->rp, 1);
+    SetDrMd(&c->rp, JAM1);
+    Move(&c->rp, 0, c->font->tf_Baseline);
+    Text(&c->rp, sample, 1);
+    for (y = 0; y < height; y++) {
+        for (x = 0; x < width && !ReadPixel(&c->rp, x, y); x++) ;
+        if (x == width) continue;
+        if (last < 0) c->ink_top = y;
+        last = y;
+    }
+    if (last >= 0) c->ink_height = last - c->ink_top + 1;
+}
+
+BOOL draw_init(Canvas *c, struct Screen *screen, const char *font)
+{
     const char *start = S(MSG_START);
+    const UWORD *pens;
 
     memset(c, 0, sizeof *c);
+    c->light_pen = c->dim_pen = -1;
     c->screen = screen;
     if (!(c->dri = GetScreenDrawInfo(screen))) return FALSE;
-    font = c->dri->dri_Font;
+    pens = c->dri->dri_Pens;
+    open_font(c, font);
 
     InitRastPort(&c->rp);
-    SetFont(&c->rp, font);
+    SetFont(&c->rp, c->font);
     c->width = screen->Width;
-    c->height = font->tf_YSize + 11;
+    c->height = c->font->tf_YSize + 11;
     c->start_width = TextLength(&c->rp, start, strlen(start)) + 4 * PADDING;
     /* an icon fits into a button also when it moves with a pressed one */
     if (c->height < ICON_SIZE + 8) c->height = ICON_SIZE + 8;
-    c->row_height = font->tf_YSize + 4;
+    c->row_height = c->font->tf_YSize + 4;
     if (c->row_height < ICON_SIZE + 2) c->row_height = ICON_SIZE + 2;
 
     c->bitmap = AllocBitMap(c->width, c->height, GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH),
                             BMF_MINPLANES, screen->RastPort.BitMap);
     c->rp.BitMap = c->bitmap;
-    return c->bitmap != NULL;
+    if (!c->bitmap) return FALSE;
+    measure_font(c);
+    /* with the standard palette the tones of ReAction: 0xBDBDBD and 0x8A8A8A */
+    c->light_pen = mix_pen(c, pens[BACKGROUNDPEN], pens[SHINEPEN], 23);
+    c->dim_pen = mix_pen(c, pens[BACKGROUNDPEN], pens[SHADOWPEN], 19);
+    return TRUE;
 }
 
 void draw_exit(Canvas *c)
@@ -56,8 +157,13 @@ void draw_exit(Canvas *c)
         WaitBlit();
         FreeBitMap(c->bitmap);
     }
+    if (c->light_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->light_pen);
+    if (c->dim_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->dim_pen);
+    if (c->own_font) CloseFont(c->font);
     if (c->dri) FreeScreenDrawInfo(c->screen, c->dri);
     c->bitmap = NULL;
+    c->light_pen = c->dim_pen = -1;
+    c->own_font = FALSE;
     c->dri = NULL;
 }
 
@@ -118,10 +224,14 @@ static void draw_icon(struct RastPort *rp, Box *b, int app, UWORD back, int offs
 static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char *text, UWORD pen,
                        BOOL center, int offset)
 {
-    struct TextFont *font = c->dri->dri_Font;
+    struct TextFont *font = c->font;
     struct TextExtent te;
     int room = b->w - 2 * PADDING, len = strlen(text), dots = 0, width, x;
+    int top = (b->h - c->ink_height) / 2 - c->ink_top, most = b->h - font->tf_YSize;
 
+    /* centre the capitals, but keep all lines of the font inside: there is no clipping */
+    if (top > most) top = most;
+    if (top < 0) top = 0;
     if (room <= 0) return;
     width = TextLength(rp, text, len);
     if (width > room) {
@@ -133,14 +243,14 @@ static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char 
     x = b->x + PADDING + (center ? (room - width) / 2 : 0) + offset;
     SetAPen(rp, pen);
     SetDrMd(rp, JAM1);
-    Move(rp, x, b->y + (b->h - font->tf_YSize) / 2 + font->tf_Baseline + offset);
+    Move(rp, x, b->y + top + font->tf_Baseline + offset);
     Text(rp, text, len);
     if (dots) Text(rp, "...", 3);
 }
 
 int draw_button_width(const Canvas *c, int chars, BOOL icons)
 {
-    return chars * c->dri->dri_Font->tf_XSize + (icons ? ICON_SIZE : 0);
+    return chars * c->font->tf_XSize + (icons ? ICON_SIZE : 0);
 }
 
 int draw_clock_width(Canvas *c, const char *text)
@@ -155,6 +265,43 @@ int draw_clock_width(Canvas *c, const char *text)
     for (; *text; text++)
         width += *text >= '0' && *text <= '9' ? digit : TextLength(&c->rp, text, 1);
     return width;
+}
+
+/**
+ * @brief Draw the frame of a hidden window's button: flat, it is not there.
+ * @param c The canvas.
+ * @param b The button.
+ */
+static void draw_flat(Canvas *c, const Box *b)
+{
+    int x2 = b->x + b->w - 1, y2 = b->y + b->h - 1;
+
+    if (c->dim_pen < 0) return;
+    SetAPen(&c->rp, c->dim_pen);
+    Move(&c->rp, b->x, b->y);
+    Draw(&c->rp, x2, b->y);
+    Draw(&c->rp, x2, y2);
+    Draw(&c->rp, b->x, y2);
+    Draw(&c->rp, b->x, b->y);
+}
+
+/**
+ * @brief Make a button brighter on screens without a suitable colour.
+ *
+ * Every other dot gets the bright colour, as in Windows 95.
+ *
+ * @param c The canvas.
+ * @param b The button.
+ */
+static void draw_dither(Canvas *c, const Box *b)
+{
+    static const UWORD dots[2] = { 0x5555, 0xAAAA };
+
+    SetAfPt(&c->rp, (UWORD *)dots, 1);
+    SetDrMd(&c->rp, JAM1);
+    SetAPen(&c->rp, c->dri->dri_Pens[SHINEPEN]);
+    RectFill(&c->rp, b->x + 1, b->y + 1, b->x + b->w - 2, b->y + b->h - 2);
+    SetAfPt(&c->rp, NULL, 0);
 }
 
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
@@ -195,15 +342,16 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     for (i = 0; i < l->count; i++) {
         const WinEntry *e = &s->windows.entry[i];
         BOOL active = e->id == s->current && !e->hidden;
-        UWORD back = pens[active ? FILLPEN : BACKGROUNDPEN];
+        UWORD back = pens[BACKGROUNDPEN];
         Box b = l->button[i];
 
         down = s->pressed == i;
-        /* only hidden windows are recessed, the active one has another colour */
-        draw_box(c, &c->rp, &b, down || e->hidden, back);
+        if (active && c->light_pen >= 0) back = c->light_pen;
+        if (e->hidden && !down) draw_flat(c, &b);
+        else draw_box(c, &c->rp, &b, down || active, back);
+        if (active && c->light_pen < 0) draw_dither(c, &b);
         if (s->icons && e->app >= 0) draw_icon(&c->rp, &b, e->app, back, down);
-        draw_label(c, &c->rp, &b, e->title, pens[active ? FILLTEXTPEN : TEXTPEN],
-                   FALSE, down);
+        draw_label(c, &c->rp, &b, e->title, pens[TEXTPEN], FALSE, down);
     }
     if (l->clock.w > 0) {
         draw_box(c, &c->rp, &l->clock, TRUE, pens[BACKGROUNDPEN]);
@@ -226,28 +374,30 @@ int draw_tip_width(Canvas *c, const char *text)
 
 void draw_tip(Canvas *c, struct Window *win, const char *text)
 {
-    const UWORD *pens = c->dri->dri_Pens;
-    struct RastPort *rp = win->RPort;
     Box b;
 
-    SetAPen(rp, pens[BARTRIMPEN]);
-    RectFill(rp, 0, 0, win->Width - 1, win->Height - 1);
-    SetAPen(rp, pens[BARBLOCKPEN]);
-    RectFill(rp, 1, 1, win->Width - 2, win->Height - 2);
     b.x = POPUP_BORDER;
     b.y = POPUP_BORDER;
     b.w = win->Width - 2 * POPUP_BORDER;
     b.h = win->Height - 2 * POPUP_BORDER;
-    draw_label(c, rp, &b, text, pens[BARDETAILPEN], FALSE, 0);
+    draw_label(c, win->RPort, &b, text, c->dri->dri_Pens[BARDETAILPEN], FALSE, 0);
 }
 
-void draw_popup_frame(Canvas *c, struct Window *win)
+void draw_popup_frame(Canvas *c, struct Window *win, BOOL plain)
 {
     const UWORD *pens = c->dri->dri_Pens;
+    struct RastPort *rp = win->RPort;
     Box b = { 0, 0, win->Width, win->Height };
 
-    SetFont(win->RPort, c->dri->dri_Font);
-    draw_box(c, win->RPort, &b, FALSE, pens[BACKGROUNDPEN]);
+    SetFont(rp, c->font);
+    if (!plain) {
+        draw_box(c, rp, &b, FALSE, pens[BACKGROUNDPEN]);
+        return;
+    }
+    SetAPen(rp, pens[BARTRIMPEN]);
+    RectFill(rp, 0, 0, b.w - 1, b.h - 1);
+    SetAPen(rp, pens[BARBLOCKPEN]);
+    RectFill(rp, 1, 1, b.w - 2, b.h - 2);
 }
 
 /**
@@ -285,10 +435,14 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
     const UWORD *pens = c->dri->dri_Pens;
     struct RastPort *rp = win->RPort;
     BOOL active = (flags & ROW_ACTIVE) && !(flags & ROW_DISABLED);
-    UWORD pen = pens[active ? FILLTEXTPEN : TEXTPEN];
+    UWORD pen = pens[active ? FILLTEXTPEN : TEXTPEN], back = pens[active ? FILLPEN : BACKGROUNDPEN];
     int size = c->row_height / 4;
     Box b;
 
+    if (flags & ROW_PLAIN) {    /* the chosen one is inverted, as in Intuition's menus */
+        pen = pens[active ? BARBLOCKPEN : BARDETAILPEN];
+        back = pens[active ? BARDETAILPEN : BARBLOCKPEN];
+    }
     b.x = POPUP_BORDER;
     b.y = POPUP_BORDER + row * c->row_height;
     b.w = win->Width - 2 * POPUP_BORDER;
@@ -301,9 +455,9 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         b.y += 2;
         b.h -= 2;
     }
-    SetAPen(rp, pens[active ? FILLPEN : BACKGROUNDPEN]);
+    SetAPen(rp, back);
     RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
-    if (app != NO_ICON) draw_icon(rp, &b, app, pens[active ? FILLPEN : BACKGROUNDPEN], 0);
+    if (app != NO_ICON) draw_icon(rp, &b, app, back, 0);
     if (flags & ROW_SUBMENU) {
         SetAPen(rp, pen);
         draw_arrow(rp, b.x + b.w - PADDING - size, b.y + b.h / 2, size, ROW_SUBMENU);
@@ -319,7 +473,7 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
 
         SetAfPt(rp, (UWORD *)ghost, 1);
         SetDrMd(rp, JAM1);
-        SetAPen(rp, pens[BACKGROUNDPEN]);
+        SetAPen(rp, back);
         RectFill(rp, POPUP_BORDER, b.y, win->Width - POPUP_BORDER - 1, b.y + b.h - 1);
         SetAfPt(rp, NULL, 0);
     }
