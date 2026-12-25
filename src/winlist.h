@@ -1,0 +1,54 @@
+/**
+ * @file winlist.h
+ * @brief The windows shown on the bar, in a stable order (portable).
+ *
+ * The bar regularly takes a snapshot of the windows of its screen and merges
+ * it into this list. Known windows keep their place, new ones are appended,
+ * so a button never jumps because its window was activated or moved.
+ * No Amiga headers: the module is part of the host test.
+ */
+#ifndef WINLIST_H
+#define WINLIST_H
+
+#define WINLIST_MAX   64    /**< most windows the bar can show */
+#define WINLIST_TITLE 64    /**< size of a title buffer, with the final NUL */
+
+/** One window, as found in a snapshot or kept in the list. */
+typedef struct WinEntry {
+    const void *id;             /**< identity (the struct Window), never dereferenced here */
+    const void *layer;          /**< its layer, for the occlusion test */
+    char title[WINLIST_TITLE];  /**< copy of the title */
+    int hidden;                 /**< non-zero while the window is hidden */
+    int ours;                   /**< non-zero if the bar hid it (unused in a snapshot) */
+} WinEntry;
+
+/** The windows of the bar. */
+typedef struct WinList {
+    int count;                      /**< number of entries in use */
+    WinEntry entry[WINLIST_MAX];    /**< the entries, in button order */
+} WinList;
+
+/**
+ * @brief Merge a snapshot into the list.
+ *
+ * Windows missing from the snapshot are removed. A window that is hidden is
+ * only shown if the bar hid it: programs may keep hidden windows on purpose.
+ * The request to hide is carried out asynchronously, so WinEntry.ours is only
+ * reset when a window was seen hidden before and is visible now.
+ *
+ * @param list The list to update.
+ * @param snap The windows found.
+ * @param count Their number.
+ * @return Non-zero if the bar has to be drawn again.
+ */
+int winlist_update(WinList *list, const WinEntry *snap, int count);
+
+/**
+ * @brief Find a window.
+ * @param list The list.
+ * @param id The window's identity.
+ * @return Its index or -1.
+ */
+int winlist_find(const WinList *list, const void *id);
+
+#endif

@@ -1,0 +1,13 @@
+# build results
+build/
+bin/
+dist/
+test/hosttest
+*.o
+*.debug
+
+# UAE files
+*.uaem
+
+# Python
+__pycache__/

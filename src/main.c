@@ -1,0 +1,469 @@
+/**
+ * @file main.c
+ * @brief Systembar: start, window of the bar, event loop.
+ *
+ * The bar is a borderless window at the lower edge of the Workbench screen.
+ * Intuition does not report changes of other programs' windows, so the bar
+ * looks at them at regular intervals and only draws when something has
+ * changed. The interval is a setting (argument INTERVAL, in milliseconds);
+ * after a click the bar looks more often for a moment, so that it reacts
+ * quickly even with a long interval. Ctrl-C or a second start ends the
+ * program; windows it has hidden are shown again.
+ *
+ * When the Workbench screen is closed, the bar closes its window and opens
+ * it again on the new screen (see wbnotify.h).
+ *
+ * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
+ * Released under the MIT License, see LICENSE.
+ */
+#include <exec/types.h>
+#include <exec/ports.h>
+#include <devices/timer.h>
+#include <dos/dos.h>
+#include <intuition/intuition.h>
+#include <intuition/screens.h>
+
+#include <proto/dos.h>
+#include <proto/exec.h>
+#include <proto/intuition.h>
+
+#include <string.h>
+
+#include "draw.h"
+#include "layout.h"
+#include "wbnotify.h"
+#include "windows.h"
+#include "winlist.h"
+
+#define APPNAME      "Systembar"            /**< name of the program */
+#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+
+#define INTERVAL_DEFAULT 250    /**< time between two looks at the windows (ms) */
+#define INTERVAL_MIN     50     /**< shortest interval (ms) */
+#define INTERVAL_MAX     5000   /**< longest interval (ms) */
+#define INTERVAL_FAST    100    /**< interval after a click (ms) */
+#define FAST_LOOKS       5      /**< number of looks at that interval */
+#define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
+
+/** Stack of the program (the Workbench may give only 4 KB). */
+unsigned long __stack = 16384;
+
+struct IntuitionBase *IntuitionBase = NULL; /**< V47 for HideWindow() */
+struct GfxBase *GfxBase = NULL;             /**< V39 for AllocBitMap() */
+struct Library *LayersBase = NULL;          /**< V45 for LAYERHIDDEN */
+
+/** Version string for the Version command. */
+static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION_TEXT;
+
+/** The user's settings. */
+struct Settings {
+    LONG interval;  /**< time between two looks at the windows (ms) */
+};
+
+static struct Settings settings = { INTERVAL_DEFAULT }; /**< the settings in use */
+
+static struct MsgPort port;         /**< public port, finds a running bar */
+static BOOL port_added;             /**< whether the port is in the system list */
+static struct MsgPort *timer_port;  /**< replies of the timer */
+static struct timerequest *timer;   /**< the timer, NULL if not open */
+static BOOL timer_running;          /**< whether a request is under way */
+static int fast;                    /**< remaining looks at INTERVAL_FAST */
+static int tries;                   /**< remaining attempts to open the bar */
+static struct Screen *screen;       /**< the Workbench screen, NULL while closed */
+static struct Window *win;          /**< the window of the bar, NULL while closed */
+static Canvas canvas;               /**< drawing */
+static Layout layout;               /**< geometry of the buttons */
+static BarState bar;                /**< what the bar shows */
+static int held = LAYOUT_NONE;      /**< button on which the mouse button went down */
+static const void *held_id;         /**< its window */
+static const void *pending;         /**< shown again, to be activated once visible */
+
+/**
+ * @brief Show an error in a requester.
+ * @param text The text.
+ */
+static void error(const char *text)
+{
+    struct EasyStruct es = { sizeof es, 0, (STRPTR)APPNAME, NULL, (STRPTR)"OK" };
+
+    es.es_TextFormat = (STRPTR)text;
+    if (IntuitionBase) EasyRequestArgs(NULL, &es, NULL, NULL);
+}
+
+/**
+ * @brief Register the public port, or end a bar that is already running.
+ * @return TRUE if this is the only bar.
+ */
+static BOOL single_instance(void)
+{
+    struct MsgPort *other;
+
+    port.mp_Node.ln_Type = NT_MSGPORT;
+    port.mp_Node.ln_Name = (char *)APPNAME;
+    port.mp_Flags = PA_IGNORE;
+    port.mp_SigTask = FindTask(NULL);
+    Forbid();
+    other = FindPort((STRPTR)APPNAME);
+    if (other) Signal(other->mp_SigTask, SIGBREAKF_CTRL_C);
+    else {
+        AddPort(&port);
+        port_added = TRUE;
+    }
+    Permit();
+    return port_added;
+}
+
+/** @brief Stop the timer. */
+static void stop_timer(void)
+{
+    if (timer_running) {
+        AbortIO((struct IORequest *)timer);
+        WaitIO((struct IORequest *)timer);
+        timer_running = FALSE;
+    }
+}
+
+/** @brief Start the timer (again) for the next look at the windows. */
+static void start_timer(void)
+{
+    LONG ms = settings.interval;
+
+    if (fast > 0) {
+        fast--;
+        if (ms > INTERVAL_FAST) ms = INTERVAL_FAST;
+    }
+    stop_timer();
+    timer->tr_node.io_Command = TR_ADDREQUEST;
+    timer->tr_time.tv_secs = ms / 1000;
+    timer->tr_time.tv_micro = ms % 1000 * 1000;
+    SendIO((struct IORequest *)timer);
+    timer_running = TRUE;
+}
+
+/**
+ * @brief Read the arguments of a start from the Shell.
+ * @return TRUE if they are valid (else the reason was printed).
+ */
+static BOOL read_args(void)
+{
+    LONG *args[1] = { NULL };
+    struct RDArgs *rda = ReadArgs((STRPTR)"INTERVAL/K/N", (LONG *)args, NULL);
+
+    if (!rda) {
+        PrintFault(IoErr(), (STRPTR)APPNAME);
+        return FALSE;
+    }
+    if (args[0]) settings.interval = *args[0];
+    if (settings.interval < INTERVAL_MIN) settings.interval = INTERVAL_MIN;
+    if (settings.interval > INTERVAL_MAX) settings.interval = INTERVAL_MAX;
+    FreeArgs(rda);
+    return TRUE;
+}
+
+/**
+ * @brief Open the bar on the Workbench screen.
+ * @return NULL on success, else the reason.
+ */
+static const char *open_bar(void)
+{
+    /* the lock is released once the window keeps the screen open */
+    if (!(screen = LockPubScreen((STRPTR)"Workbench"))) return "Cannot find the Workbench screen.";
+    if (draw_init(&canvas, screen)) {
+        win = OpenWindowTags(NULL,
+            WA_PubScreen, (ULONG)screen,
+            WA_Left, 0,
+            WA_Top, screen->Height - canvas.height,
+            WA_Width, canvas.width,
+            WA_Height, canvas.height,
+            WA_Borderless, TRUE,
+            WA_SmartRefresh, TRUE,
+            WA_NoCareRefresh, TRUE,
+            WA_RMBTrap, TRUE,
+            WA_ReportMouse, TRUE,
+            WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW,
+            TAG_DONE);
+    }
+    if (!win) draw_exit(&canvas);
+    UnlockPubScreen(NULL, screen);
+    if (!win) {
+        screen = NULL;
+        return "Cannot open the window.";
+    }
+    bar.pressed = LAYOUT_NONE;
+    return NULL;
+}
+
+/**
+ * @brief Show the hidden windows again and close the bar.
+ *
+ * Hidden windows must not stay behind: nobody could show them any more, and
+ * they would silently keep the screen from closing.
+ */
+static void close_bar(void)
+{
+    int i;
+
+    if (!win) return;
+    for (i = 0; i < bar.windows.count; i++) {
+        if (bar.windows.entry[i].ours) windows_show(screen, bar.windows.entry[i].id);
+    }
+    draw_exit(&canvas);
+    CloseWindow(win);
+    win = NULL;
+    screen = NULL;
+    memset(&bar, 0, sizeof bar);
+    held = LAYOUT_NONE;
+    pending = NULL;
+}
+
+/**
+ * @brief Open libraries, timer, notifications and the bar.
+ * @return TRUE on success (else a requester was shown).
+ */
+static BOOL setup(void)
+{
+    const char *problem;
+
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 47);
+    GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
+    LayersBase = OpenLibrary((STRPTR)"layers.library", 45);
+    if (!IntuitionBase || !GfxBase || !LayersBase) {
+        if (!IntuitionBase)
+            IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 36);
+        error("This program needs AmigaOS 3.2.");
+        return FALSE;
+    }
+
+    timer_port = CreateMsgPort();
+    timer = (struct timerequest *)CreateIORequest(timer_port, sizeof *timer);
+    if (timer && OpenDevice((STRPTR)TIMERNAME, UNIT_VBLANK, (struct IORequest *)timer, 0)) {
+        DeleteIORequest((struct IORequest *)timer);
+        timer = NULL;
+    }
+    if (!timer) {
+        error("Cannot open timer.device.");
+        return FALSE;
+    }
+
+    wbnotify_init();
+    if ((problem = open_bar())) {
+        error(problem);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+/** @brief Close everything setup() and single_instance() opened. */
+static void cleanup(void)
+{
+    close_bar();
+    wbnotify_exit();
+    if (timer) {
+        stop_timer();
+        CloseDevice((struct IORequest *)timer);
+        DeleteIORequest((struct IORequest *)timer);
+    }
+    if (timer_port) DeleteMsgPort(timer_port);
+    if (LayersBase) CloseLibrary(LayersBase);
+    if (GfxBase) CloseLibrary((struct Library *)GfxBase);
+    if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
+    if (port_added) RemPort(&port);
+}
+
+/** @brief Compute the geometry and draw the bar. */
+static void redraw(void)
+{
+    layout_compute(&layout, canvas.width, canvas.height, canvas.start_width,
+                   canvas.button_width, bar.windows.count);
+    draw_bar(&canvas, win, &layout, &bar);
+}
+
+/**
+ * @brief Look at the windows and draw the bar if something has changed.
+ *
+ * A click on the bar activates its own window. The window that was active
+ * before stays marked, else a second click could not hide it.
+ *
+ * @param force Draw in any case.
+ */
+static void update(BOOL force)
+{
+    static WinEntry snap[WINLIST_MAX];
+    const void *active;
+    int menus, i;
+    int count = windows_snapshot(screen, win, snap, WINLIST_MAX, &active, &menus);
+
+    if (winlist_update(&bar.windows, snap, count)) force = TRUE;
+    if (active != win && active != bar.current) {
+        bar.current = active;
+        force = TRUE;
+    }
+
+    /* the buttons may have moved under the mouse */
+    if (held >= 0) {
+        i = winlist_find(&bar.windows, held_id);
+        if (i != held) {
+            if (bar.pressed == held) bar.pressed = i < 0 ? LAYOUT_NONE : i;
+            held = i < 0 ? LAYOUT_NONE : i;
+            force = TRUE;
+        }
+    }
+
+    if (pending) {
+        i = winlist_find(&bar.windows, pending);
+        if (i < 0) pending = NULL;
+        else if (!bar.windows.entry[i].hidden) {
+            windows_activate(screen, pending);
+            pending = NULL;
+        }
+    }
+    if (force) redraw();
+
+    /* stay in front, but do not disturb menus */
+    if (!menus && windows_covered(screen, win->WLayer, NULL)) WindowToFront(win);
+}
+
+/**
+ * @brief React to a click on a window button.
+ *
+ * A hidden window is shown, a window in the background comes to the front,
+ * and the active window is hidden if nothing covers it.
+ *
+ * @param index The button.
+ */
+static void clicked(int index)
+{
+    WinEntry *e = &bar.windows.entry[index];
+
+    fast = FAST_LOOKS;
+    start_timer();
+    pending = NULL;
+    if (e->hidden) {
+        windows_show(screen, e->id);
+        pending = e->id;
+    } else if (e->id == bar.current && !windows_covered(screen, e->layer, win->WLayer)) {
+        e->ours = 1;
+        windows_hide(screen, e->id);
+        bar.current = NULL;
+    } else {
+        windows_activate(screen, e->id);
+    }
+}
+
+/**
+ * @brief Handle a message of the window.
+ * @param class Its IDCMP class.
+ * @param code Its code.
+ * @param x Horizontal mouse position.
+ * @param y Vertical mouse position.
+ */
+static void handle(ULONG class, UWORD code, int x, int y)
+{
+    int hit = layout_hit(&layout, x, y), pressed = bar.pressed;
+
+    if (class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
+        held = pressed = hit;
+        held_id = hit >= 0 ? bar.windows.entry[hit].id : NULL;
+    } else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) {
+        pressed = LAYOUT_NONE;
+        if (hit == held && hit >= 0) clicked(hit);
+        held = LAYOUT_NONE;
+    } else if (class == IDCMP_INACTIVEWINDOW) {
+        held = pressed = LAYOUT_NONE;
+    } else if (class == IDCMP_MOUSEMOVE && held != LAYOUT_NONE) {
+        pressed = hit == held ? held : LAYOUT_NONE;
+    }
+    if (pressed != bar.pressed) {
+        bar.pressed = pressed;
+        redraw();
+    }
+}
+
+/** @brief Try to open the bar after the Workbench screen was opened. */
+static void try_open(void)
+{
+    tries--;
+    if (!open_bar()) {
+        tries = 0;
+        update(TRUE);
+    }
+}
+
+/** @brief Handle all waiting notifications about the Workbench screen. */
+static void handle_notify(void)
+{
+    WbEvent event;
+
+    /* the order of closing, opening and replying matters, see wbnotify.h */
+    while ((event = wbnotify_get()) != WBN_NONE) {
+        if (event == WBN_CLOSE) {
+            close_bar();
+            tries = 0;
+        } else if (event == WBN_OPEN && !win) {
+            tries = OPEN_TRIES;
+        }
+        wbnotify_reply();
+    }
+    if (!win && tries > 0) {
+        try_open();
+        start_timer();
+    }
+}
+
+/** @brief Handle all waiting messages of the window. */
+static void handle_window(void)
+{
+    struct IntuiMessage *msg;
+
+    while ((msg = (struct IntuiMessage *)GetMsg(win->UserPort))) {
+        ULONG class = msg->Class;
+        UWORD code = msg->Code;
+        int x = msg->MouseX, y = msg->MouseY;
+
+        ReplyMsg((struct Message *)msg);
+        handle(class, code, x, y);
+    }
+}
+
+/** @brief Wait for events until Ctrl-C. */
+static void run(void)
+{
+    ULONG timersig = 1UL << timer_port->mp_SigBit;
+    ULONG got = 0;
+
+    update(TRUE);
+    start_timer();
+    while (!(got & SIGBREAKF_CTRL_C)) {
+        got = Wait((win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
+                   wbnotify_signal() | SIGBREAKF_CTRL_C);
+        handle_notify();
+        if (win) handle_window();
+        if (timer_running && CheckIO((struct IORequest *)timer)) {
+            WaitIO((struct IORequest *)timer);
+            timer_running = FALSE;
+            if (win) update(FALSE);
+            else if (tries > 0) try_open();
+            /* without a bar there is nothing to look at */
+            if (win || tries > 0) start_timer();
+        }
+    }
+}
+
+/**
+ * @brief Program start, from the Shell or the Workbench.
+ * @param argc Number of arguments, 0 when started from the Workbench.
+ * @param argv Unused, see read_args().
+ * @return A DOS return code.
+ */
+int main(int argc, char **argv)
+{
+    int rc = RETURN_OK;
+
+    if (argc > 0 && !read_args()) return RETURN_ERROR;
+    if (single_instance()) {
+        if (setup()) run();
+        else rc = RETURN_FAIL;
+    }
+    cleanup();
+    return rc;
+}
