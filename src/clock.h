@@ -27,6 +27,12 @@ BOOL clock_update(BOOL date);
 const char *clock_text(void);
 
 /**
+ * @brief The present date in the long format of the locale.
+ * @return The date, valid until the next call; "" without locale.library.
+ */
+const char *clock_long_date(void);
+
+/**
  * @brief Name of a month.
  * @param month The month, 1 to 12.
  * @return The name, valid until clock_close(); NULL without locale.library.

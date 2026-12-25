@@ -26,7 +26,8 @@ static const Key keys[] = {
     { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX },
     { "Clock",       offsetof(Settings, clock), 0, 0 },
     { "ClockDate",   offsetof(Settings, clock_date), 0, 0 },
-    { "MenuKey",     offsetof(Settings, menu_key), TEXT, MENU_KEY_SIZE }
+    { "MenuKey",     offsetof(Settings, menu_key), TEXT, MENU_KEY_SIZE },
+    { "Hints",       offsetof(Settings, hints), 0, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -38,6 +39,7 @@ void settings_defaults(Settings *s)
     s->button_width = 20;
     s->clock = 1;
     s->clock_date = 0;
+    s->hints = 1;
     strcpy(s->menu_key, "ctrl esc");
 }
 

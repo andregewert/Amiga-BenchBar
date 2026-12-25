@@ -64,6 +64,14 @@ int windows_snapshot(struct Screen *screen, struct Window *bar, WinEntry *snap, 
 int windows_covered(struct Screen *screen, const void *layer, const void *ignore);
 
 /**
+ * @brief Test whether a window is what is visible at the mouse pointer.
+ * @param screen The screen.
+ * @param win The window, one of ours.
+ * @return FALSE if something else is there or another screen is in front.
+ */
+BOOL windows_under_mouse(struct Screen *screen, const struct Window *win);
+
+/**
  * @brief Count the layers behind a layer.
  * @param screen The screen.
  * @param layer The layer; it need not exist any more.

@@ -11,7 +11,7 @@
 #define WINLIST_H
 
 #define WINLIST_MAX   64    /**< most windows the bar can show */
-#define WINLIST_TITLE 64    /**< size of a title buffer, with the final NUL */
+#define WINLIST_TITLE 128   /**< size of a title buffer, with the final NUL */
 
 #define WIN_APP_NONE    (-1)    /**< WinEntry.app: belongs to no known application */
 #define WIN_APP_UNKNOWN (-2)    /**< WinEntry.app: has to be looked up */

@@ -90,6 +90,7 @@ enum GadgetId {
     ID_ONTOP = 1,   /**< always in front */
     ID_INTERVAL,    /**< interval */
     ID_WIDTH,       /**< width of the buttons */
+    ID_HINTS,       /**< hints */
     ID_BUTTONICONS, /**< icons on the buttons */
     ID_MENUICONS,   /**< icons in the menu */
     ID_KEY,         /**< key of the menu */
@@ -107,6 +108,7 @@ static Object *on_top;          /**< checkbox: always in front */
 static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons */
 static Object *button_icons;    /**< checkbox: icons on the buttons */
+static Object *hints;           /**< checkbox: hints */
 static Object *menu_icons;      /**< checkbox: icons in the menu */
 static Object *menu_key;        /**< text: key of the menu */
 static Object *clock_on;        /**< checkbox: clock */
@@ -278,6 +280,7 @@ static Object *build(const Settings *s)
     interval = integer(ID_INTERVAL, s->interval, INTERVAL_MIN, INTERVAL_MAX, 50);
     button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
     button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
+    hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
     menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
     menu_key = NewObject(STRING_GetClass(), NULL,
         GA_ID, ID_KEY,
@@ -310,6 +313,8 @@ static Object *build(const Settings *s)
             LAYOUT_AddChild, (ULONG)on_top,
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)button_icons,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)hints,
             CHILD_WeightedHeight, 0,
             TAG_DONE),
         CHILD_WeightedHeight, 0,
@@ -390,6 +395,7 @@ static BOOL store(BOOL permanent)
     s.interval = get(interval, INTEGER_Number);
     s.button_width = get(button_width, INTEGER_Number);
     s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;
+    s.hints = get(hints, CHECKBOX_Checked) != 0;
     s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
     s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;

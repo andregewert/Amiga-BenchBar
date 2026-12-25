@@ -19,7 +19,8 @@
  *
  * A click on the clock opens a calendar (calwin.h). A click with the right
  * button opens a context menu (context.h), for a window button or for the
- * free area of the bar.
+ * free area of the bar. A mouse that rests on a window button or the clock
+ * gets a hint (tip.h).
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -52,6 +53,7 @@
 #include "prefsfile.h"
 #include "settings.h"
 #include "system.h"
+#include "tip.h"
 #include "wbnotify.h"
 #include "windows.h"
 #include "winlist.h"
@@ -256,6 +258,7 @@ static void close_bar(void)
     menu_close();
     context_close();
     calwin_close();
+    tip_close();
     if (restart_ask) FreeSysRequest(restart_ask);
     restart_ask = NULL;
     for (i = 0; i < bar.windows.count; i++) {
@@ -404,6 +407,7 @@ static void connect_appdb(void)
 /** @brief Open the start menu. */
 static void open_menu(void)
 {
+    tip_close();
     if (!connected) connect_appdb();
     if (!menu_open(&canvas, win, apps, settings.menu_icons)) return;
     bar.menu = TRUE;
@@ -527,7 +531,7 @@ static void update(BOOL force)
     if (settings.clock && clock_update(settings.clock_date)) force = TRUE;
     find_apps();
     if (active != win && !menu_owns(active) && !context_owns(active) &&
-        !calwin_owns(active) &&
+        !calwin_owns(active) && !tip_owns(active) &&
         active != bar.current) {
         bar.current = active;
         force = TRUE;
@@ -709,6 +713,7 @@ static void handle(ULONG class, UWORD code, int x, int y)
         BOOL was_open = menu_is_open(), had_calendar = calwin_is_open();
 
         if (!settings.on_top) WindowToFront(win);   /* may be partly covered */
+        tip_close();
 
         close_menu(hit == LAYOUT_START || hit == LAYOUT_CLOCK);
         if (hit == LAYOUT_START) {
@@ -770,6 +775,35 @@ static void handle_notify(void)
     }
 }
 
+/** @brief Show or close the hint for what is under the mouse. */
+static void update_tip(void)
+{
+    static const char clock_id;     /* only its address counts */
+    const void *target = NULL;
+    const char *text = "";
+    int hit, x = 0;
+
+    if (tip_owns(IntuitionBase->ActiveWindow)) {    /* the user has clicked on it */
+        tip_close();
+        windows_focus(screen, bar.current);
+        return;
+    }
+    if (settings.hints && held == LAYOUT_NONE && !menu_is_open() && !context_is_open() &&
+        !calwin_is_open() && windows_under_mouse(screen, win)) {
+        hit = layout_hit(&layout, screen->MouseX - win->LeftEdge, screen->MouseY - win->TopEdge);
+        if (hit >= 0) {
+            target = bar.windows.entry[hit].id;
+            text = bar.windows.entry[hit].title;
+            x = layout.button[hit].x;
+        } else if (hit == LAYOUT_CLOCK) {
+            target = &clock_id;
+            text = clock_long_date();
+            x = layout.clock.x;
+        }
+    }
+    tip_tick(&canvas, win, target, text, x);
+}
+
 /** @brief Regular work of the timer. */
 static void tick(void)
 {
@@ -787,6 +821,7 @@ static void tick(void)
             (context_is_open() && context_id && winlist_find(&bar.windows, context_id) < 0))
             close_menu(TRUE);
         if (!calwin_tick(IntuitionBase->ActiveWindow)) close_menu(TRUE);
+        update_tip();
     } else if (tries > 0) {
         try_open();
     }
@@ -843,6 +878,7 @@ static void open_context(int x, int hit)
     ContextItem items[4];
     int n = 0;
 
+    tip_close();
     if (hit >= 0) {
         const WinEntry *e = &bar.windows.entry[hit];
         int can = windows_abilities(screen, e->id);

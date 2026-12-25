@@ -200,6 +200,28 @@ int draw_popup_width(Canvas *c, const char *text, BOOL icon)
            (icon ? ICON_SIZE + ICON_GAP : 0);
 }
 
+int draw_tip_width(Canvas *c, const char *text)
+{
+    return TextLength(&c->rp, text, strlen(text)) + 2 * (PADDING + POPUP_BORDER);
+}
+
+void draw_tip(Canvas *c, struct Window *win, const char *text)
+{
+    const UWORD *pens = c->dri->dri_Pens;
+    struct RastPort *rp = win->RPort;
+    Box b;
+
+    SetAPen(rp, pens[BARTRIMPEN]);
+    RectFill(rp, 0, 0, win->Width - 1, win->Height - 1);
+    SetAPen(rp, pens[BARBLOCKPEN]);
+    RectFill(rp, 1, 1, win->Width - 2, win->Height - 2);
+    b.x = POPUP_BORDER;
+    b.y = POPUP_BORDER;
+    b.w = win->Width - 2 * POPUP_BORDER;
+    b.h = win->Height - 2 * POPUP_BORDER;
+    draw_label(c, rp, &b, text, pens[BARDETAILPEN], FALSE, 0);
+}
+
 void draw_popup_frame(Canvas *c, struct Window *win)
 {
     const UWORD *pens = c->dri->dri_Pens;

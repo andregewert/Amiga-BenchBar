@@ -284,7 +284,7 @@ static void test_settings(void)
     settings_defaults(&s);
     settings_parse("", &s);
     CHECK(s.on_top && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
-    CHECK(s.clock && !s.clock_date && !strcmp(s.menu_key, "ctrl esc"));
+    CHECK(s.clock && !s.clock_date && s.hints && !strcmp(s.menu_key, "ctrl esc"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
     settings_parse("MenuKey=1234567890123456789012345678901234567890123456789012345678901234", &s);
@@ -308,7 +308,7 @@ static void test_settings(void)
     CHECK(settings_write("# mine\n interval = 7 \nNew=x\n\nMENUICONS=1", &s, text, sizeof text));
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
-                        "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\n"));
+                        "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);

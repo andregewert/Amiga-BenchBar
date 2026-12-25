@@ -106,6 +106,27 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 int draw_popup_width(Canvas *c, const char *text, BOOL icon);
 
 /**
+ * @brief Width of a hint, which has one row without icon and arrow.
+ * @param c The canvas.
+ * @param text Its text.
+ * @return The width with the frame.
+ */
+int draw_tip_width(Canvas *c, const char *text);
+
+/**
+ * @brief Draw a hint, the whole window.
+ *
+ * It has the colours of Intuition's menu bar (black on white by default), so
+ * it stands out from the bar and the menus. These pens belong together: the
+ * text stays readable with any palette.
+ *
+ * @param c The canvas.
+ * @param win The window.
+ * @param text The text.
+ */
+void draw_tip(Canvas *c, struct Window *win, const char *text);
+
+/**
  * @brief Draw the frame of a menu. Has to be the first drawing in the window.
  * @param c The canvas.
  * @param win The window of the menu.

@@ -66,3 +66,6 @@ Open with _key
 ;
 MSG_ERR_KEY (//)
 "%s" does not describe a key.\nExamples: ctrl esc, lcommand space
+;
+MSG_HINTS (//)
+Show _hints

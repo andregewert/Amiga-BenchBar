@@ -17,6 +17,7 @@ In Entwicklung.
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
+- Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
 - Icons der Programme im Startmenü und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
@@ -72,6 +73,7 @@ Interval=250
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
 | `ClockDate` | Datum in der Uhr | `no` |
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
+| `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
 
 ## Startmenü und AppDb
 

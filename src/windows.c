@@ -76,6 +76,17 @@ int windows_covered(struct Screen *screen, const void *layer, const void *ignore
     return covered;
 }
 
+BOOL windows_under_mouse(struct Screen *screen, const struct Window *win)
+{
+    struct Layer *l;
+
+    if (IntuitionBase->FirstScreen != screen) return FALSE;
+    LockLayerInfo(&screen->LayerInfo);
+    l = WhichLayer(&screen->LayerInfo, screen->MouseX, screen->MouseY);
+    UnlockLayerInfo(&screen->LayerInfo);
+    return l == win->WLayer;
+}
+
 int windows_depth(struct Screen *screen, const void *layer)
 {
     struct Layer_Info *li = &screen->LayerInfo;

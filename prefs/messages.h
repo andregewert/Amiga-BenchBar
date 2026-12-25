@@ -22,7 +22,8 @@
 #define MSG_CLOCKDATE                17
 #define MSG_MENUKEY                  18
 #define MSG_ERR_KEY                  19
-#define MSG_COUNT                    20
+#define MSG_HINTS                    20
+#define MSG_COUNT                    21
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -47,6 +48,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "With _date",
     "Open with _key ",
     "\"%s\" does not describe a key.\nExamples: ctrl esc, lcommand space",
+    "Show _hints",
 };
 #endif
 

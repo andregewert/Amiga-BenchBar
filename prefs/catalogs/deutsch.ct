@@ -62,3 +62,6 @@ MSG_MENUKEY
 ;
 MSG_ERR_KEY
 "%s" beschreibt keine Taste.\nBeispiele: ctrl esc, lcommand space
+;
+MSG_HINTS
+_Hilfetexte zeigen

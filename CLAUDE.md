@@ -27,6 +27,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/clock.c/.h` | Text der Uhr nach den Formaten der Locale; geprüft in `update()` |
 | `src/calendar.c/.h` | portabel: Kalenderrechnung (Tage wie in `struct DateStamp`) |
 | `src/calwin.c/.h` | Kalenderfenster über der Uhr; Namen und erster Wochentag aus `clock.c` |
+| `src/tip.c/.h` | Hilfetext über der Leiste; `update_tip()` in `main.c` fragt die Mausposition ab, da nur das aktive Fenster Mausbewegungen bekommt |
 | `src/timeformat.c/.h` | portabel: Zeitformat der Locale ohne Sekunden |
 | `src/system.c/.h` | Dialog „Befehl ausführen“ über den ARexx-Port der Workbench, Neustart |
 | `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |

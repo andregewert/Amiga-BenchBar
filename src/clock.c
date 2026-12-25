@@ -21,7 +21,10 @@
 static struct Locale *locale;       /**< the user's formats or NULL */
 static char time_format[64];        /**< the time format without seconds */
 static char text[80];               /**< the text */
-static int length;                  /**< characters in it, while it is written */
+static char *out = text;            /**< the text that is being written */
+static int room;                    /**< its size */
+static int length;                  /**< characters in it so far */
+static char long_date[80];          /**< text of clock_long_date() */
 static LONG shown_minute = -1;      /**< minute of the text, -1: no text yet */
 static LONG shown_day;              /**< day of the text */
 static BOOL shown_date;             /**< whether the text has the date */
@@ -52,7 +55,7 @@ static void put_char(register struct Hook *hook __asm("a0"),
 {
     char ch = (char)c;
 
-    if (ch && length < (int)sizeof text - 1) text[length++] = ch;
+    if (ch && length < room - 1) out[length++] = ch;
 }
 
 /**
@@ -78,6 +81,8 @@ BOOL clock_update(BOOL date)
     shown_minute = now.ds_Minute;
     shown_day = now.ds_Days;
     shown_date = date;
+    out = text;
+    room = sizeof text;
     length = 0;
     if (locale) {
         if (date) {
@@ -101,6 +106,21 @@ BOOL clock_update(BOOL date)
 const char *clock_text(void)
 {
     return text;
+}
+
+const char *clock_long_date(void)
+{
+    struct DateStamp now;
+
+    out = long_date;
+    room = sizeof long_date;
+    length = 0;
+    if (locale) {
+        DateStamp(&now);
+        append((const char *)locale->loc_DateFormat, &now);
+    }
+    long_date[length] = 0;
+    return long_date;
 }
 
 const char *clock_month(int month)
