@@ -1,6 +1,6 @@
 /**
  * @file draw.c
- * @brief Drawing the bar in the simple style of GadTools.
+ * @brief Drawing the bar and the start menu in the simple style of GadTools.
  */
 #include <exec/types.h>
 #include <graphics/gfx.h>
@@ -16,13 +16,14 @@
 #include <string.h>
 
 #include "draw.h"
+#include "locale.h"
 
 #define PADDING 6               /**< space left and right of a label */
-#define START_LABEL "Start"     /**< label of the start button */
 
 BOOL draw_init(Canvas *c, struct Screen *screen)
 {
     struct TextFont *font;
+    const char *start = S(MSG_START);
 
     memset(c, 0, sizeof *c);
     c->screen = screen;
@@ -33,8 +34,9 @@ BOOL draw_init(Canvas *c, struct Screen *screen)
     SetFont(&c->rp, font);
     c->width = screen->Width;
     c->height = font->tf_YSize + 11;
-    c->start_width = TextLength(&c->rp, START_LABEL, strlen(START_LABEL)) + 4 * PADDING;
+    c->start_width = TextLength(&c->rp, start, strlen(start)) + 4 * PADDING;
     c->button_width = 20 * font->tf_XSize;
+    c->row_height = font->tf_YSize + 4;
 
     c->bitmap = AllocBitMap(c->width, c->height, GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH),
                             BMF_MINPLANES, screen->RastPort.BitMap);
@@ -55,14 +57,14 @@ void draw_exit(Canvas *c)
 
 /**
  * @brief Fill a box and draw a bevelled frame of one pixel.
- * @param c The canvas.
+ * @param c The canvas, for the pens.
+ * @param rp Where to draw.
  * @param b The box.
  * @param sunken Whether the box looks pressed.
  * @param fill Pen of the area.
  */
-static void draw_box(Canvas *c, const Box *b, BOOL sunken, UWORD fill)
+static void draw_box(Canvas *c, struct RastPort *rp, const Box *b, BOOL sunken, UWORD fill)
 {
-    struct RastPort *rp = &c->rp;
     const UWORD *pens = c->dri->dri_Pens;
     int x2 = b->x + b->w - 1, y2 = b->y + b->h - 1;
 
@@ -80,17 +82,17 @@ static void draw_box(Canvas *c, const Box *b, BOOL sunken, UWORD fill)
 
 /**
  * @brief Draw a text into a box, cut with "..." if it is too long.
- * @param c The canvas.
+ * @param c The canvas, for the font.
+ * @param rp Where to draw.
  * @param b The box.
  * @param text The text.
  * @param pen Its pen.
  * @param center Whether it is centred, else it starts at the left.
  * @param offset Moves the text right and down (pressed button).
  */
-static void draw_label(Canvas *c, const Box *b, const char *text, UWORD pen, BOOL center,
-                       int offset)
+static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char *text, UWORD pen,
+                       BOOL center, int offset)
 {
-    struct RastPort *rp = &c->rp;
     struct TextFont *font = c->dri->dri_Font;
     struct TextExtent te;
     int room = b->w - 2 * PADDING, len = strlen(text), dots = 0, width, x;
@@ -114,7 +116,7 @@ static void draw_label(Canvas *c, const Box *b, const char *text, UWORD pen, BOO
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
     const UWORD *pens = c->dri->dri_Pens;
-    BOOL down = s->pressed == LAYOUT_START;
+    BOOL down = s->menu || s->pressed == LAYOUT_START;
     int i;
 
     /* the bar with a bright line at its upper edge */
@@ -124,16 +126,84 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     Move(&c->rp, 0, 0);
     Draw(&c->rp, c->width - 1, 0);
 
-    draw_box(c, &l->start, down, pens[BACKGROUNDPEN]);
-    draw_label(c, &l->start, START_LABEL, pens[TEXTPEN], TRUE, down);
+    draw_box(c, &c->rp, &l->start, down, pens[BACKGROUNDPEN]);
+    draw_label(c, &c->rp, &l->start, S(MSG_START), pens[TEXTPEN], TRUE, down);
 
     for (i = 0; i < l->count; i++) {
         const WinEntry *e = &s->windows.entry[i];
         BOOL active = e->id == s->current && !e->hidden;
 
         down = s->pressed == i;
-        draw_box(c, &l->button[i], active || down, pens[active ? FILLPEN : BACKGROUNDPEN]);
-        draw_label(c, &l->button[i], e->title, pens[active ? FILLTEXTPEN : TEXTPEN], FALSE, down);
+        draw_box(c, &c->rp, &l->button[i], active || down, pens[active ? FILLPEN : BACKGROUNDPEN]);
+        draw_label(c, &c->rp, &l->button[i], e->title, pens[active ? FILLTEXTPEN : TEXTPEN],
+                   FALSE, down);
     }
     BltBitMapRastPort(c->bitmap, 0, 0, win->RPort, 0, 0, c->width, c->height, 0xC0);
+}
+
+int draw_popup_width(Canvas *c, const char *text)
+{
+    /* the arrow is about as wide as half a row */
+    return TextLength(&c->rp, text, strlen(text)) + 4 * PADDING + c->row_height / 2;
+}
+
+void draw_popup_frame(Canvas *c, struct Window *win)
+{
+    const UWORD *pens = c->dri->dri_Pens;
+    Box b = { 0, 0, win->Width, win->Height };
+
+    SetFont(win->RPort, c->dri->dri_Font);
+    draw_box(c, win->RPort, &b, FALSE, pens[BACKGROUNDPEN]);
+}
+
+/**
+ * @brief Draw an arrow.
+ * @param rp Where to draw, the pen is set.
+ * @param x Horizontal centre.
+ * @param y Vertical centre.
+ * @param size Distance from the centre to the edges.
+ * @param flags ROW_SUBMENU, ROW_UP or ROW_DOWN gives the direction.
+ */
+static void draw_arrow(struct RastPort *rp, int x, int y, int size, int flags)
+{
+    int i;
+
+    /* lines that become shorter towards the tip */
+    for (i = 0; i <= size; i++) {
+        if (flags & ROW_SUBMENU) {
+            Move(rp, x - size / 2 + i, y - size + i);
+            Draw(rp, x - size / 2 + i, y + size - i);
+        } else {
+            int line = flags & ROW_UP ? y + size / 2 - i : y - size / 2 + i;
+
+            Move(rp, x - size + i, line);
+            Draw(rp, x + size - i, line);
+        }
+    }
+}
+
+void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int flags)
+{
+    const UWORD *pens = c->dri->dri_Pens;
+    struct RastPort *rp = win->RPort;
+    BOOL active = (flags & ROW_ACTIVE) && !(flags & ROW_DISABLED);
+    UWORD pen = pens[active ? FILLTEXTPEN : TEXTPEN];
+    int size = c->row_height / 4;
+    Box b;
+
+    b.x = POPUP_BORDER;
+    b.y = POPUP_BORDER + row * c->row_height;
+    b.w = win->Width - 2 * POPUP_BORDER;
+    b.h = c->row_height;
+    SetAPen(rp, pens[active ? FILLPEN : BACKGROUNDPEN]);
+    RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+    if (flags & ROW_SUBMENU) {
+        SetAPen(rp, pen);
+        draw_arrow(rp, b.x + b.w - PADDING - size, b.y + b.h / 2, size, ROW_SUBMENU);
+        b.w -= 2 * size + PADDING;
+    } else if (flags & (ROW_UP | ROW_DOWN)) {
+        SetAPen(rp, pen);
+        draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, size, flags);
+    }
+    draw_label(c, rp, &b, text, pen, FALSE, 0);
 }

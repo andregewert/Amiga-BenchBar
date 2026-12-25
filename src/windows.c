@@ -119,3 +119,13 @@ void windows_activate(struct Screen *screen, const void *id)
     }
     Permit();
 }
+
+void windows_focus(struct Screen *screen, const void *id)
+{
+    struct Window *w;
+
+    if (!id) return;
+    Forbid();
+    if ((w = find_window(screen, id)) && !(w->WLayer->Flags & LAYERHIDDEN)) ActivateWindow(w);
+    Permit();
+}

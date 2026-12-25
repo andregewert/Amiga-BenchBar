@@ -7,7 +7,10 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - A click on a button brings the window to the front and activates it
 - A click on the button of the active, uncovered window hides it ("minimise"), another click
   shows it again
-- Start button as a placeholder, without a function yet
+- Start menu with the installed applications, sorted by category; operated with the mouse or the
+  cursor keys, Return and Esc
+- **AppDb**: independent commodity that knows the installed applications, usable by other programs,
+  too (see below)
 
 ## Requirements
 
@@ -28,6 +31,44 @@ Run >NIL: Systembar [INTERVAL <ms>]
 
 To quit, start Systembar a second time or use `Break` (Ctrl-C). Hidden windows are shown again.
 
+## Start menu and AppDb
+
+The applications are `.desktop` files in `SYS:S/Applications`, modelled on the
+[freedesktop.org standard](https://specifications.freedesktop.org/desktop-entry/latest/). Examples
+for programs of AmigaOS 3.2 are in `bin/Applications`, just copy them there.
+
+```
+[Desktop Entry]
+Type=Application
+Name=Clock
+Name[deutsch]=Uhr
+Exec=SYS:Utilities/Clock
+Categories=Utility;
+```
+
+| Key | Meaning |
+|---|---|
+| `Name`, `GenericName`, `Comment`, `Icon` | texts and icon, translatable with the language name of Locale |
+| `Exec` | program with arguments; arguments with spaces in `"` |
+| `Path` | current directory (Shell start), else the drawer of the program |
+| `TryExec` | only show the entry if this file exists |
+| `Categories` | submenu: `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` |
+| `Terminal` | `true`: start in a console window |
+| `NoDisplay`, `Hidden` | `true`: not shown in the menu, or ignored completely |
+| `X-Amiga-Launch` | `Workbench`: like a double click (tool types, stack of the icon, no arguments), `Shell`: as a command. Default: Workbench if the program has an icon and `Exec` no arguments |
+
+The files are ISO-8859-1, not UTF-8. Systembar starts AppDb itself if it is in the same drawer or
+in `C:`. Exchange can end it.
+
+| Command | Effect |
+|---|---|
+| `Run >NIL: AppDb [DRAWER <path>]` | start, with another drawer if wanted |
+| `AppDb RESCAN` | read the files again, if the file system does not report changes |
+| `AppDb CHECK` | list wrong files |
+| `AppDb QUIT` | quit |
+
+Your own programs use AppDb with `appdb/include/appdb.h` and `appdb/client/appdb_client.c`.
+
 ## Known behaviour
 
 When the Workbench screen is closed and opened again (e.g. after changing the screen mode), hidden
@@ -39,8 +80,8 @@ Needs bebbo's amiga-gcc and the NDK 3.2 in `/opt/amiga`.
 
 ```
 git submodule update --init
-make          # bin/Systembar
-make check    # host test
+make          # bin/
+make check    # host tests
 ```
 
 ## License

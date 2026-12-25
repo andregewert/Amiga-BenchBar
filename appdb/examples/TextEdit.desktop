@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TextEdit
+Comment=Text editor
+Comment[deutsch]=Texteditor
+Exec=SYS:Tools/TextEdit
+TryExec=SYS:Tools/TextEdit
+Categories=Utility;TextEditor;

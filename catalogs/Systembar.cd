@@ -1,0 +1,65 @@
+; Systembar.cd - catalog description of Systembar (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py.
+;
+MSG_OK (//)
+OK
+;
+MSG_START (//)
+Start
+;
+MSG_ERR_VERSION (//)
+This program needs AmigaOS 3.2.
+;
+MSG_ERR_TIMER (//)
+Cannot open timer.device.
+;
+MSG_ERR_SCREEN (//)
+Cannot find the Workbench screen.
+;
+MSG_ERR_WINDOW (//)
+Cannot open the window.
+;
+; the start menu
+MSG_NO_APPS (//)
+No applications
+;
+MSG_NO_APPDB (//)
+AppDb is not running
+;
+; the submenus, in the order of enum MenuCategory (startmenu.h)
+MSG_CAT_FIRST (//)
+Accessories
+;
+MSG_CAT_DEVELOPMENT (//)
+Development
+;
+MSG_CAT_EDUCATION (//)
+Education
+;
+MSG_CAT_GAME (//)
+Games
+;
+MSG_CAT_GRAPHICS (//)
+Graphics
+;
+MSG_CAT_NETWORK (//)
+Internet
+;
+MSG_CAT_OFFICE (//)
+Office
+;
+MSG_CAT_SCIENCE (//)
+Science
+;
+MSG_CAT_MEDIA (//)
+Sound & Video
+;
+MSG_CAT_SYSTEM (//)
+System
+;
+MSG_CAT_SETTINGS (//)
+Preferences
+;
+MSG_CAT_OTHER (//)
+Other

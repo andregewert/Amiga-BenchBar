@@ -1,11 +1,12 @@
 /**
  * @file hosttest.c
- * @brief Host test of the portable modules (window list, layout).
+ * @brief Host test of the portable modules (window list, layout, start menu).
  */
 #include <stdio.h>
 #include <string.h>
 
 #include "layout.h"
+#include "startmenu.h"
 #include "winlist.h"
 
 static int failed;  /**< number of failed checks */
@@ -95,6 +96,56 @@ static void test_layout(void)
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
 }
 
+/** @brief Categories of the start menu. */
+static void test_startmenu(void)
+{
+    static AppEntry e[5];
+    AppList l = { 5, e };
+    int cats[CAT_COUNT];
+    short index[5];
+
+    CHECK(startmenu_category("TextEditor;Utility;") == CAT_UTILITY);
+    CHECK(startmenu_category("Video") == CAT_MEDIA);
+    CHECK(startmenu_category("Util;Games;") == CAT_OTHER && startmenu_category(NULL) == CAT_OTHER);
+    e[0].categories = "Game;";
+    e[2].categories = "X;Game;Utility;";
+    e[3].categories = "Office;";
+    e[3].flags = APPF_NODISPLAY;
+    e[4].categories = "Game";
+    CHECK(startmenu_categories(&l, cats) == 2 && cats[0] == CAT_GAME && cats[1] == CAT_OTHER);
+    CHECK(startmenu_apps(&l, CAT_GAME, index, 5) == 3 && index[1] == 2 && index[2] == 4);
+    CHECK(startmenu_apps(&l, CAT_GAME, index, 2) == 2);
+}
+
+/** @brief Scrolling of menus: every item can be reached, nothing else is shown. */
+static void test_menuview(void)
+{
+    MenuView v;
+    int count, rows, r, i;
+
+    for (count = 1; count < 30; count++) {
+        for (rows = 3; rows < 12; rows++) {
+            menuview_init(&v, count, rows);
+            CHECK(v.rows <= rows && v.rows <= count);
+            for (i = count - 1; i >= 0; i--) {
+                int seen = 0;
+
+                menuview_show(&v, i);
+                for (r = -1; r <= v.rows; r++) {
+                    int item = menuview_item(&v, r);
+                    CHECK(item < count);
+                    CHECK(item != ITEM_NONE || r < 0 || r >= v.rows);
+                    seen += item == i;
+                }
+                CHECK(seen == 1);
+            }
+            CHECK(v.top == 0 && !menuview_scroll(&v, ITEM_UP));
+            for (i = 0; menuview_scroll(&v, ITEM_DOWN); i++) ;
+            CHECK(i == (count > rows ? count - (rows - 2) : 0));
+        }
+    }
+}
+
 /**
  * @brief Run all tests.
  * @return 0 if all checks passed.
@@ -103,6 +154,8 @@ int main(void)
 {
     test_winlist();
     test_layout();
+    test_startmenu();
+    test_menuview();
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;
 }

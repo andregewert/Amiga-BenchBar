@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Name[deutsch]=Uhr
+Comment=Clock
+Comment[deutsch]=Uhr
+Exec=SYS:Utilities/Clock
+TryExec=SYS:Utilities/Clock
+Categories=Utility;Clock;

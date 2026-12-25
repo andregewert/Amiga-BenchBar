@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=IControl
+Comment=Behaviour of windows and screens
+Comment[deutsch]=Verhalten von Fenstern und Bildschirmen
+Exec=SYS:Prefs/IControl
+TryExec=SYS:Prefs/IControl
+Categories=Settings;

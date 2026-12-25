@@ -3,6 +3,7 @@ build/
 bin/
 dist/
 test/hosttest
+test/appdbtest
 *.o
 *.debug
 

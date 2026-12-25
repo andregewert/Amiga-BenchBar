@@ -13,6 +13,9 @@
  * When the Workbench screen is closed, the bar closes its window and opens
  * it again on the new screen (see wbnotify.h).
  *
+ * The start menu shows the applications that AppDb knows (appdb.h). The bar
+ * starts AppDb if necessary and keeps the last list when AppDb quits.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */
@@ -29,8 +32,11 @@
 
 #include <string.h>
 
+#include "appdb.h"
 #include "draw.h"
 #include "layout.h"
+#include "locale.h"
+#include "menu.h"
 #include "wbnotify.h"
 #include "windows.h"
 #include "winlist.h"
@@ -44,6 +50,7 @@
 #define INTERVAL_FAST    100    /**< interval after a click (ms) */
 #define FAST_LOOKS       5      /**< number of looks at that interval */
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
+#define APPDB_TRIES      60     /**< attempts to reach AppDb after starting it */
 
 /** Stack of the program (the Workbench may give only 4 KB). */
 unsigned long __stack = 16384;
@@ -71,6 +78,10 @@ static int fast;                    /**< remaining looks at INTERVAL_FAST */
 static int tries;                   /**< remaining attempts to open the bar */
 static struct Screen *screen;       /**< the Workbench screen, NULL while closed */
 static struct Window *win;          /**< the window of the bar, NULL while closed */
+static BYTE apps_bit = -1;          /**< signal of AppDb */
+static const AppList *apps;         /**< the applications or NULL */
+static BOOL connected;              /**< whether AppDb tells us about changes */
+static int appdb_tries;             /**< remaining attempts to reach AppDb */
 static Canvas canvas;               /**< drawing */
 static Layout layout;               /**< geometry of the buttons */
 static BarState bar;                /**< what the bar shows */
@@ -80,13 +91,13 @@ static const void *pending;         /**< shown again, to be activated once visib
 
 /**
  * @brief Show an error in a requester.
- * @param text The text.
+ * @param text Number of the text.
  */
-static void error(const char *text)
+static void error(LONG text)
 {
-    struct EasyStruct es = { sizeof es, 0, (STRPTR)APPNAME, NULL, (STRPTR)"OK" };
+    struct EasyStruct es = { sizeof es, 0, (STRPTR)APPNAME, NULL, (STRPTR)S(MSG_OK) };
 
-    es.es_TextFormat = (STRPTR)text;
+    es.es_TextFormat = (STRPTR)S(text);
     if (IntuitionBase) EasyRequestArgs(NULL, &es, NULL, NULL);
 }
 
@@ -128,8 +139,8 @@ static void start_timer(void)
 {
     LONG ms = settings.interval;
 
-    if (fast > 0) {
-        fast--;
+    if (fast > 0 || menu_is_open()) {
+        if (fast > 0) fast--;
         if (ms > INTERVAL_FAST) ms = INTERVAL_FAST;
     }
     stop_timer();
@@ -162,12 +173,12 @@ static BOOL read_args(void)
 
 /**
  * @brief Open the bar on the Workbench screen.
- * @return NULL on success, else the reason.
+ * @return 0 on success, else the number of the message with the reason.
  */
-static const char *open_bar(void)
+static LONG open_bar(void)
 {
     /* the lock is released once the window keeps the screen open */
-    if (!(screen = LockPubScreen((STRPTR)"Workbench"))) return "Cannot find the Workbench screen.";
+    if (!(screen = LockPubScreen((STRPTR)"Workbench"))) return MSG_ERR_SCREEN;
     if (draw_init(&canvas, screen)) {
         win = OpenWindowTags(NULL,
             WA_PubScreen, (ULONG)screen,
@@ -187,10 +198,10 @@ static const char *open_bar(void)
     UnlockPubScreen(NULL, screen);
     if (!win) {
         screen = NULL;
-        return "Cannot open the window.";
+        return MSG_ERR_WINDOW;
     }
     bar.pressed = LAYOUT_NONE;
-    return NULL;
+    return 0;
 }
 
 /**
@@ -204,6 +215,7 @@ static void close_bar(void)
     int i;
 
     if (!win) return;
+    menu_close();
     for (i = 0; i < bar.windows.count; i++) {
         if (bar.windows.entry[i].ours) windows_show(screen, bar.windows.entry[i].id);
     }
@@ -222,7 +234,7 @@ static void close_bar(void)
  */
 static BOOL setup(void)
 {
-    const char *problem;
+    LONG problem;
 
     IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 47);
     GfxBase = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
@@ -230,7 +242,7 @@ static BOOL setup(void)
     if (!IntuitionBase || !GfxBase || !LayersBase) {
         if (!IntuitionBase)
             IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 36);
-        error("This program needs AmigaOS 3.2.");
+        error(MSG_ERR_VERSION);
         return FALSE;
     }
 
@@ -241,10 +253,11 @@ static BOOL setup(void)
         timer = NULL;
     }
     if (!timer) {
-        error("Cannot open timer.device.");
+        error(MSG_ERR_TIMER);
         return FALSE;
     }
 
+    apps_bit = AllocSignal(-1);
     wbnotify_init();
     if ((problem = open_bar())) {
         error(problem);
@@ -258,6 +271,9 @@ static void cleanup(void)
 {
     close_bar();
     wbnotify_exit();
+    if (connected) appdb_unsubscribe();
+    appdb_release(apps);
+    if (apps_bit != -1) FreeSignal(apps_bit);
     if (timer) {
         stop_timer();
         CloseDevice((struct IORequest *)timer);
@@ -279,6 +295,69 @@ static void redraw(void)
 }
 
 /**
+ * @brief Close the start menu.
+ * @param refocus Give the window that was active before the focus back.
+ */
+static void close_menu(BOOL refocus)
+{
+    if (!menu_is_open()) return;
+    menu_close();
+    bar.menu = FALSE;
+    if (refocus) windows_focus(screen, bar.current);
+    redraw();
+}
+
+/**
+ * @brief Get the current list of AppDb.
+ *
+ * If AppDb has quit, the old list stays.
+ */
+static void get_apps(void)
+{
+    const AppList *list = apps_bit != -1 ? appdb_get(1UL << apps_bit) : NULL;
+
+    connected = list != NULL;
+    if (!list) return;
+    appdb_tries = 0;
+    close_menu(TRUE);       /* it shows the old list */
+    appdb_release(apps);
+    apps = list;
+}
+
+/** @brief Connect to AppDb; start it if it is not running. */
+static void connect_appdb(void)
+{
+    get_apps();
+    if (!connected && !appdb_tries && appdb_start()) appdb_tries = APPDB_TRIES;
+}
+
+/** @brief Open the start menu. */
+static void open_menu(void)
+{
+    if (!connected) connect_appdb();
+    if (!menu_open(&canvas, win, apps)) return;
+    bar.menu = TRUE;
+    redraw();
+    start_timer();
+}
+
+/**
+ * @brief Carry out what the user has chosen in the start menu.
+ * @param action The choice.
+ */
+static void menu_action(MenuAction action)
+{
+    if (action == MENU_LAUNCH) {
+        const char *id = menu_choice();     /* in the list, not in the menu */
+
+        close_menu(FALSE);
+        if (appdb_launch(id) != APPDB_OK) DisplayBeep(screen);
+    } else if (action == MENU_CANCEL) {
+        close_menu(TRUE);
+    }
+}
+
+/**
  * @brief Look at the windows and draw the bar if something has changed.
  *
  * A click on the bar activates its own window. The window that was active
@@ -294,7 +373,7 @@ static void update(BOOL force)
     int count = windows_snapshot(screen, win, snap, WINLIST_MAX, &active, &menus);
 
     if (winlist_update(&bar.windows, snap, count)) force = TRUE;
-    if (active != win && active != bar.current) {
+    if (active != win && !menu_owns(active) && active != bar.current) {
         bar.current = active;
         force = TRUE;
     }
@@ -361,7 +440,30 @@ static void handle(ULONG class, UWORD code, int x, int y)
 {
     int hit = layout_hit(&layout, x, y), pressed = bar.pressed;
 
+    /* the mouse was pressed on the start button and dragged into the menu */
+    if (held == LAYOUT_START && menu_is_open() &&
+        (class == IDCMP_MOUSEMOVE || class == IDCMP_MOUSEBUTTONS)) {
+        BOOL released = class == IDCMP_MOUSEBUTTONS && code == SELECTUP;
+
+        if (released) held = LAYOUT_NONE;
+        if (code != SELECTDOWN || class == IDCMP_MOUSEMOVE) {
+            menu_action(menu_mouse(x + win->LeftEdge, y + win->TopEdge, released));
+            return;
+        }
+    }
+
     if (class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
+        BOOL was_open = menu_is_open();
+
+        close_menu(hit == LAYOUT_START);
+        if (hit == LAYOUT_START) {
+            held = LAYOUT_NONE;
+            if (!was_open) {
+                open_menu();
+                held = LAYOUT_START;
+            }
+            return;
+        }
         held = pressed = hit;
         held_id = hit >= 0 ? bar.windows.entry[hit].id : NULL;
     } else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) {
@@ -410,6 +512,22 @@ static void handle_notify(void)
     }
 }
 
+/** @brief Regular work of the timer. */
+static void tick(void)
+{
+    if (appdb_tries > 0) {
+        appdb_tries--;
+        if (appdb_running()) get_apps();
+    }
+    if (win) {
+        update(FALSE);
+        /* bar.current is up to date now, for the focus */
+        menu_action(menu_tick(IntuitionBase->ActiveWindow));
+    } else if (tries > 0) {
+        try_open();
+    }
+}
+
 /** @brief Handle all waiting messages of the window. */
 static void handle_window(void)
 {
@@ -429,20 +547,23 @@ static void handle_window(void)
 static void run(void)
 {
     ULONG timersig = 1UL << timer_port->mp_SigBit;
+    ULONG appsig = apps_bit != -1 ? 1UL << apps_bit : 0;
     ULONG got = 0;
 
     update(TRUE);
+    connect_appdb();
     start_timer();
     while (!(got & SIGBREAKF_CTRL_C)) {
         got = Wait((win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
-                   wbnotify_signal() | SIGBREAKF_CTRL_C);
+                   wbnotify_signal() | menu_signals() | appsig | SIGBREAKF_CTRL_C);
         handle_notify();
         if (win) handle_window();
+        if (menu_is_open()) menu_action(menu_events());
+        if (got & appsig) get_apps();
         if (timer_running && CheckIO((struct IORequest *)timer)) {
             WaitIO((struct IORequest *)timer);
             timer_running = FALSE;
-            if (win) update(FALSE);
-            else if (tries > 0) try_open();
+            tick();
             /* without a bar there is nothing to look at */
             if (win || tries > 0) start_timer();
         }
@@ -460,10 +581,12 @@ int main(int argc, char **argv)
     int rc = RETURN_OK;
 
     if (argc > 0 && !read_args()) return RETURN_ERROR;
+    locale_open();
     if (single_instance()) {
         if (setup()) run();
         else rc = RETURN_FAIL;
     }
     cleanup();
+    locale_close();
     return rc;
 }

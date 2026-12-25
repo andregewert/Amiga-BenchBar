@@ -2,7 +2,8 @@
 
 Taskleiste nach dem Vorbild von Windows 95/98 für die Workbench von AmigaOS 3.2, cross-kompiliert
 mit bebbos amiga-gcc. Kein ReAction, kein GadTools: ein randloses Intuition-Fenster, in das direkt
-gezeichnet wird. Überblick in `README.de.md`.
+gezeichnet wird. Dazu das eigenständige Commodity **AppDb** (`appdb/`), die Datenbank der
+installierten Programme (`.desktop`-Dateien). Überblick in `README.de.md`.
 
 Gemeinsame Regeln aller Amiga-Projekte kommen aus dem Submodule `amiga-devkit`:
 
@@ -19,14 +20,23 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/winlist.c/.h` | portabel: Fenster der Leiste in stabiler Reihenfolge, Abgleich mit Schnappschüssen |
 | `src/layout.c/.h` | portabel: Geometrie der Knöpfe, Treffertest |
 | `src/windows.c/.h` | Schnappschuss der Fenster des Screens, Verstecken/Zeigen/Aktivieren; im Header steht, was über `HideWindow()` und `ShowWindow()` in V47 bekannt ist |
-| `src/draw.c/.h` | gesamtes Aussehen: zeichnet in eine Bitmap und kopiert sie ins Fenster |
+| `src/draw.c/.h` | gesamtes Aussehen von Leiste (über eine Bitmap) und Menü (direkt ins Fenster) |
+| `src/startmenu.c/.h` | portabel: Kategorien, Programme je Kategorie, Blättern in langen Menüs |
+| `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten |
+| `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
+| `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
+| `appdb/client/appdb_client.c` | Client-Modul zum Einbinden in andere Programme |
+| `appdb/src/desktop.c/.h` | portabel: Parser der Desktop-Dateien, `Exec` → AmigaDOS-Befehlszeile |
+| `appdb/src/packlist.c/.h` | portabel: Liste sortieren und in einen Speicherblock packen |
+| `appdb/src/scan.c`, `launch.c`, `main.c` | Verzeichnis lesen, Programme starten (eigener Prozess), Commodity |
+| `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, `struct Settings`, Fenster, Timer-Abfrage, Mausklicks |
-| `test/hosttest.c` | Host-Test (ASan/UBSan) von winlist und layout |
+| `test/hosttest.c`, `appdb/test/appdbtest.c` | Host-Tests (ASan/UBSan) der portablen Module |
 
 ## Regeln
 
-- `winlist.c` und `layout.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `desktop.c` und `packlist.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -36,5 +46,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Noch offen: Ablage der Einstellungen (Idee: eigener Voreinsteller, Datei in `ENVARC:`), „immer im
   Vordergrund“ als Einstellung. Bis dahin gibt es nur das Shell-Argument `INTERVAL`.
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
-- Noch offen: Texte sind fest im Code („Start“, Fehlermeldungen), Kataloge wie in
-  Amiga-Solitaire folgen mit dem Startmenü.
+- Kein sichtbarer Text fest im Code: `catalogs/Systembar.cd` bzw. `appdb/catalogs/AppDb.cd`, dazu die
+  `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
+  von `enum MenuCategory`.
+- AppDb hängt nicht von Systembar ab und soll in ein eigenes Repository, sobald die Schnittstelle
+  stabil ist: nichts aus `src/` in `appdb/` einbinden.
+- Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.
+- Noch offen (abgesprochen): Icons im Startmenü, Zuordnung Fenster → Programm (zuerst über den Namen des
+  Prozesses, `StartupWMClass`, zuletzt `X-Amiga-WindowTitle`), ARexx-Port für AppDb.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Locale
+Name[deutsch]=Sprache und Land
+Comment=Language and country
+Comment[deutsch]=Sprache und Land
+Exec=SYS:Prefs/Locale
+TryExec=SYS:Prefs/Locale
+Categories=Settings;

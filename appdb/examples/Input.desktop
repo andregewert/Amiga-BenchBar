@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Input
+Name[deutsch]=Eingabe
+Comment=Mouse and keyboard
+Comment[deutsch]=Maus und Tastatur
+Exec=SYS:Prefs/Input
+TryExec=SYS:Prefs/Input
+Categories=Settings;

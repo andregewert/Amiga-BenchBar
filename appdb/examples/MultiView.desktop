@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MultiView
+Comment=Viewer for texts, pictures and sounds
+Comment[deutsch]=Betrachter für Texte, Bilder und Klänge
+Exec=SYS:Utilities/MultiView
+TryExec=SYS:Utilities/MultiView
+Categories=Utility;Viewer;

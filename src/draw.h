@@ -26,6 +26,7 @@ typedef struct Canvas {
     int height;                 /**< height of the bar, from the screen font */
     int start_width;            /**< width of the start button */
     int button_width;           /**< wanted width of a window button */
+    int row_height;             /**< height of a menu row */
 } Canvas;
 
 /** What the bar shows. */
@@ -33,6 +34,7 @@ typedef struct BarState {
     WinList windows;            /**< the windows */
     const void *current;        /**< the window shown as active, or NULL */
     int pressed;                /**< button held down (see layout_hit()) */
+    BOOL menu;                  /**< whether the start menu is open */
 } BarState;
 
 /**
@@ -57,5 +59,41 @@ void draw_exit(Canvas *c);
  * @param s What to show.
  */
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s);
+
+#define POPUP_BORDER 2  /**< width of the frame of a menu */
+
+/** @name Flags of a menu row */
+/** @{ */
+#define ROW_ACTIVE   1  /**< under the mouse */
+#define ROW_SUBMENU  2  /**< arrow to the right */
+#define ROW_UP       4  /**< arrow for scrolling up, no label */
+#define ROW_DOWN     8  /**< arrow for scrolling down, no label */
+#define ROW_DISABLED 16 /**< cannot be chosen */
+/** @} */
+
+/**
+ * @brief Width of a menu row.
+ * @param c The canvas.
+ * @param text Its label.
+ * @return The width with all spaces and the arrow.
+ */
+int draw_popup_width(Canvas *c, const char *text);
+
+/**
+ * @brief Draw the frame of a menu. Has to be the first drawing in the window.
+ * @param c The canvas.
+ * @param win The window of the menu.
+ */
+void draw_popup_frame(Canvas *c, struct Window *win);
+
+/**
+ * @brief Draw a row of a menu.
+ * @param c The canvas.
+ * @param win The window of the menu.
+ * @param row Number of the row.
+ * @param text The label.
+ * @param flags ROW_...
+ */
+void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int flags);
 
 #endif

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ShowConfig
+Comment=Information about the hardware
+Comment[deutsch]=Informationen zur Hardware
+Exec=SYS:Tools/ShowConfig
+TryExec=SYS:Tools/ShowConfig
+Categories=System;

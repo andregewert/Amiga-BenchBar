@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[deutsch]=Taschenrechner
+Comment=Calculator
+Comment[deutsch]=Taschenrechner
+Exec=SYS:Tools/Calculator
+TryExec=SYS:Tools/Calculator
+Categories=Utility;Calculator;

@@ -1,0 +1,36 @@
+; AppDb.cd - catalog description of AppDb (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. Keep the
+; format specifiers and their order in translations.
+;
+MSG_OK (//)
+OK
+;
+MSG_CX_DESCR (//)
+Database of installed applications
+;
+; name, program, reason
+MSG_ERR_LAUNCH (//)
+Cannot start "%s".\n%s\n%s
+;
+MSG_NOTRUNNING (//)
+AppDb is not running.
+;
+; output of AppDb CHECK, after the name of the file
+MSG_CHECK_READ (//)
+cannot be read or is too large
+;
+MSG_CHECK_MEMORY (//)
+not enough memory
+;
+MSG_CHECK_GROUP (//)
+the group [Desktop Entry] is missing
+;
+MSG_CHECK_KEY (//)
+Type, Name or Exec is missing
+;
+MSG_CHECK_EXEC (//)
+Exec has a wrong quote or field code or is too long
+;
+MSG_CHECK_TRYEXEC (//)
+skipped, the program of TryExec is not installed

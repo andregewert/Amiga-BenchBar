@@ -1,0 +1,63 @@
+## version $VER: Systembar.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_OK
+OK
+;
+MSG_START
+Start
+;
+MSG_ERR_VERSION
+Dieses Programm braucht AmigaOS 3.2.
+;
+MSG_ERR_TIMER
+timer.device lässt sich nicht öffnen.
+;
+MSG_ERR_SCREEN
+Der Workbench-Bildschirm wurde nicht gefunden.
+;
+MSG_ERR_WINDOW
+Das Fenster lässt sich nicht öffnen.
+;
+MSG_NO_APPS
+Keine Programme
+;
+MSG_NO_APPDB
+AppDb läuft nicht
+;
+MSG_CAT_FIRST
+Zubehör
+;
+MSG_CAT_DEVELOPMENT
+Entwicklung
+;
+MSG_CAT_EDUCATION
+Bildung
+;
+MSG_CAT_GAME
+Spiele
+;
+MSG_CAT_GRAPHICS
+Grafik
+;
+MSG_CAT_NETWORK
+Internet
+;
+MSG_CAT_OFFICE
+Büro
+;
+MSG_CAT_SCIENCE
+Wissenschaft
+;
+MSG_CAT_MEDIA
+Klang & Video
+;
+MSG_CAT_SYSTEM
+System
+;
+MSG_CAT_SETTINGS
+Voreinstellungen
+;
+MSG_CAT_OTHER
+Sonstige

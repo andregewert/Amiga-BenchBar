@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ScreenMode
+Name[deutsch]=Bildschirmmodus
+Comment=Mode of the Workbench screen
+Comment[deutsch]=Modus des Workbench-Bildschirms
+Exec=SYS:Prefs/ScreenMode
+TryExec=SYS:Prefs/ScreenMode
+Categories=Settings;

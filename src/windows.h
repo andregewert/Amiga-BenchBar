@@ -71,4 +71,11 @@ void windows_show(struct Screen *screen, const void *id);
  */
 void windows_activate(struct Screen *screen, const void *id);
 
+/**
+ * @brief Activate a window without moving it.
+ * @param screen The screen.
+ * @param id The window or NULL.
+ */
+void windows_focus(struct Screen *screen, const void *id);
+
 #endif

@@ -8,7 +8,10 @@ In Entwicklung.
 - Klick auf einen Knopf holt das Fenster nach vorn und aktiviert es
 - Klick auf den Knopf des aktiven, unverdeckten Fensters versteckt es („minimieren“), ein weiterer
   Klick zeigt es wieder
-- Start-Knopf als Platzhalter, noch ohne Funktion
+- Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
+  Cursortasten, Return und Esc
+- **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
+  Programme nutzbar (siehe unten)
 
 ## Voraussetzungen
 
@@ -30,6 +33,44 @@ Run >NIL: Systembar [INTERVAL <ms>]
 Beenden: Systembar ein zweites Mal starten oder `Break` (Ctrl-C). Versteckte Fenster werden dabei
 wieder angezeigt.
 
+## Startmenü und AppDb
+
+Die Programme stehen als `.desktop`-Dateien in `SYS:S/Applications`, angelehnt an den
+[Standard von freedesktop.org](https://specifications.freedesktop.org/desktop-entry/latest/).
+Beispiele für Programme von AmigaOS 3.2 liegen in `bin/Applications`, einfach dorthin kopieren.
+
+```
+[Desktop Entry]
+Type=Application
+Name=Clock
+Name[deutsch]=Uhr
+Exec=SYS:Utilities/Clock
+Categories=Utility;
+```
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `Name`, `GenericName`, `Comment`, `Icon` | Texte und Icon, übersetzbar mit dem Namen der Sprache aus Locale |
+| `Exec` | Programm mit Argumenten; Argumente mit Leerzeichen in `"` |
+| `Path` | aktuelles Verzeichnis (Shell-Start), sonst die Schublade des Programms |
+| `TryExec` | Eintrag nur zeigen, wenn diese Datei existiert |
+| `Categories` | Untermenü: `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` |
+| `Terminal` | `true`: in einem Konsolenfenster starten |
+| `NoDisplay`, `Hidden` | `true`: nicht im Menü zeigen bzw. ganz ignorieren |
+| `X-Amiga-Launch` | `Workbench`: wie per Doppelklick (Tooltypes, Stack aus dem Icon, ohne Argumente), `Shell`: als Befehl. Ohne Angabe Workbench, wenn das Programm ein Icon und `Exec` keine Argumente hat |
+
+Die Dateien sind ISO-8859-1, nicht UTF-8. Systembar startet AppDb selbst, wenn es im selben
+Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.
+
+| Befehl | Wirkung |
+|---|---|
+| `Run >NIL: AppDb [DRAWER <Pfad>]` | starten, auf Wunsch mit einem anderen Verzeichnis |
+| `AppDb RESCAN` | Dateien neu einlesen, falls das Dateisystem Änderungen nicht meldet |
+| `AppDb CHECK` | fehlerhafte Dateien auflisten |
+| `AppDb QUIT` | beenden |
+
+Eigene Programme benutzen AppDb über `appdb/include/appdb.h` und `appdb/client/appdb_client.c`.
+
 ## Bekanntes Verhalten
 
 Wird der Workbench-Bildschirm geschlossen und neu geöffnet (z. B. beim Wechsel des
@@ -41,8 +82,8 @@ Braucht bebbos amiga-gcc und das NDK 3.2 unter `/opt/amiga`.
 
 ```
 git submodule update --init
-make          # bin/Systembar
-make check    # Host-Test
+make          # bin/
+make check    # Host-Tests
 ```
 
 ## Lizenz

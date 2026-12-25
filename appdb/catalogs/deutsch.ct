@@ -1,0 +1,33 @@
+## version $VER: AppDb.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_OK
+OK
+;
+MSG_CX_DESCR
+Datenbank der installierten Programme
+;
+MSG_ERR_LAUNCH
+"%s" kann nicht gestartet werden.\n%s\n%s
+;
+MSG_NOTRUNNING
+AppDb läuft nicht.
+;
+MSG_CHECK_READ
+nicht lesbar oder zu groß
+;
+MSG_CHECK_MEMORY
+nicht genug Speicher
+;
+MSG_CHECK_GROUP
+die Gruppe [Desktop Entry] fehlt
+;
+MSG_CHECK_KEY
+Type, Name oder Exec fehlt
+;
+MSG_CHECK_EXEC
+Exec hat ein falsches Anführungszeichen oder Feldkürzel oder ist zu lang
+;
+MSG_CHECK_TRYEXEC
+übergangen, das Programm aus TryExec ist nicht installiert
