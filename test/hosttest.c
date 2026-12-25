@@ -10,6 +10,7 @@
 #include "calendar.h"
 #include "image.h"
 #include "layout.h"
+#include "recent.h"
 #include "settings.h"
 #include "timeformat.h"
 #include "startmenu.h"
@@ -165,6 +166,50 @@ static void test_startmenu(void)
     CHECK(startmenu_apps(&l, CAT_GAME, index, 2) == 2);
 }
 
+/** @brief The applications started last: order, limits, file, lookup. */
+static void test_recent(void)
+{
+    static AppEntry e[4];
+    static char text[RECENT_TEXT], longest[RECENT_ID + 1];
+    AppList l = { 4, e };
+    Recent r, again;
+    short index[RECENT_MAX];
+    char id[2] = "a";
+    int i;
+
+    r.count = 0;
+    recent_write(&r, text);
+    CHECK(!*text && !recent_add(&r, "") && !recent_add(&r, "a\nb") && r.count == 0);
+    CHECK(recent_add(&r, "a") && !recent_add(&r, "a") && recent_add(&r, "b") && recent_add(&r, "c"));
+    CHECK(recent_add(&r, r.id[2]) && r.count == 3);
+    recent_write(&r, text);
+    CHECK(!strcmp(text, "a\nc\nb\n"));
+
+    e[0].id = "b";
+    e[1].id = "a";
+    e[2].id = "x";
+    e[3].id = "c";
+    e[3].flags = APPF_NODISPLAY;
+    CHECK(recent_find(&r, &l, index, RECENT_MAX) == 2 && index[0] == 1 && index[1] == 0);
+    CHECK(recent_find(&r, &l, index, 1) == 1 && recent_find(&r, &l, index, 0) == 0);
+
+    /* the oldest one goes; the largest list fits into its text */
+    memset(longest, 'x', RECENT_ID);
+    CHECK(!recent_add(&r, longest));
+    longest[RECENT_ID - 1] = 0;
+    for (i = 0; i < RECENT_MAX + 3; i++) {
+        longest[0] = id[0] = 'a' + i;
+        CHECK(recent_add(&r, longest) && r.id[0][0] == id[0]);
+    }
+    CHECK(r.count == RECENT_MAX && r.id[RECENT_MAX - 1][0] == 'd');
+    recent_write(&r, text);
+    CHECK(strlen(text) == RECENT_TEXT - 1);
+    recent_parse(&again, text);
+    CHECK(again.count == RECENT_MAX && !strcmp(again.id[9], r.id[9]));
+    recent_parse(&again, "\n\nq\nq\nw");
+    CHECK(again.count == 2 && !strcmp(again.id[1], "w"));
+}
+
 /** @brief Scrolling of menus: every item can be reached, nothing else is shown. */
 static void test_menuview(void)
 {
@@ -284,7 +329,7 @@ static void test_settings(void)
     settings_defaults(&s);
     settings_parse("", &s);
     CHECK(s.on_top && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
-    CHECK(s.clock && !s.clock_date && s.hints && !strcmp(s.menu_key, "ctrl esc"));
+    CHECK(s.clock && !s.clock_date && s.hints && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
     settings_parse("MenuKey=1234567890123456789012345678901234567890123456789012345678901234", &s);
@@ -308,7 +353,8 @@ static void test_settings(void)
     CHECK(settings_write("# mine\n interval = 7 \nNew=x\n\nMENUICONS=1", &s, text, sizeof text));
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
-                        "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"));
+                        "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
+                        "RecentApps=yes\nRecentCount=5\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -389,6 +435,7 @@ int main(void)
     test_layout();
     test_startmenu();
     test_menuview();
+    test_recent();
     test_appmatch();
     test_image();
     test_settings();

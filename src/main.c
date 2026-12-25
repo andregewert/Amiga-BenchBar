@@ -51,6 +51,7 @@
 #include "locale.h"
 #include "menu.h"
 #include "prefsfile.h"
+#include "recentfile.h"
 #include "settings.h"
 #include "system.h"
 #include "tip.h"
@@ -89,6 +90,7 @@ static int fast;                    /**< remaining looks at INTERVAL_FAST */
 static int tries;                   /**< remaining attempts to open the bar */
 static struct Screen *screen;       /**< the Workbench screen, NULL while closed */
 static struct Window *win;          /**< the window of the bar, NULL while closed */
+static Recent recent;               /**< applications started last */
 static BYTE apps_bit = -1;          /**< signal of AppDb */
 static const AppList *apps;         /**< the applications or NULL */
 static BOOL connected;              /**< whether AppDb tells us about changes */
@@ -160,6 +162,11 @@ static void read_settings(void)
 {
     prefsfile_read(&settings);
     if (shell_interval) settings.interval = shell_interval;
+    /* who switches the list off does not want it to be kept, either */
+    if (!settings.recent && recent.count) {
+        recent.count = 0;
+        recentfile_write(&recent);
+    }
     bar.icons = settings.button_icons;
     commodity_hotkey(settings.menu_key);
 }
@@ -308,6 +315,7 @@ static BOOL setup(void)
 
     settings_defaults(&settings);   /* in case the file cannot be read now */
     commodity_open(APPNAME, APPNAME " " VERSION_TEXT, S(MSG_CX_DESCR));
+    recentfile_read(&recent);
     prefsfile_open();               /* first watch, then read: no change is missed */
     read_settings();
     apps_bit = AllocSignal(-1);
@@ -409,7 +417,8 @@ static void open_menu(void)
 {
     tip_close();
     if (!connected) connect_appdb();
-    if (!menu_open(&canvas, win, apps, settings.menu_icons)) return;
+    if (!menu_open(&canvas, win, apps, settings.recent ? &recent : NULL, settings.recent_count,
+                   settings.menu_icons)) return;
     bar.menu = TRUE;
     redraw();
     start_timer();
@@ -461,6 +470,7 @@ static void menu_action(MenuAction action)
 
         close_menu(FALSE);
         if (appdb_launch(id) != APPDB_OK) DisplayBeep(screen);
+        else if (settings.recent && recent_add(&recent, id)) recentfile_write(&recent);
     } else if (action != MENU_NOTHING) {
         close_menu(TRUE);
         if (action == MENU_RUN && !system_execute()) DisplayBeep(screen);

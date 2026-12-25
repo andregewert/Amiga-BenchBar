@@ -65,3 +65,10 @@ MSG_ERR_KEY
 ;
 MSG_HINTS
 _Hilfetexte zeigen
+;
+MSG_RECENT
+_Zuletzt benutzte Programme
+;
+; with a space at the end
+MSG_RECENTCOUNT
+Davon a_nzeigen 

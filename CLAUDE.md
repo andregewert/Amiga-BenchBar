@@ -22,6 +22,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/windows.c/.h` | Schnappschuss der Fenster des Screens, Verstecken/Zeigen/Aktivieren; im Header steht, was über `HideWindow()` und `ShowWindow()` in V47 bekannt ist |
 | `src/draw.c/.h` | gesamtes Aussehen von Leiste (über eine Bitmap) und Menü (direkt ins Fenster) |
 | `src/startmenu.c/.h` | portabel: Kategorien, Programme je Kategorie, Blättern in langen Menüs |
+| `src/recent.c/.h`, `src/recentfile.c/.h` | zuletzt benutzte Programme: Liste (portabel) und ihre Datei `ENVARC:BenchBar/Recent` |
 | `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten |
 | `src/context.c/.h` | Kontextmenü (Rechtsklick); Befehle und Bedeutung in `src/main.c` |
 | `src/clock.c/.h` | Text der Uhr nach den Formaten der Locale; geprüft in `update()` |
@@ -57,7 +58,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `desktop.c`, `packlist.c` und `deskfile.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `desktop.c`, `packlist.c` und `deskfile.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.

@@ -2,9 +2,9 @@
  * @file menu.h
  * @brief Windows of the start menu.
  *
- * The menu has one window with the categories and a few fixed commands below
- * them, and a second one with the applications of a category. Intuition sends mouse moves only to the active
- * window, also when the mouse is outside of it. So all positions are turned
+ * The menu has one window with the applications started last, the categories
+ * and a few fixed commands, and a second one with the applications of a
+ * category. Intuition sends mouse moves only to the active window, also when the mouse is outside of it. So all positions are turned
  * into screen coordinates and looked up in both windows, whichever sent them.
  */
 #ifndef MENU_H
@@ -14,6 +14,7 @@
 
 #include "applist.h"
 #include "draw.h"
+#include "recent.h"
 
 /** What the user has done in the menu. */
 typedef enum MenuAction {
@@ -32,10 +33,13 @@ typedef enum MenuAction {
  * @param bar The window of the bar.
  * @param apps The applications, which have to stay until menu_close(), or
  *             NULL if AppDb does not answer.
+ * @param recent The applications to show above the categories, or NULL.
+ * @param max Most of them that are shown.
  * @param icons Whether applications have icons.
  * @return FALSE if the window could not be opened.
  */
-BOOL menu_open(Canvas *c, struct Window *bar, const AppList *apps, BOOL icons);
+BOOL menu_open(Canvas *c, struct Window *bar, const AppList *apps, const Recent *recent, int max,
+               BOOL icons);
 
 /**
  * @brief Draw an application again after its icon has been read.

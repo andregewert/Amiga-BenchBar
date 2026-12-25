@@ -27,7 +27,9 @@ static const Key keys[] = {
     { "Clock",       offsetof(Settings, clock), 0, 0 },
     { "ClockDate",   offsetof(Settings, clock_date), 0, 0 },
     { "MenuKey",     offsetof(Settings, menu_key), TEXT, MENU_KEY_SIZE },
-    { "Hints",       offsetof(Settings, hints), 0, 0 }
+    { "Hints",       offsetof(Settings, hints), 0, 0 },
+    { "RecentApps",  offsetof(Settings, recent), 0, 0 },
+    { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX }
 };
 
 void settings_defaults(Settings *s)
@@ -40,6 +42,8 @@ void settings_defaults(Settings *s)
     s->clock = 1;
     s->clock_date = 0;
     s->hints = 1;
+    s->recent = 1;
+    s->recent_count = 5;
     strcpy(s->menu_key, "ctrl esc");
 }
 

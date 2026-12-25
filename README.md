@@ -14,6 +14,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
   cursor keys, Return and Esc
 - Also in the start menu: run a command (window of the Workbench), settings, restart
+- Recently used programs at the top of the start menu (can be switched off)
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
 - Hints: full title of the window or the long date when the mouse rests
@@ -72,6 +73,8 @@ Interval=250
 | `ClockDate` | date in the clock | `no` |
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
 | `Hints` | hints when the mouse rests on a window button or the clock | `yes` |
+| `RecentApps` | recently used programs at the top of the start menu; `no` also deletes the stored list | `yes` |
+| `RecentCount` | how many of them (1–10) | `5` |
 
 ## Start menu and AppDb
 

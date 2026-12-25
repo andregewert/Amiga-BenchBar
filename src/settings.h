@@ -8,8 +8,9 @@
  * what is missing has its default value.
  *
  * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
- * Clock, ClockDate, MenuKey (a text, may be empty), Hints. Switches are yes
- * or no (also true/false, on/off, 1/0).
+ * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
+ * RecentApps, RecentCount. Switches are yes or no (also true/false, on/off,
+ * 1/0).
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -18,6 +19,9 @@
 #define INTERVAL_MAX     5000   /**< longest interval (ms) */
 #define BUTTON_WIDTH_MIN 4      /**< narrowest window button (characters) */
 #define BUTTON_WIDTH_MAX 80     /**< widest window button (characters) */
+
+#define RECENT_COUNT_MIN 1      /**< fewest recent applications in the start menu */
+#define RECENT_COUNT_MAX 10     /**< most recent applications in the start menu */
 
 #define MENU_KEY_SIZE    64     /**< room for the key of the start menu with NUL */
 
@@ -31,6 +35,8 @@ typedef struct Settings {
     int clock;          /**< whether the bar has a clock */
     int clock_date;     /**< whether the clock shows the date, too */
     int hints;          /**< whether resting the mouse shows hints */
+    int recent;         /**< whether the start menu has the applications started last */
+    int recent_count;   /**< how many of them */
     char menu_key[MENU_KEY_SIZE];   /**< key for the start menu, description for
                                          commodities.library, "" for none */
 } Settings;

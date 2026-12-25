@@ -93,6 +93,8 @@ enum GadgetId {
     ID_HINTS,       /**< hints */
     ID_BUTTONICONS, /**< icons on the buttons */
     ID_MENUICONS,   /**< icons in the menu */
+    ID_RECENT,      /**< recent applications in the menu */
+    ID_COUNT,       /**< their number */
     ID_KEY,         /**< key of the menu */
     ID_CLOCK,       /**< clock */
     ID_DATE,        /**< date in the clock */
@@ -110,6 +112,8 @@ static Object *button_width;    /**< number: width of the buttons */
 static Object *button_icons;    /**< checkbox: icons on the buttons */
 static Object *hints;           /**< checkbox: hints */
 static Object *menu_icons;      /**< checkbox: icons in the menu */
+static Object *recent;          /**< checkbox: recent applications in the menu */
+static Object *recent_count;    /**< number: how many, disabled without them */
 static Object *menu_key;        /**< text: key of the menu */
 static Object *clock_on;        /**< checkbox: clock */
 static Object *clock_date;      /**< checkbox: date in the clock, disabled without clock */
@@ -282,6 +286,9 @@ static Object *build(const Settings *s)
     button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
     menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
+    recent = checkbox(ID_RECENT, MSG_RECENT, s->recent != 0);
+    recent_count = integer(ID_COUNT, s->recent_count, RECENT_COUNT_MIN, RECENT_COUNT_MAX, 1);
+    if (recent_count) SetAttrs(recent_count, GA_Disabled, !s->recent, TAG_DONE);
     menu_key = NewObject(STRING_GetClass(), NULL,
         GA_ID, ID_KEY,
         GA_RelVerify, TRUE,
@@ -323,6 +330,11 @@ static Object *build(const Settings *s)
             CHILD_Label, (ULONG)label(MSG_MENUKEY),
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)menu_icons,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)recent,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)recent_count,
+            CHILD_Label, (ULONG)label(MSG_RECENTCOUNT),
             CHILD_WeightedHeight, 0,
             TAG_DONE),
         CHILD_WeightedHeight, 0,
@@ -397,6 +409,8 @@ static BOOL store(BOOL permanent)
     s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;
     s.hints = get(hints, CHECKBOX_Checked) != 0;
     s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
+    s.recent = get(recent, CHECKBOX_Checked) != 0;
+    s.recent_count = get(recent_count, INTEGER_Number);
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
     s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;
     strncpy(s.menu_key, (const char *)get(menu_key, STRINGA_TextVal), MENU_KEY_SIZE - 1);
@@ -434,6 +448,10 @@ static BOOL handle(Object *window)
             case ID_SAVE: if (store(TRUE)) return FALSE; break;
             case ID_USE: if (store(FALSE)) return FALSE; break;
             case ID_CANCEL: return FALSE;
+            case ID_RECENT:
+                SetGadgetAttrs((struct Gadget *)recent_count, win, NULL,
+                               GA_Disabled, !get(recent, CHECKBOX_Checked), TAG_DONE);
+                break;
             case ID_CLOCK:
                 SetGadgetAttrs((struct Gadget *)clock_date, win, NULL,
                                GA_Disabled, !get(clock_on, CHECKBOX_Checked), TAG_DONE);

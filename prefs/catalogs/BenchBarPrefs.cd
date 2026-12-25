@@ -69,3 +69,10 @@ MSG_ERR_KEY (//)
 ;
 MSG_HINTS (//)
 Show _hints
+;
+MSG_RECENT (//)
+_Recently used programs
+;
+; with a space at the end
+MSG_RECENTCOUNT (//)
+_Number of them 
