@@ -1,6 +1,7 @@
 /**
  * @file layout.c
- * @brief Geometry of the bar: start button, window buttons, clock (portable).
+ * @brief Geometry of the bar: start button, quick launch, window buttons, clock
+ *        (portable).
  */
 #include "layout.h"
 
@@ -9,7 +10,7 @@
 #define GROUP 6     /**< space between the window buttons and start button or clock */
 
 void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
-                    int clock_width, int count)
+                    int clock_width, int quick, int count)
 {
     int h = height - 2 * EDGE - 1;  /* one more line for the bar's upper edge */
     int y = EDGE + 1;
@@ -28,6 +29,23 @@ void layout_compute(Layout *l, int width, int height, int start_width, int butto
     l->clock.w = clock_width;
     l->clock.h = h;
     if (clock_width > 0) room -= clock_width + GROUP;
+
+    /* a bit wider than high, so that an icon can move with a pressed button */
+    if (quick > QUICK_MAX) quick = QUICK_MAX;
+    if (quick * (h + 2) > room / 3) quick = room > 0 ? room / 3 / (h + 2) : 0;
+    l->quick_count = quick;
+    for (i = 0; i < quick; i++) {
+        l->quick[i].x = left;
+        l->quick[i].y = y;
+        l->quick[i].w = h + 2;
+        l->quick[i].h = h;
+        left += h + 2;
+        room -= h + 2;
+    }
+    if (quick > 0) {
+        left += GROUP;
+        room -= GROUP;
+    }
 
     if (count > WINLIST_MAX) count = WINLIST_MAX;
     if (count > 0 && count * (w + GAP) - GAP > room) {
@@ -64,6 +82,9 @@ int layout_hit(const Layout *l, int x, int y)
 
     if (inside(&l->start, x, y)) return LAYOUT_START;
     if (inside(&l->clock, x, y)) return LAYOUT_CLOCK;
+    for (i = 0; i < l->quick_count; i++) {
+        if (inside(&l->quick[i], x, y)) return LAYOUT_QUICK - i;
+    }
     for (i = 0; i < l->count; i++) {
         if (inside(&l->button[i], x, y)) return i;
     }

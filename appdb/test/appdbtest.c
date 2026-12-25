@@ -70,6 +70,8 @@ static void test_parse(void)
     CHECK(parse(BASE "OnlyShowIn=KDE;\n") == DESKTOP_OK && file.app.flags == APPF_NODISPLAY);
     CHECK(parse(BASE "OnlyShowIn=KDE;Amiga;\n") == DESKTOP_OK && !file.app.flags);
     CHECK(parse(BASE "NotShowIn=Amiga\n") == DESKTOP_OK && file.app.flags == APPF_NODISPLAY);
+    CHECK(parse(BASE "X-Amiga-QuickLaunch=true\n") == DESKTOP_OK && file.app.flags == APPF_QUICK);
+    CHECK(parse(BASE "X-Amiga-QuickLaunch=false\n") == DESKTOP_OK && file.app.flags == 0);
     CHECK(parse(BASE "NoDisplay=true\n") == DESKTOP_OK && file.app.flags == APPF_NODISPLAY);
 }
 

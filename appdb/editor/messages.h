@@ -52,7 +52,8 @@
 #define MSG_ERR_FILE                 47
 #define MSG_ERR_CLASS                48
 #define MSG_ERR_WINDOW               49
-#define MSG_COUNT                    50
+#define MSG_QUICK                    50
+#define MSG_COUNT                    51
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -107,6 +108,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "%s:\n%s",
     "Cannot open %s.",
     "Cannot open the window.",
+    "Show in the _quick launch area",
 };
 #endif
 

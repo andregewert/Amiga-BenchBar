@@ -16,6 +16,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   cursor keys, Return and Esc
 - Also in the start menu: run a command (window of the Workbench), settings, restart
 - Recently used programs at the top of the start menu (can be switched off)
+- Quick launch: icons beside the start button for programs you often use, chosen in AppDbEditor
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
 - Hints: full title of the window or the long date when the mouse rests
@@ -75,6 +76,7 @@ Interval=250
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
 | `WindowKey` | key that activates the next visible window, with Shift the previous one; written as `MenuKey` | `ctrl tab` |
 | `Hints` | hints when the mouse rests on a window button or the clock | `yes` |
+| `QuickLaunch` | quick launch area beside the start button | `yes` |
 | `RecentApps` | recently used programs at the top of the start menu; `no` also deletes the stored list | `yes` |
 | `RecentCount` | how many of them (1–10) | `5` |
 
@@ -113,6 +115,7 @@ Categories=Utility;
 | `StartupWMClass` | name of the program that owns the windows, if it differs from `Exec` (for the icon on the window button) |
 | `X-Amiga-WindowTitle` | AmigaDOS pattern for the window titles, if the name does not help |
 | `X-Amiga-Launch` | `Workbench`: like a double click (tool types, stack of the icon, no arguments), `Shell`: as a command. Default: Workbench if the program has an icon and `Exec` no arguments |
+| `X-Amiga-QuickLaunch` | `true`: icon in the quick launch area beside the start button |
 
 The files are ISO-8859-1, not UTF-8. BenchBar starts AppDb itself if it is in the same drawer or
 in `C:`. Exchange can end it.

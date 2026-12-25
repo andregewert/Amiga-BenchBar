@@ -63,6 +63,7 @@ typedef struct Fields {
     LONG launch;            /**< enum Launch */
     BOOL terminal;          /**< with a console window */
     BOOL show;              /**< shown in the menu */
+    BOOL quick;             /**< shown in the quick launch area */
 } Fields;
 
 /** The gadgets that can be operated. */
@@ -76,6 +77,7 @@ enum GadgetId {
     ID_LAUNCH,      /**< kind of start */
     ID_TERMINAL,    /**< console window */
     ID_SHOW,        /**< show in the menu */
+    ID_QUICK,       /**< show in the quick launch area */
     ID_OK,          /**< OK */
     ID_CANCEL       /**< Cancel */
 };
@@ -95,6 +97,7 @@ static Object *g_category;      /**< chooser: category */
 static Object *g_launch;        /**< chooser: kind of start */
 static Object *g_terminal;      /**< checkbox: console window */
 static Object *g_show;          /**< checkbox: show in the menu */
+static Object *g_quick;         /**< checkbox: show in the quick launch area */
 static STRPTR category_labels[MAIN_COUNT + 1];  /**< choices of g_category */
 static STRPTR launch_labels[LAUNCH_COUNT + 1];  /**< choices of g_launch */
 
@@ -134,6 +137,7 @@ static void read_fields(const char *const *langs, int nlangs)
     }
     f->terminal = is_true("Terminal");
     f->show = !is_true("NoDisplay") && !is_true("Hidden");
+    f->quick = is_true("X-Amiga-QuickLaunch");
 }
 
 /**
@@ -194,6 +198,7 @@ static BOOL apply_fields(const char *program)
     }
     if (ok && now.launch != before.launch) ok = set("X-Amiga-Launch", launch_names[now.launch]);
     if (ok && now.terminal != before.terminal) ok = set("Terminal", now.terminal ? "true" : "");
+    if (ok && now.quick != before.quick) ok = set("X-Amiga-QuickLaunch", now.quick ? "true" : "");
     if (ok && now.show != before.show)
         ok = now.show ? set("NoDisplay", "") && set("Hidden", "") : set("NoDisplay", "true");
     return ok;
@@ -238,6 +243,7 @@ static BOOL store(struct Window *win, char *file)
     now.launch = ui_get(g_launch, CHOOSER_Selected);
     now.terminal = ui_get(g_terminal, CHECKBOX_Checked) != 0;
     now.show = ui_get(g_show, CHECKBOX_Checked) != 0;
+    now.quick = ui_get(g_quick, CHECKBOX_Checked) != 0;
 
     if (!*now.name || !*now.exec) {
         ui_ask(win, MSG_ERR_EMPTY, MSG_REQ_OK, NULL, NULL);
@@ -402,6 +408,7 @@ static Object *build(void)
     g_launch = ui_chooser(ID_LAUNCH, launch_labels, now.launch);
     g_terminal = ui_checkbox(ID_TERMINAL, MSG_TERMINAL, now.terminal);
     g_show = ui_checkbox(ID_SHOW, MSG_SHOW, now.show);
+    g_quick = ui_checkbox(ID_QUICK, MSG_QUICK, now.quick);
 
     return NewObject(LAYOUT_GetClass(), NULL, UI_ROOT_GROUP,
         LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
@@ -429,6 +436,8 @@ static Object *build(void)
             LAYOUT_AddChild, (ULONG)g_terminal,
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)g_show,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)g_quick,
             CHILD_WeightedHeight, 0,
             TAG_DONE),
         CHILD_WeightedHeight, 0,

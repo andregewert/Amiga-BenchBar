@@ -173,6 +173,25 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     draw_box(c, &c->rp, &l->start, down, pens[BACKGROUNDPEN]);
     draw_label(c, &c->rp, &l->start, S(MSG_START), pens[TEXTPEN], TRUE, down);
 
+    /* flat buttons, only a pressed one has a frame; a groove at the end */
+    for (i = 0; i < l->quick_count; i++) {
+        const Box *b = &l->quick[i];
+
+        down = s->pressed == LAYOUT_QUICK - i;
+        if (down) draw_box(c, &c->rp, b, TRUE, pens[BACKGROUNDPEN]);
+        icons_draw(&c->rp, b->x + (b->w - ICON_SIZE) / 2 + down,
+                   b->y + (b->h - ICON_SIZE) / 2 + down, s->quick[i], pens[BACKGROUNDPEN]);
+    }
+    if (i > 0) {
+        const Box *b = &l->quick[i - 1];
+        int x = b->x + b->w + 2;
+
+        SetAPen(&c->rp, pens[SHADOWPEN]);
+        RectFill(&c->rp, x, b->y + 1, x, b->y + b->h - 2);
+        SetAPen(&c->rp, pens[SHINEPEN]);
+        RectFill(&c->rp, x + 1, b->y + 1, x + 1, b->y + b->h - 2);
+    }
+
     for (i = 0; i < l->count; i++) {
         const WinEntry *e = &s->windows.entry[i];
         BOOL active = e->id == s->current && !e->hidden;

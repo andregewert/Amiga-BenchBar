@@ -160,3 +160,6 @@ Cannot open %s.
 ;
 MSG_ERR_WINDOW (//)
 Cannot open the window.
+;
+MSG_QUICK (//)
+Show in the _quick launch area

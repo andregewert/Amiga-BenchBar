@@ -80,3 +80,6 @@ _Number of them
 ; with a space at the end
 MSG_WINDOWKEY (//)
 Ne_xt window with 
+;
+MSG_QUICK (//)
+_Quick launch area

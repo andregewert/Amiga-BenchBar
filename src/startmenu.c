@@ -58,6 +58,17 @@ int startmenu_apps(const AppList *apps, int category, short *index, int max)
     return n;
 }
 
+int startmenu_quick(const AppList *apps, short *index, int max)
+{
+    unsigned long i;
+    int n = 0;
+
+    for (i = 0; i < apps->count && n < max; i++) {
+        if (apps->entry[i].flags & APPF_QUICK) index[n++] = (short)i;
+    }
+    return n;
+}
+
 void menuview_init(MenuView *v, int count, int max_rows)
 {
     v->count = count;

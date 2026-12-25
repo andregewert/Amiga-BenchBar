@@ -9,8 +9,8 @@
  *
  * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
- * RecentApps, RecentCount, WindowKey (a text, may be empty). Switches are
- * yes or no (also true/false, on/off, 1/0).
+ * RecentApps, RecentCount, WindowKey (a text, may be empty),
+ * QuickLaunch. Switches are yes or no (also true/false, on/off, 1/0).
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -35,6 +35,7 @@ typedef struct Settings {
     int clock;          /**< whether the bar has a clock */
     int clock_date;     /**< whether the clock shows the date, too */
     int hints;          /**< whether resting the mouse shows hints */
+    int quick;          /**< whether the bar has quick launch buttons */
     int recent;         /**< whether the start menu has the applications started last */
     int recent_count;   /**< how many of them */
     char menu_key[HOTKEY_SIZE];   /**< key for the start menu, description for

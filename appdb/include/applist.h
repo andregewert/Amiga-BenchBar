@@ -18,6 +18,7 @@
 #define APPF_WORKBENCH 0x04 /**< always started like from its icon */
 #define APPF_SHELL     0x08 /**< always started like from the Shell */
 #define APPF_ARGS      0x10 /**< the command has arguments */
+#define APPF_QUICK     0x20 /**< the user wants it in a quick launch area */
 /** @} */
 
 /** One application. */

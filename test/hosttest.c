@@ -146,12 +146,22 @@ static void test_together(void)
 static void test_layout(void)
 {
     static Layout l;
-    int width, n, i, clock;
+    int width, n, i, clock, quick;
 
     for (width = 60; width <= 1920; width += 31) {
         for (n = 0; n <= 2 * WINLIST_MAX + 1; n++) {
             clock = n & 1 ? 70 : 0;
-            layout_compute(&l, width, 20, 50, 160, clock, n / 2);
+            quick = n % 20;
+            layout_compute(&l, width, 20, 50, 160, clock, quick, n / 2);
+            CHECK(l.quick_count <= quick && l.quick_count <= QUICK_MAX);
+            CHECK(l.quick_count >= (quick < 8 ? quick : 8) || width < 640);
+            for (i = 0; i < l.quick_count; i++) {
+                const Box *b = &l.quick[i];
+                CHECK(b->x >= (i ? b[-1].x + b[-1].w : l.start.x + l.start.w));
+                CHECK(b->x + b->w <= l.clock.x && b->y + b->h <= 20);
+                CHECK(l.count == 0 || b->x + b->w <= l.button[0].x);
+                CHECK(layout_hit(&l, b->x, b->y) == LAYOUT_QUICK - i);
+            }
             CHECK(l.clock.w == 0 || (l.clock.w == clock && l.clock.x + l.clock.w <= width));
             CHECK(l.clock.w == clock || width < 200);
             CHECK(layout_hit(&l, l.clock.x, l.clock.y) == (l.clock.w ? LAYOUT_CLOCK : LAYOUT_NONE));
@@ -167,7 +177,7 @@ static void test_layout(void)
             }
         }
     }
-    layout_compute(&l, 640, 20, 50, 160, 0, 2);
+    layout_compute(&l, 640, 20, 50, 160, 0, 0, 2);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
@@ -192,6 +202,11 @@ static void test_startmenu(void)
     CHECK(startmenu_categories(&l, cats) == 2 && cats[0] == CAT_GAME && cats[1] == CAT_OTHER);
     CHECK(startmenu_apps(&l, CAT_GAME, index, 5) == 3 && index[1] == 2 && index[2] == 4);
     CHECK(startmenu_apps(&l, CAT_GAME, index, 2) == 2);
+    CHECK(startmenu_quick(&l, index, 5) == 0);
+    e[1].flags |= APPF_QUICK;
+    e[3].flags |= APPF_QUICK;   /* although it is not in the menu */
+    CHECK(startmenu_quick(&l, index, 5) == 2 && index[0] == 1 && index[1] == 3);
+    CHECK(startmenu_quick(&l, index, 1) == 1);
 }
 
 /** @brief The applications started last: order, limits, file, lookup. */
@@ -357,7 +372,7 @@ static void test_settings(void)
     settings_defaults(&s);
     settings_parse("", &s);
     CHECK(s.on_top && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
-    CHECK(s.clock && !s.clock_date && s.hints && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
+    CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
           !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
@@ -383,7 +398,7 @@ static void test_settings(void)
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);

@@ -9,7 +9,9 @@
  * - The index of a translated key is a language of locale.library, e.g.
  *   Name[deutsch], compared without case. There are no countries or modifiers.
  * - Name of the desktop for OnlyShowIn and NotShowIn is "Amiga".
- * - Own keys: X-Amiga-Launch (Workbench or Shell) and X-Amiga-WindowTitle.
+ * - Own keys: X-Amiga-Launch (Workbench or Shell), X-Amiga-WindowTitle and
+ *   X-Amiga-QuickLaunch (true: for a quick launch area; does not depend on
+ *   NoDisplay, which is about menus).
  * - Exec makes an AmigaDOS command line. Field codes for files and icons are
  *   removed, since a menu passes no files.
  */

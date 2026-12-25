@@ -35,6 +35,8 @@ typedef struct BarState {
     int pressed;                /**< button held down (see layout_hit()) */
     BOOL menu;                  /**< whether the start menu is open */
     BOOL icons;                 /**< whether the window buttons have icons */
+    int quick_count;            /**< number of applications for quick launch */
+    short quick[QUICK_MAX];     /**< these applications, places in the list */
     const char *clock;          /**< text of the clock; unused if the layout has none */
 } BarState;
 

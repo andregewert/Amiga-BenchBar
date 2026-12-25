@@ -91,6 +91,7 @@ enum GadgetId {
     ID_INTERVAL,    /**< interval */
     ID_WIDTH,       /**< width of the buttons */
     ID_HINTS,       /**< hints */
+    ID_QUICK,       /**< quick launch */
     ID_BUTTONICONS, /**< icons on the buttons */
     ID_MENUICONS,   /**< icons in the menu */
     ID_RECENT,      /**< recent applications in the menu */
@@ -112,6 +113,7 @@ static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons */
 static Object *button_icons;    /**< checkbox: icons on the buttons */
 static Object *hints;           /**< checkbox: hints */
+static Object *quick;           /**< checkbox: quick launch */
 static Object *menu_icons;      /**< checkbox: icons in the menu */
 static Object *recent;          /**< checkbox: recent applications in the menu */
 static Object *recent_count;    /**< number: how many, disabled without them */
@@ -305,6 +307,7 @@ static Object *build(const Settings *s)
     button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
     button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
+    quick = checkbox(ID_QUICK, MSG_QUICK, s->quick != 0);
     menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
     recent = checkbox(ID_RECENT, MSG_RECENT, s->recent != 0);
     recent_count = integer(ID_COUNT, s->recent_count, RECENT_COUNT_MIN, RECENT_COUNT_MAX, 1);
@@ -337,6 +340,8 @@ static Object *build(const Settings *s)
             LAYOUT_AddChild, (ULONG)on_top,
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)button_icons,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)quick,
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)hints,
             CHILD_WeightedHeight, 0,
@@ -439,6 +444,7 @@ static BOOL store(BOOL permanent)
     s.interval = get(interval, INTEGER_Number);
     s.button_width = get(button_width, INTEGER_Number);
     s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;
+    s.quick = get(quick, CHECKBOX_Checked) != 0;
     s.hints = get(hints, CHECKBOX_Checked) != 0;
     s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
     s.recent = get(recent, CHECKBOX_Checked) != 0;

@@ -113,14 +113,14 @@ static char *trim(char *s)
 enum Key {
     K_TYPE, K_NAME, K_GENERIC, K_COMMENT, K_ICON, K_EXEC, K_TRYEXEC, K_PATH, K_CATEGORIES,
     K_WMCLASS, K_TITLE, K_LAUNCH, K_NODISPLAY, K_HIDDEN, K_TERMINAL, K_ONLYSHOW, K_NOTSHOW,
-    K_COUNT
+    K_QUICK, K_COUNT
 };
 
 /** Names of the keys, in the order of enum Key. */
 static const char *const key_names[K_COUNT] = {
     "Type", "Name", "GenericName", "Comment", "Icon", "Exec", "TryExec", "Path", "Categories",
     "StartupWMClass", "X-Amiga-WindowTitle", "X-Amiga-Launch", "NoDisplay", "Hidden",
-    "Terminal", "OnlyShowIn", "NotShowIn"
+    "Terminal", "OnlyShowIn", "NotShowIn", "X-Amiga-QuickLaunch"
 };
 
 /**
@@ -210,6 +210,7 @@ DesktopError desktop_parse(char *text, const char *const *langs, int nlangs, Des
     if (is_true(value[K_NODISPLAY]) || desktop_has(value[K_NOTSHOW], "Amiga") ||
         (value[K_ONLYSHOW] && !desktop_has(value[K_ONLYSHOW], "Amiga")))
         out->app.flags |= APPF_NODISPLAY;
+    if (is_true(value[K_QUICK])) out->app.flags |= APPF_QUICK;
     if (is_true(value[K_TERMINAL])) out->app.flags |= APPF_TERMINAL;
     if (value[K_LAUNCH]) {
         if (!latin1_icmp(value[K_LAUNCH], "Workbench")) out->app.flags |= APPF_WORKBENCH;

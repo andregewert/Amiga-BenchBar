@@ -17,6 +17,7 @@ In Entwicklung.
   Cursortasten, Return und Esc
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Zuletzt benutzte Programme oben im Startmenü (abschaltbar)
+- Schnellstart: Icons neben dem Startknopf für häufig benutzte Programme, ausgewählt im AppDbEditor
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
@@ -77,6 +78,7 @@ Interval=250
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
 | `WindowKey` | Taste, die das nächste sichtbare Fenster aktiviert, mit Shift das vorige; Schreibweise wie `MenuKey` | `ctrl tab` |
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
+| `QuickLaunch` | Schnellstart neben dem Startknopf | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
 | `RecentCount` | wie viele davon (1–10) | `5` |
 
@@ -116,6 +118,7 @@ Categories=Utility;
 | `StartupWMClass` | Name des Programms, dem die Fenster gehören, falls er von `Exec` abweicht (für das Icon auf dem Fensterknopf) |
 | `X-Amiga-WindowTitle` | AmigaDOS-Muster für die Fenstertitel, wenn der Name nicht hilft |
 | `X-Amiga-Launch` | `Workbench`: wie per Doppelklick (Tooltypes, Stack aus dem Icon, ohne Argumente), `Shell`: als Befehl. Ohne Angabe Workbench, wenn das Programm ein Icon und `Exec` keine Argumente hat |
+| `X-Amiga-QuickLaunch` | `true`: Icon im Schnellstart neben dem Startknopf |
 
 Die Dateien sind ISO-8859-1, nicht UTF-8. BenchBar startet AppDb selbst, wenn es im selben
 Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.

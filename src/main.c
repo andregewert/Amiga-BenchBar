@@ -19,8 +19,9 @@
  *
  * A click on the clock opens a calendar (calwin.h). A click with the right
  * button opens a context menu (context.h), for a window button or for the
- * free area of the bar. A mouse that rests on a window button or the clock
- * gets a hint (tip.h).
+ * free area of the bar. The buttons beside the start button start the
+ * applications that have X-Amiga-QuickLaunch in their desktop file. A mouse
+ * that rests on something gets a hint (tip.h).
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -53,6 +54,7 @@
 #include "prefsfile.h"
 #include "recentfile.h"
 #include "settings.h"
+#include "startmenu.h"
 #include "system.h"
 #include "tip.h"
 #include "wbnotify.h"
@@ -157,6 +159,14 @@ static BOOL single_instance(void)
     return port_added;
 }
 
+/** @brief Collect the applications for the quick launch buttons. */
+static void set_quick(void)
+{
+    /* the button that is held down may become another one */
+    if (held <= LAYOUT_QUICK) held = bar.pressed = LAYOUT_NONE;
+    bar.quick_count = settings.quick && apps ? startmenu_quick(apps, bar.quick, QUICK_MAX) : 0;
+}
+
 /** @brief Read the settings file; if that is not possible, all stays as it is. */
 static void read_settings(void)
 {
@@ -168,6 +178,7 @@ static void read_settings(void)
         recentfile_write(&recent);
     }
     bar.icons = settings.button_icons;
+    set_quick();
     commodity_hotkeys(settings.menu_key, settings.window_key);
 }
 
@@ -247,6 +258,7 @@ static LONG open_bar(void)
     }
     icons_screen(screen);
     bar.pressed = LAYOUT_NONE;
+    set_quick();
     return 0;
 }
 
@@ -365,7 +377,7 @@ static void redraw(void)
     }
     layout_compute(&layout, canvas.width, canvas.height, canvas.start_width,
                    draw_button_width(&canvas, settings.button_width, settings.button_icons),
-                   clock_width, bar.windows.count);
+                   clock_width, bar.quick_count, bar.windows.count);
     draw_bar(&canvas, win, &layout, &bar);
 }
 
@@ -402,6 +414,7 @@ static void get_apps(void)
     appdb_release(apps);
     apps = list;
     for (i = 0; i < bar.windows.count; i++) bar.windows.entry[i].app = WIN_APP_UNKNOWN;
+    set_quick();
     if (win) update(TRUE);
 }
 
@@ -742,6 +755,9 @@ static void handle(ULONG class, UWORD code, int x, int y)
         pressed = LAYOUT_NONE;
         if (hit == held && hit >= 0) clicked(hit);
         if (hit == held && hit == LAYOUT_CLOCK) open_calendar();
+        if (hit == held && hit <= LAYOUT_QUICK &&
+            appdb_launch(apps->entry[bar.quick[LAYOUT_QUICK - hit]].id) != APPDB_OK)
+            DisplayBeep(screen);
         held = LAYOUT_NONE;
     } else if (class == IDCMP_INACTIVEWINDOW) {
         held = pressed = LAYOUT_NONE;
@@ -805,6 +821,10 @@ static void update_tip(void)
             target = bar.windows.entry[hit].id;
             text = bar.windows.entry[hit].title;
             x = layout.button[hit].x;
+        } else if (hit <= LAYOUT_QUICK) {
+            target = &apps->entry[bar.quick[LAYOUT_QUICK - hit]];
+            text = ((const AppEntry *)target)->name;
+            x = layout.quick[LAYOUT_QUICK - hit].x;
         } else if (hit == LAYOUT_CLOCK) {
             target = &clock_id;
             text = clock_long_date();
@@ -1078,11 +1098,13 @@ static void handle_window(void)
 static void load_icon(void)
 {
     int app = icons_load(), i;
+    BOOL shown = FALSE;
 
     if (app < 0) return;
     menu_icon(app);
-    for (i = 0; i < bar.windows.count && bar.windows.entry[i].app != app; i++) ;
-    if (i < bar.windows.count) redraw();
+    for (i = 0; i < bar.windows.count; i++) shown |= bar.windows.entry[i].app == app;
+    for (i = 0; i < bar.quick_count; i++) shown |= bar.quick[i] == app;
+    if (shown) redraw();
 }
 
 /** @brief Wait for events until Ctrl-C. */

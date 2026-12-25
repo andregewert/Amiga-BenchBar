@@ -1,6 +1,7 @@
 /**
  * @file layout.h
- * @brief Geometry of the bar: start button, window buttons, clock (portable).
+ * @brief Geometry of the bar: start button, quick launch, window buttons, clock
+ *        (portable).
  */
 #ifndef LAYOUT_H
 #define LAYOUT_H
@@ -10,6 +11,9 @@
 #define LAYOUT_NONE  (-1)   /**< layout_hit(): no button */
 #define LAYOUT_START (-2)   /**< layout_hit(): the start button */
 #define LAYOUT_CLOCK (-3)   /**< layout_hit(): the clock */
+#define LAYOUT_QUICK (-4)   /**< layout_hit(): the first quick launch button; LAYOUT_QUICK - i is number i */
+
+#define QUICK_MAX 16        /**< most quick launch buttons */
 
 /** A rectangle, right and bottom exclusive by way of width and height. */
 typedef struct Box {
@@ -23,6 +27,8 @@ typedef struct Box {
 typedef struct Layout {
     Box start;                  /**< the start button */
     Box clock;                  /**< the clock, width 0: none */
+    int quick_count;            /**< number of quick launch buttons that fit */
+    Box quick[QUICK_MAX];       /**< the quick launch buttons */
     int count;                  /**< number of window buttons that fit */
     Box button[WINLIST_MAX];    /**< the window buttons */
 } Layout;
@@ -33,7 +39,8 @@ typedef struct Layout {
  * All window buttons have the same width: the wanted one, or less if there
  * is not enough room. They get no narrower than they are high; windows
  * beyond that have no button. The clock is at the right end; it is left out
- * if not even one window button would fit beside it.
+ * if not even one window button would fit beside it. The quick launch buttons
+ * follow the start button and take a third of the remaining room at most.
  *
  * @param[out] l The result.
  * @param width Width of the bar.
@@ -41,18 +48,19 @@ typedef struct Layout {
  * @param start_width Width of the start button.
  * @param button_width Wanted width of a window button.
  * @param clock_width Width of the clock, 0 for none.
+ * @param quick Wanted number of quick launch buttons.
  * @param count Number of windows.
  */
 void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
-                    int clock_width, int count);
+                    int clock_width, int quick, int count);
 
 /**
  * @brief Find the button at a position.
  * @param l The geometry.
  * @param x Horizontal position in the bar.
  * @param y Vertical position in the bar.
- * @return Index of the window button, #LAYOUT_START, #LAYOUT_CLOCK or
- *         #LAYOUT_NONE.
+ * @return Index of the window button, #LAYOUT_START, #LAYOUT_CLOCK,
+ *         #LAYOUT_NONE, or #LAYOUT_QUICK and less.
  */
 int layout_hit(const Layout *l, int x, int y);
 
