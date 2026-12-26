@@ -41,6 +41,23 @@
 #Name=Example
 #Author=
 
+# Settings that go well with the theme. They are only suggestions: they count
+# where BenchBarPrefs says "Like the theme". The names are those of the
+# settings file.
+[Settings]
+# width of the bar in percent of the screen, 20 to 100
+#BarWidth=100
+# place of a narrower bar: left, center or right
+#BarPosition=left
+# what the buttons show: both, icons or text
+#ButtonContent=both
+# largest width of a window button in characters, 4 to 80
+#ButtonWidth=20
+#QuickLaunch=yes
+#MenuIcons=yes
+# name and height, e.g. helvetica.font/13; empty: the font of the screen
+#Font=
+
 [Bar]
 #Background=screen
 #Light=screen

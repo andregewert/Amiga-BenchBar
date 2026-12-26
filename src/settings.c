@@ -17,6 +17,7 @@ typedef struct Key {
     int min;            /**< smallest number, #TEXT or #CHOICE */
     int max;            /**< largest number, 0 for a switch, size of a text, number of words */
     const char *const *words;   /**< the words of a #CHOICE, else NULL */
+    int shared;         /**< whether a theme may suggest it */
 } Key;
 
 /** The words for enum ButtonContent. */
@@ -27,26 +28,26 @@ static const char *const position_words[POSITION_COUNT] = { "left", "center", "r
 
 /** All keys. */
 static const Key keys[] = {
-    { "AlwaysOnTop", offsetof(Settings, on_top), 0, 0, NULL },
-    { "Interval",    offsetof(Settings, interval), INTERVAL_MIN, INTERVAL_MAX, NULL },
-    { "ButtonContent", offsetof(Settings, button_content), CHOICE, CONTENT_COUNT, content_words },
-    { "MenuIcons",   offsetof(Settings, menu_icons), 0, 0, NULL },
-    { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, NULL },
-    { "Clock",       offsetof(Settings, clock), 0, 0, NULL },
-    { "ClockDate",   offsetof(Settings, clock_date), 0, 0, NULL },
-    { "MenuKey",     offsetof(Settings, menu_key), TEXT, HOTKEY_SIZE, NULL },
-    { "Hints",       offsetof(Settings, hints), 0, 0, NULL },
-    { "RecentApps",  offsetof(Settings, recent), 0, 0, NULL },
-    { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX, NULL },
-    { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE, NULL },
-    { "QuickLaunch", offsetof(Settings, quick), 0, 0, NULL },
-    { "AutoHide",    offsetof(Settings, auto_hide), 0, 0, NULL },
-    { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE, NULL },
-    { "Symbols",     offsetof(Settings, symbols), 0, 0, NULL },
-    { "Attention",   offsetof(Settings, attention), 0, 0, NULL },
-    { "BarWidth",    offsetof(Settings, bar_width), BAR_WIDTH_MIN, BAR_WIDTH_MAX, NULL },
-    { "BarPosition", offsetof(Settings, bar_position), CHOICE, POSITION_COUNT, position_words },
-    { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL }
+    { "AlwaysOnTop", offsetof(Settings, on_top), 0, 0, NULL, 0 },
+    { "Interval",    offsetof(Settings, interval), INTERVAL_MIN, INTERVAL_MAX, NULL, 0 },
+    { "ButtonContent", offsetof(Settings, button_content), CHOICE, CONTENT_COUNT, content_words, 1 },
+    { "MenuIcons",   offsetof(Settings, menu_icons), 0, 0, NULL, 1 },
+    { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, NULL, 1 },
+    { "Clock",       offsetof(Settings, clock), 0, 0, NULL, 0 },
+    { "ClockDate",   offsetof(Settings, clock_date), 0, 0, NULL, 0 },
+    { "MenuKey",     offsetof(Settings, menu_key), TEXT, HOTKEY_SIZE, NULL, 0 },
+    { "Hints",       offsetof(Settings, hints), 0, 0, NULL, 0 },
+    { "RecentApps",  offsetof(Settings, recent), 0, 0, NULL, 0 },
+    { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX, NULL, 0 },
+    { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE, NULL, 0 },
+    { "QuickLaunch", offsetof(Settings, quick), 0, 0, NULL, 1 },
+    { "AutoHide",    offsetof(Settings, auto_hide), 0, 0, NULL, 0 },
+    { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE, NULL, 1 },
+    { "Symbols",     offsetof(Settings, symbols), 0, 0, NULL, 0 },
+    { "Attention",   offsetof(Settings, attention), 0, 0, NULL, 0 },
+    { "BarWidth",    offsetof(Settings, bar_width), BAR_WIDTH_MIN, BAR_WIDTH_MAX, NULL, 1 },
+    { "BarPosition", offsetof(Settings, bar_position), CHOICE, POSITION_COUNT, position_words, 1 },
+    { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -54,22 +55,22 @@ void settings_defaults(Settings *s)
     s->on_top = 1;
     s->auto_hide = 0;
     s->interval = 250;
-    s->button_content = CONTENT_BOTH;
-    s->bar_width = 100;
-    s->bar_position = POSITION_LEFT;
-    s->menu_icons = 1;
-    s->button_width = 20;
+    s->button_content = SETTING_THEME;
+    s->bar_width = SETTING_THEME;
+    s->bar_position = SETTING_THEME;
+    s->menu_icons = SETTING_THEME;
+    s->button_width = SETTING_THEME;
     s->clock = 1;
     s->clock_date = 0;
     s->hints = 1;
-    s->quick = 1;
+    s->quick = SETTING_THEME;
     s->symbols = 1;
     s->attention = 1;
     s->recent = 1;
     s->recent_count = 5;
     strcpy(s->menu_key, "ctrl esc");
     strcpy(s->window_key, "ctrl tab");
-    s->font[0] = 0;
+    strcpy(s->font, FONT_THEME);
     s->theme[0] = 0;
 }
 
@@ -208,6 +209,29 @@ static const char *read_line(const char *text, Line *line)
     return next;
 }
 
+/**
+ * @brief Take over the value of a line.
+ * @param line The line, has a key.
+ * @param[in,out] s The settings.
+ */
+static void read_value(const Line *line, Settings *s)
+{
+    const Key *key = line->key;
+    char *place = (char *)s + key->offset;
+    int *field = (int *)place;
+    int len = line->value_end - line->value;
+
+    if (key->min == TEXT) {
+        if (len < key->max) {
+            memcpy(place, line->value, len);
+            place[len] = 0;
+        }
+    } else if (key->shared && same(line->value, line->value_end, "theme")) *field = SETTING_THEME;
+    else if (key->min == CHOICE) read_choice(line->value, line->value_end, key, field);
+    else if (key->max) read_number(line->value, line->value_end, key, field);
+    else read_switch(line->value, line->value_end, field);
+}
+
 void settings_parse(const char *text, Settings *s)
 {
     Line line;
@@ -215,22 +239,51 @@ void settings_parse(const char *text, Settings *s)
     while (*text) {
         text = read_line(text, &line);
         if (*text) text++;
-        if (line.key) {
-            char *place = (char *)s + line.key->offset;
-            int *field = (int *)place;
-            int len = line.value_end - line.value;
-
-            if (line.key->min == TEXT) {
-                if (len < line.key->max) {
-                    memcpy(place, line.value, len);
-                    place[len] = 0;
-                }
-            } else if (line.key->min == CHOICE) {
-                read_choice(line.value, line.value_end, line.key, field);
-            } else if (line.key->max) read_number(line.value, line.value_end, line.key, field);
-            else read_switch(line.value, line.value_end, field);
-        }
+        if (line.key) read_value(&line, s);
     }
+}
+
+void settings_suggest(const char *line, Settings *s)
+{
+    Line parts;
+
+    read_line(line, &parts);
+    if (parts.key && parts.key->shared) read_value(&parts, s);
+}
+
+/**
+ * @brief Decide about one setting.
+ * @param[in,out] value The user's setting.
+ * @param theme The suggestion of the theme.
+ * @param standard The value if both leave it open.
+ */
+static void merge(int *value, int theme, int standard)
+{
+    if (*value == SETTING_THEME) *value = theme;
+    if (*value == SETTING_THEME) *value = standard;
+}
+
+/**
+ * @brief Test whether the font is left to the theme.
+ * @param font The setting.
+ * @return Non-zero if it is.
+ */
+static int theme_font(const char *font)
+{
+    return same(font, font + strlen(font), FONT_THEME);
+}
+
+void settings_merge(Settings *s, const Settings *theme)
+{
+    if (s->bar_width == SETTING_THEME) s->bar_position = theme->bar_position;
+    merge(&s->bar_position, SETTING_THEME, POSITION_LEFT);
+    merge(&s->bar_width, theme->bar_width, BAR_WIDTH_MAX);
+    merge(&s->button_content, theme->button_content, CONTENT_BOTH);
+    merge(&s->button_width, theme->button_width, 20);
+    merge(&s->menu_icons, theme->menu_icons, 1);
+    merge(&s->quick, theme->quick, 1);
+    if (s != theme && theme_font(s->font)) strcpy(s->font, theme->font);
+    if (theme_font(s->font)) s->font[0] = 0;
 }
 
 /** Text that is being written. */
@@ -273,6 +326,10 @@ static void append_setting(Output *o, const Key *key, const Settings *s)
         return;
     }
     n = *(const int *)place;
+    if (key->shared && n == SETTING_THEME) {
+        append(o, "theme", NULL);
+        return;
+    }
     if (key->min == CHOICE) {
         append(o, key->words[n >= 0 && n < key->max ? n : 0], NULL);
         return;

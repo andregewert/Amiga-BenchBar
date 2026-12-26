@@ -81,19 +81,19 @@ Interval=250
 | `AlwaysOnTop` | `yes`: the bar stays in front of all windows. `no`: windows may cover it; it comes to the front when the mouse touches the edge of the screen below it | `yes` |
 | `AutoHide` | hide the bar while it is not used; it comes back when the mouse touches the edge of the screen below it | `no` |
 | `Interval` | like the argument `INTERVAL`, which has priority | `250` |
-| `BarWidth` | width of the bar in percent of the screen (20–100); start button and clock always have room | `100` |
-| `BarPosition` | position of a narrower bar: `left`, `center` or `right` | `left` |
-| `ButtonContent` | what start button and window buttons show: `both` (icon and text), `icons` or `text` | `both` |
-| `MenuIcons` | icons in the start menu | `yes` |
-| `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
-| `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | empty |
+| `BarWidth` | width of the bar in percent of the screen (20–100); start button and clock always have room | `theme` (`100`) |
+| `BarPosition` | position of a narrower bar: `left`, `center` or `right`; only counts with a `BarWidth` of your own | `theme` (`left`) |
+| `ButtonContent` | what start button and window buttons show: `both` (icon and text), `icons` or `text` | `theme` (`both`) |
+| `MenuIcons` | icons in the start menu | `theme` (`yes`) |
+| `ButtonWidth` | largest width of a window button in characters (4–80) | `theme` (`20`) |
+| `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | `theme` (empty) |
 | `Theme` | look: name of a file in `ENVARC:BenchBar/Themes` or its path, see [Themes](#themes); empty: the colours of the screen | empty |
 | `Clock` | clock at the right end of the bar | `yes` |
 | `ClockDate` | date in the clock | `no` |
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
 | `WindowKey` | key that activates the next visible window, with Shift the previous one; written as `MenuKey` | `ctrl tab` |
 | `Hints` | hints when the mouse rests on a window button or the clock | `yes` |
-| `QuickLaunch` | quick launch area beside the start button | `yes` |
+| `QuickLaunch` | quick launch area beside the start button | `theme` (`yes`) |
 | `Symbols` | symbols of other programs beside the clock | `yes` |
 | `Attention` | highlight windows whose program reports that they need attention | `yes` |
 | `RecentApps` | recently used programs at the top of the start menu; `no` also deletes the stored list | `yes` |
@@ -105,6 +105,9 @@ A theme is a text file with the colours, frames, text styles (bold, italic, shad
 the bar, the start menu, the context menus, the calendar and the hints, and with the size of the icons
 (16, 24 or 32) and background patterns for the bar and the start menu.
 Buttons and menus can be translucent (menus only with more than 256 colours). Choose it in BenchBarPrefs.
+A theme can also suggest width and position of the bar, contents and width of the buttons, the quick launch
+area, icons in the start menu and the font. That counts wherever BenchBarPrefs says "Like the theme" (`theme`
+in the file, the default); the table has the value for themes that suggest nothing in brackets.
 `Classic95`, `Midnight`, `Lagoon`, `Weave` and `Glass` come along.
 
 For a theme of your own copy `Example.theme` in `ENVARC:BenchBar/Themes`: it describes all keys. A single

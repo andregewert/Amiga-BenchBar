@@ -34,7 +34,8 @@ of Windows 95/98. English and German.
  - Font of your choice, or that of the screen
  - Themes with colours, frames, text styles, spaces, background patterns,
    translucent buttons and menus and the size of the icons; five come along,
-   your own ones are simple text files
+   your own ones are simple text files. They can suggest settings like the
+   width of the bar
  - Works without patching the system, on native and RTG screens
 
 The start menu gets its entries from AppDb, a small commodity that comes
@@ -91,7 +92,8 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Schrift wählbar, sonst die des Bildschirms
  - Themes mit Farben, Rahmen, Textstilen, Abständen, Hintergrundmustern,
    durchscheinenden Menüs und Knöpfen und Größe der Icons; fünf liegen bei,
-   eigene sind einfache Textdateien
+   eigene sind einfache Textdateien. Sie können Einstellungen wie die
+   Breite der Leiste vorschlagen
  - Kommt ohne Patches am System aus, auf nativen und RTG-Bildschirmen
 
 Die Einträge des Startmenüs liefert AppDb, ein kleines Commodity, das

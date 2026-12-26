@@ -23,8 +23,9 @@ B_reite der Knöpfe (Zeichen)
 MSG_ONTOP
 Immer im _Vordergrund
 ;
+; with a space at the end
 MSG_MENUICONS
-Icons im Start_menü
+Icons im Start_menü 
 ;
 MSG_SAVE
 _Speichern
@@ -44,8 +45,8 @@ Das Fenster lässt sich nicht öffnen.%s
 MSG_ERR_WRITE
 Die Einstellungen lassen sich nicht schreiben:\n%s
 ;
-MSG_GROUP_CLOCK
-Uhr
+MSG_PAGE_LOOK
+Aussehen
 ;
 MSG_CLOCK
 _Uhr anzeigen
@@ -74,14 +75,16 @@ Davon a_nzeigen
 MSG_WINDOWKEY
 Fenster _wechseln mit 
 ;
+; with a space at the end
 MSG_QUICK
-Schne_llstart zeigen
+Schne_llstart zeigen 
 ;
 MSG_AUTOHIDE
 Automatisch ausbl_enden
 ;
-MSG_OWNFONT
-Ei_gene Schrift
+; with a space at the end
+MSG_FONT
+Schrift 
 ;
 MSG_ASL_FONT
 Schrift auswählen
@@ -122,8 +125,33 @@ Mitte
 MSG_POSITION_RIGHT
 Rechts
 ;
+; with a space at the end
 MSG_THEME
-Theme benutzen
+Theme 
 ;
 MSG_ASL_THEME
 Theme auswählen
+;
+MSG_AS_THEME
+Wie Theme
+;
+MSG_YES
+Ja
+;
+MSG_NO
+Nein
+;
+MSG_FONT_SCREEN
+Vom Bildschirm
+;
+MSG_FONT_OWN
+Eigene Schrift
+;
+MSG_OWN_VALUE
+Eigener Wert
+;
+MSG_THEME_NONE
+Ohne
+;
+MSG_THEME_FILE
+Aus Datei

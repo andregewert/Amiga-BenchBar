@@ -13,6 +13,8 @@ Wissen steht dann im Code.
   aufnehmen ginge nur, wenn sie sich kurz versteckt.
 - **Weitere Programme für den Infobereich:** z. B. Lautstärke oder freier Speicher. Vorbild ist
   `tray/netstatus/`.
+- **Theme-Editor:** eigenes Programm mit Farbwahl und Vorschau. Erst sinnvoll, wenn sich die Schlüssel der
+  Themes nicht mehr ändern; bis dahin genügt ein Texteditor, die Leiste zeigt jede Änderung sofort.
 - **Fensterknöpfe gruppieren:** Bei Platzmangel teilen sich mehrere Fenster eines Programms einen
   Knopf. Bisher fallen Fenster ohne Platz ganz weg.
 - **Autostart verwalten:** Schalter im AppDbEditor, der ein Programm in `SYS:WBStartup` einträgt.

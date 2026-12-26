@@ -464,7 +464,7 @@ static void read_file(const char *path, char *text, int size)
 /** @brief Themes. */
 static void test_theme(void)
 {
-    static const char *const files[] = { "Classic95", "Midnight", "Lagoon" };
+    static const char *const files[] = { "Classic95", "Midnight", "Lagoon", "Weave", "Glass" };
     static char text[8192];
     static Theme none, t, u;
     char path[64];
@@ -489,6 +489,7 @@ static void test_theme(void)
         if (text[i] == '#' && (!i || text[i - 1] == '\n') && text[i + 1] >= 'A' && text[i + 1] <= 'Z') text[i] = ' ';
     }
     theme_parse(text, &t);
+    CHECK(t.suggested.bar_width == 100 && t.suggested.quick == 1);
     CHECK(t.look[EL_ALERT].color[COL_BACK] == 0xF5B446 && t.look[EL_ALERT].color[COL_TEXT] == 0);
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) CHECK(e == EL_ALERT || look[e].color[i] == THEME_SCREEN);
@@ -561,14 +562,14 @@ static void test_theme(void)
     theme_parse("[ContextMenu]\nBackground=#FFFFFF\n[MenuSelected]\nBackground=#000080", &t);
     CHECK(look[EL_CONTEXT_SELECTED].color[COL_BACK] == 0x80);
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 5; i++) {
         sprintf(path, "themes/%s.theme", files[i]);
         read_file(path, text, sizeof text);
         theme_parse(text, &t);
         theme_parse(text, &u);
         CHECK(!memcmp(&t, &u, sizeof t) && memcmp(&t, &none, sizeof t));
         for (e = 0; e < EL_COUNT; e++) CHECK(look[e].color[COL_BACK] != look[e].color[COL_TEXT] ||
-                                             look[e].color[COL_TEXT] == THEME_SCREEN);
+                                             look[e].color[COL_TEXT] == THEME_SCREEN || look[e].opacity < 100);
     }
 }
 
@@ -576,14 +577,15 @@ static void test_theme(void)
 static void test_settings(void)
 {
     static char text[400], again[400];
-    Settings s;
+    Settings s, t;
     int n;
 
     settings_defaults(&s);
     settings_parse("", &s);
-    CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_content == CONTENT_BOTH &&
-          s.bar_width == 100 && s.bar_position == POSITION_LEFT && s.menu_icons && s.button_width == 20);
-    CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.symbols && s.attention && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
+    CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_content == SETTING_THEME &&
+          s.bar_width == SETTING_THEME && s.bar_position == SETTING_THEME && s.menu_icons == SETTING_THEME &&
+          s.button_width == SETTING_THEME && !strcmp(s.font, "theme"));
+    CHECK(s.clock && !s.clock_date && s.hints && s.quick == SETTING_THEME && s.symbols && s.attention && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
           !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
@@ -593,7 +595,7 @@ static void test_settings(void)
     CHECK(!s.menu_key[0]);
     settings_parse("# AlwaysOnTop=yes\n; x\n\n alwaysontop = No \r\nINTERVAL=1000\n"
                    "MenuIcons=off\nNew=1\nButtonIcons\nButtonWidth=30\nclock=no\nClockDate=yes", &s);
-    CHECK(!s.on_top && s.interval == 1000 && s.button_content == CONTENT_BOTH && !s.menu_icons);
+    CHECK(!s.on_top && s.interval == 1000 && s.button_content == SETTING_THEME && !s.menu_icons);
     CHECK(s.button_width == 30 && !s.clock && s.clock_date);
     /* unusable values change nothing, numbers are limited */
     settings_parse("AlwaysOnTop=maybe\nInterval=\nButtonWidth=-5\nMenuIcons=\n=\n=yes\n", &s);
@@ -620,10 +622,10 @@ static void test_settings(void)
     s.menu_icons = 0;
     CHECK(settings_write("# mine\n interval = 7 \nNew=x\n\nMENUICONS=1", &s, text, sizeof text));
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
-                        "AlwaysOnTop=yes\nButtonContent=both\nButtonWidth=20\n"
+                        "AlwaysOnTop=yes\nButtonContent=theme\nButtonWidth=theme\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\nSymbols=yes\nAttention=yes\n"
-                        "BarWidth=100\nBarPosition=left\nTheme=\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=theme\nAutoHide=no\nFont=theme\nSymbols=yes\nAttention=yes\n"
+                        "BarWidth=theme\nBarPosition=theme\nTheme=\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -631,6 +633,36 @@ static void test_settings(void)
     n = strlen(text);
     CHECK(!settings_write("", &s, again, 0) && !settings_write(text, &s, again, n));
     CHECK(settings_write(text, &s, again, n + 1));
+
+    /* what the theme suggests: only some keys, the user's setting counts more */
+    settings_defaults(&t);
+    settings_suggest("BarWidth=60\nBarPosition=right", &t);
+    CHECK(t.bar_width == 60 && t.bar_position == SETTING_THEME);
+    settings_suggest("BarPosition=center", &t);
+    settings_suggest("Interval=1000", &t);
+    settings_suggest("Theme=x", &t);
+    settings_suggest("#QuickLaunch=yes", &t);
+    settings_suggest("QuickLaunch=no", &t);
+    settings_suggest("Font=topaz/8", &t);
+    CHECK(t.interval == 250 && !t.theme[0] && !t.quick);
+    settings_defaults(&s);
+    settings_parse("ButtonWidth=30\nButtonWidth=Theme\nInterval=theme\nFont=Theme\nMenuIcons=no", &s);
+    CHECK(s.button_width == SETTING_THEME && s.interval == 250);
+    settings_merge(&s, &t);
+    CHECK(s.bar_width == 60 && s.bar_position == POSITION_CENTER && !s.quick && !strcmp(s.font, "topaz/8"));
+    CHECK(s.button_width == 20 && s.button_content == CONTENT_BOTH && !s.menu_icons);
+    /* width and place belong together */
+    settings_defaults(&s);
+    settings_parse("BarWidth=80\nQuickLaunch=yes\nFont=", &s);
+    settings_merge(&s, &t);
+    CHECK(s.bar_width == 80 && s.bar_position == POSITION_LEFT && s.quick && !s.font[0]);
+    settings_defaults(&s);
+    settings_parse("BarPosition=right", &s);
+    settings_merge(&s, &t);
+    CHECK(s.bar_position == POSITION_CENTER);
+    settings_defaults(&s);
+    settings_merge(&s, &s);
+    CHECK(s.bar_width == 100 && s.bar_position == POSITION_LEFT && s.quick && s.menu_icons && !s.font[0]);
 
     CHECK(settings_font("helvetica.font/13", text, sizeof text) == 13);
     CHECK(!strcmp(text, "helvetica.font"));

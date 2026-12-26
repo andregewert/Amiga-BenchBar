@@ -14,6 +14,8 @@
 #ifndef THEME_H
 #define THEME_H
 
+#include "settings.h"
+
 #define THEME_SCREEN (-1L)  /**< a colour: that of the screen for this purpose */
 #define THEME_NONE   (-2L)  /**< #COL_BACK: the bar or the menu is visible instead */
 #define THEME_PATH   256    /**< size of the path of a picture with NUL */
@@ -85,6 +87,7 @@ typedef struct Theme {
     int menu_icon;              /**< the same in the start menu */
     int menu_margin;            /**< space between frame and rows of a menu */
     int menu_pad_y;             /**< space above and below the text of a row */
+    Settings suggested;         /**< settings from the section Settings, see settings_merge() */
 } Theme;
 
 /**

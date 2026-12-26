@@ -12,10 +12,18 @@
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
  * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
  * Theme (a name or path, may be empty), BarWidth (percent), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
+ *
+ * ButtonContent, BarWidth, BarPosition, MenuIcons, ButtonWidth, QuickLaunch and
+ * Font may also have the value "theme", which is their default: the theme
+ * decides, see settings_merge().
+ *
  * ButtonIcons of older files is read as ButtonContent: yes is both, no is text.
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
+
+#define SETTING_THEME    (-1)   /**< a number or choice: as the theme suggests */
+#define FONT_THEME       "theme"    /**< Settings.font: as the theme suggests */
 
 #define INTERVAL_MIN     50     /**< shortest interval (ms) */
 #define INTERVAL_MAX     5000   /**< longest interval (ms) */
@@ -52,20 +60,20 @@ enum BarPosition {
     POSITION_COUNT      /**< their number */
 };
 
-/** The user's settings. */
+/** The user's settings. Those that a theme may suggest are marked with (T) and may be #SETTING_THEME. */
 typedef struct Settings {
     int on_top;         /**< whether the bar stays in front of all windows */
     int auto_hide;      /**< whether the bar disappears while it is not used */
     int interval;       /**< time between two looks at the windows (ms) */
-    int button_content; /**< what the buttons show, enum ButtonContent */
-    int bar_width;      /**< width of the bar (percent of the screen) */
-    int bar_position;   /**< where a narrower bar is, enum BarPosition */
-    int menu_icons;     /**< whether the start menu has icons */
-    int button_width;   /**< largest width of a window button (characters) */
+    int button_content; /**< what the buttons show, enum ButtonContent (T) */
+    int bar_width;      /**< width of the bar (percent of the screen) (T) */
+    int bar_position;   /**< where a narrower bar is, enum BarPosition (T) */
+    int menu_icons;     /**< whether the start menu has icons (T) */
+    int button_width;   /**< largest width of a window button (characters) (T) */
     int clock;          /**< whether the bar has a clock */
     int clock_date;     /**< whether the clock shows the date, too */
     int hints;          /**< whether resting the mouse shows hints */
-    int quick;          /**< whether the bar has quick launch buttons */
+    int quick;          /**< whether the bar has quick launch buttons (T) */
     int symbols;        /**< whether symbols of other programs are shown */
     int attention;      /**< whether windows that need attention are highlighted */
     int recent;         /**< whether the start menu has the applications started last */
@@ -74,7 +82,7 @@ typedef struct Settings {
                                          commodities.library, "" for none */
     char window_key[HOTKEY_SIZE];   /**< key for the next window, the same way */
     char theme[THEME_SIZE]; /**< name or path of the theme, "" for none, see themefile_read() */
-    char font[FONT_SIZE];           /**< font, "" for that of the screen; see settings_font() */
+    char font[FONT_SIZE];           /**< font, "" for that of the screen, #FONT_THEME; see settings_font() (T) */
 } Settings;
 
 /**
@@ -93,6 +101,28 @@ void settings_defaults(Settings *s);
  * @param[in,out] s The settings; what is not in the text stays.
  */
 void settings_parse(const char *text, Settings *s);
+
+/**
+ * @brief Read a line of a theme that suggests a setting.
+ *
+ * Only the settings that a theme may suggest are taken, see Settings.
+ *
+ * @param line Start of the line.
+ * @param[in,out] s The suggestions; at first settings_defaults().
+ */
+void settings_suggest(const char *line, Settings *s);
+
+/**
+ * @brief Replace what the theme decides.
+ *
+ * The user's setting counts first, then the theme, then the standard value.
+ * Width and place of the bar belong together: if the width is that of the
+ * theme, so is the place.
+ *
+ * @param[in,out] s The user's settings; nothing is left to the theme afterwards.
+ * @param theme The suggestions of the theme; s itself if there are none.
+ */
+void settings_merge(Settings *s, const Settings *theme);
 
 /**
  * @brief Write settings into the text of a settings file.

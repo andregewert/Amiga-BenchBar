@@ -98,7 +98,8 @@ struct Library *LayersBase = NULL;          /**< V45 for LAYERHIDDEN */
 /** Version string for the Version command. */
 static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION_TEXT;
 
-static Settings settings;           /**< the settings in use */
+static Settings chosen;             /**< the user's settings as in the file */
+static Settings settings;           /**< the same with the suggestions of the theme */
 static LONG shell_interval;         /**< argument INTERVAL, 0 if it was not given */
 
 static struct MsgPort port;         /**< public port, finds a running bar */
@@ -209,8 +210,10 @@ static void set_quick(void)
 /** @brief Read the settings file; if that is not possible, all stays as it is. */
 static void read_settings(void)
 {
-    prefsfile_read(&settings);
-    if (themefile_read(settings.theme, &theme)) restyle = TRUE;
+    prefsfile_read(&chosen);
+    if (themefile_read(chosen.theme, &theme)) restyle = TRUE;
+    settings = chosen;
+    settings_merge(&settings, &theme.suggested);
     if (shell_interval) settings.interval = shell_interval;
     /* who switches the list off does not want it to be kept, either */
     if (!settings.recent && recent.count) {
@@ -452,7 +455,7 @@ static BOOL setup(void)
         return FALSE;
     }
 
-    settings_defaults(&settings);   /* in case the file cannot be read now */
+    settings_defaults(&chosen);   /* in case the file cannot be read now */
     commodity_open(APPNAME, APPNAME " " VERSION_TEXT, S(MSG_CX_DESCR));
     recentfile_read(&recent);
     server_open(attention);

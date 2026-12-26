@@ -3,6 +3,10 @@
 [Theme]
 Name=Glass
 
+[Settings]
+BarWidth=80
+BarPosition=center
+
 [Bar]
 Background=#2B6C8D
 Light=#9FD0E4

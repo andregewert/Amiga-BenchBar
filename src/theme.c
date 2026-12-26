@@ -223,7 +223,7 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
 static void read_lines(const char *text, Theme *t)
 {
     const char *next, *end, *equals, *key_end, *value;
-    int e = UNSET, i;
+    int e = UNSET, i, settings = 0;
 
     for (; *text; text = *next ? next + 1 : next) {
         for (next = text; *next && *next != '\n'; next++) ;
@@ -232,11 +232,13 @@ static void read_lines(const char *text, Theme *t)
         if (text == end || *text == '#' || *text == ';') continue;
         if (*text == '[') {
             e = UNSET;
+            settings = end[-1] == ']' && same(text + 1, end - 1, "Settings");
             for (i = 0; i < EL_SECTIONS; i++) {
                 if (end[-1] == ']' && same(text + 1, end - 1, sections[i])) e = i;
             }
             continue;
         }
+        if (settings) settings_suggest(text, &t->suggested);
         for (equals = text; equals < end && *equals != '='; equals++) ;
         if (e == UNSET || equals == end) continue;
         for (key_end = equals; key_end > text && blank(key_end[-1]); key_end--) ;
@@ -310,6 +312,7 @@ void theme_parse(const char *text, Theme *t)
     int e, i, both;
 
     memset(t, 0, sizeof *t);
+    settings_defaults(&t->suggested);
     t->bar_margin = t->bar_spacing = 2;
     t->bar_pad_y = 4;
     t->menu_pad_y = 3;

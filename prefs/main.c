@@ -4,8 +4,8 @@
  *
  * A ReAction window. "Use" writes the settings file in ENV:, "Save" also the
  * one in ENVARC:. BenchBar watches the file, so both programs do not have to
- * know each other. There are too few settings for a list of categories. A
- * second start brings the open window to the front.
+ * know each other. Three pages with tabs keep the window low enough for small
+ * screens. A second start brings the open window to the front.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -19,6 +19,7 @@
 #include <gadgets/button.h>
 #include <gadgets/checkbox.h>
 #include <gadgets/chooser.h>
+#include <gadgets/clicktab.h>
 #include <gadgets/getfile.h>
 #include <gadgets/getfont.h>
 #include <gadgets/integer.h>
@@ -31,6 +32,7 @@
 #include <proto/button.h>
 #include <proto/checkbox.h>
 #include <proto/chooser.h>
+#include <proto/clicktab.h>
 #include <proto/commodities.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
@@ -56,11 +58,19 @@
 #define APPNAME      "BenchBarPrefs"        /**< name of the program */
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
 
-#define FRAME_SIDE   8      /**< space left and right inside a frame */
-#define FRAME_TOPBOT 6      /**< space above and below inside a frame */
-#define ROW_SPACING  4      /**< space between the rows of a group */
-#define AREA_SPACING 6      /**< space between window border, frames and buttons */
+#define PAGE_SIDE    8      /**< space left and right inside a page */
+#define PAGE_TOPBOT  6      /**< space above and below inside a page */
+#define ROW_SPACING  4      /**< space between the rows of a page */
+#define AREA_SPACING 6      /**< space between window border, pages and buttons */
+#define PAGES        3      /**< number of pages */
 #define KEY_ESC      27     /**< character of Esc */
+
+/** What the choice for the font offers. */
+enum FontChoice {
+    FONT_AS_THEME,  /**< as the theme suggests */
+    FONT_SCREEN,    /**< that of the screen */
+    FONT_OWN        /**< the chosen one */
+};
 
 /** Stack of the program (the Workbench may give only 4 KB, too little for ReAction). */
 unsigned long __stack = 32768;
@@ -71,6 +81,7 @@ struct Library *LayoutBase = NULL;          /**< layout.gadget */
 struct Library *ButtonBase = NULL;          /**< button.gadget */
 struct Library *CheckBoxBase = NULL;        /**< checkbox.gadget */
 struct Library *ChooserBase = NULL;         /**< chooser.gadget */
+struct Library *ClickTabBase = NULL;        /**< clicktab.gadget */
 struct Library *GetFileBase = NULL;         /**< getfile.gadget */
 struct Library *GetFontBase = NULL;         /**< getfont.gadget */
 struct Library *IntegerBase = NULL;         /**< integer.gadget */
@@ -92,6 +103,7 @@ static const struct {
     { &ButtonBase,   "gadgets/button.gadget", 44 },
     { &CheckBoxBase, "gadgets/checkbox.gadget", 44 },
     { &ChooserBase,  "gadgets/chooser.gadget", 45 },    /* CHOOSER_LabelArray */
+    { &ClickTabBase, "gadgets/clicktab.gadget", 44 },
     { &GetFileBase,  "gadgets/getfile.gadget", 44 },
     { &GetFontBase,  "gadgets/getfont.gadget", 44 },
     { &IntegerBase,  "gadgets/integer.gadget", 44 },
@@ -106,9 +118,10 @@ enum GadgetId {
     ID_AUTOHIDE,    /**< hide automatically */
     ID_INTERVAL,    /**< interval */
     ID_WIDTH,       /**< width of the buttons */
-    ID_OWNFONT,     /**< own font */
+    ID_WIDTHKIND,   /**< whose width of the buttons */
+    ID_FONTKIND,    /**< which font */
     ID_FONT,        /**< choose the font */
-    ID_USETHEME,    /**< with a theme */
+    ID_THEMEKIND,   /**< with a theme or not */
     ID_THEME,       /**< choose the theme */
     ID_HINTS,       /**< hints */
     ID_QUICK,       /**< quick launch */
@@ -116,6 +129,7 @@ enum GadgetId {
     ID_ATTENTION,   /**< windows that need attention */
     ID_CONTENT,     /**< what the buttons show */
     ID_BARWIDTH,    /**< width of the bar */
+    ID_BARKIND,     /**< whose width and place of the bar */
     ID_POSITION,    /**< place of a narrower bar */
     ID_MENUICONS,   /**< icons in the menu */
     ID_RECENT,      /**< recent applications in the menu */
@@ -132,22 +146,26 @@ enum GadgetId {
 static struct MsgPort port;     /**< public port, finds a running program */
 static BOOL port_added;         /**< whether the port is in the system list */
 static struct Window *win;      /**< the window, while it is open */
+static struct List tabs;        /**< the tabs, nodes of clicktab.gadget */
+static Object *pages;           /**< the pages, page.gadget */
 static Object *on_top;          /**< checkbox: always in front */
 static Object *auto_hide;       /**< checkbox: hide automatically */
 static Object *interval;        /**< number: interval */
-static Object *button_width;    /**< number: width of the buttons */
+static Object *button_width;    /**< number: width of the buttons, disabled with the next one */
+static Object *width_kind;      /**< choice: this width like the theme or an own one */
 static Object *content;         /**< choice: what the buttons show */
-static Object *bar_width;       /**< number: width of the bar in percent */
-static Object *bar_position;    /**< choice: place of a narrower bar */
-static Object *own_font;        /**< checkbox: own font */
+static Object *bar_width;       /**< number: width of the bar in percent, disabled with the next one */
+static Object *bar_kind;        /**< choice: width and place of the bar like the theme or own ones */
+static Object *bar_position;    /**< choice: place of a narrower bar, disabled as the width */
+static Object *font_kind;       /**< choice: enum FontChoice */
 static Object *font;            /**< the font, disabled without own font */
-static Object *use_theme;       /**< checkbox: with a theme */
+static Object *theme_kind;      /**< choice: with a theme or not */
 static Object *theme;           /**< file of the theme, disabled without one */
 static Object *hints;           /**< checkbox: hints */
-static Object *quick;           /**< checkbox: quick launch */
+static Object *quick;           /**< choice: quick launch */
 static Object *attention;       /**< checkbox: windows that need attention */
 static Object *symbols;         /**< checkbox: symbols of other programs */
-static Object *menu_icons;      /**< checkbox: icons in the menu */
+static Object *menu_icons;      /**< choice: icons in the menu */
 static Object *recent;          /**< checkbox: recent applications in the menu */
 static Object *recent_count;    /**< number: how many, disabled without them */
 static Object *menu_key;        /**< text: key of the menu */
@@ -286,6 +304,56 @@ static Object *chooser(ULONG id, STRPTR *labels, LONG selected)
 }
 
 /**
+ * @brief Make a gadget for a switch that may be left to the theme.
+ * @param id Its enum GadgetId.
+ * @param value The setting: 1, 0 or #SETTING_THEME.
+ * @return The gadget or NULL; see get_switch().
+ */
+static Object *theme_switch(ULONG id, int value)
+{
+    static STRPTR labels[4];
+
+    labels[0] = (STRPTR)S(MSG_AS_THEME);
+    labels[1] = (STRPTR)S(MSG_YES);
+    labels[2] = (STRPTR)S(MSG_NO);
+    return chooser(id, labels, value == SETTING_THEME ? 0 : value ? 1 : 2);
+}
+
+/**
+ * @brief Make a gadget that leaves a number to the theme or not.
+ * @param id Its enum GadgetId.
+ * @param own Whether the user has a number of their own.
+ * @return The gadget or NULL; 1 is selected for an own number.
+ */
+static Object *number_kind(ULONG id, BOOL own)
+{
+    static STRPTR labels[3];
+
+    labels[0] = (STRPTR)S(MSG_AS_THEME);
+    labels[1] = (STRPTR)S(MSG_OWN_VALUE);
+    return chooser(id, labels, own != 0);
+}
+
+/**
+ * @brief Put two gadgets into a row, both with half of its width.
+ *
+ * As all rows are divided like this, their gadgets are below each other.
+ *
+ * @param left The left one.
+ * @param right The right one.
+ * @return The group or NULL.
+ */
+static Object *halves(Object *left, Object *right)
+{
+    return NewObject(LAYOUT_GetClass(), NULL,
+        LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
+        LAYOUT_EvenSize, TRUE,
+        LAYOUT_AddChild, (ULONG)left,
+        LAYOUT_AddChild, (ULONG)right,
+        TAG_DONE);
+}
+
+/**
  * @brief Make a gadget for the description of a key.
  * @param id Its enum GadgetId.
  * @param key The description.
@@ -339,13 +407,64 @@ static Object *filler(void)
     return NewObject(LAYOUT_GetClass(), NULL, TAG_DONE);
 }
 
-/** Tags of a vertical group with a frame and a title. */
-#define FRAMED_GROUP(title) \
-    LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_BevelStyle, BVS_GROUP, \
-    LAYOUT_Label, (ULONG)(title), LAYOUT_SpaceOuter, TRUE, \
-    LAYOUT_LeftSpacing, FRAME_SIDE, LAYOUT_RightSpacing, FRAME_SIDE, \
-    LAYOUT_TopSpacing, FRAME_TOPBOT, LAYOUT_BottomSpacing, FRAME_TOPBOT, \
+/** Tags of a page: a vertical group with space around it. */
+#define PAGE_GROUP \
+    LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_SpaceOuter, TRUE, \
+    LAYOUT_LeftSpacing, PAGE_SIDE, LAYOUT_RightSpacing, PAGE_SIDE, \
+    LAYOUT_TopSpacing, PAGE_TOPBOT, LAYOUT_BottomSpacing, PAGE_TOPBOT, \
     LAYOUT_InnerSpacing, ROW_SPACING
+
+/** Tags of a row of a page: a gadget that keeps its height. */
+#define ROW(gadget) \
+    LAYOUT_AddChild, (ULONG)(gadget), CHILD_WeightedHeight, 0
+
+/** The same with the number of the text to the left of it. */
+#define LABELLED_ROW(gadget, text) \
+    LAYOUT_AddChild, (ULONG)(gadget), CHILD_Label, (ULONG)label(text), CHILD_WeightedHeight, 0
+
+/** @brief Free the tabs; the gadget must not exist any more. */
+static void free_tabs(void)
+{
+    struct Node *node;
+
+    if (!tabs.lh_Head) return;      /* never made */
+    while ((node = RemHead(&tabs))) FreeClickTabNode(node);
+}
+
+/**
+ * @brief Make the gadget with the tabs, which shows the #pages.
+ * @return The gadget or NULL; see free_tabs().
+ */
+static Object *tab_gadget(void)
+{
+    static const LONG names[PAGES] = { MSG_PAGE_LOOK, MSG_GROUP_BAR, MSG_GROUP_MENU };
+    struct Node *node;
+    LONG i;
+
+    NewList(&tabs);
+    for (i = 0; i < PAGES; i++) {
+        node = AllocClickTabNode(TNA_Text, (ULONG)S(names[i]), TNA_Number, i, TAG_DONE);
+        if (!node) return NULL;
+        AddTail(&tabs, node);
+    }
+    return NewObject(CLICKTAB_GetClass(), NULL,
+        GA_RelVerify, TRUE,
+        CLICKTAB_Labels, (ULONG)&tabs,
+        CLICKTAB_Current, 0,
+        CLICKTAB_PageGroup, (ULONG)pages,
+        TAG_DONE);
+}
+
+/**
+ * @brief Find out which font a setting means.
+ * @param setting The setting.
+ * @return enum FontChoice.
+ */
+static LONG font_choice(const char *setting)
+{
+    if (!Stricmp((STRPTR)setting, (STRPTR)FONT_THEME)) return FONT_AS_THEME;
+    return *setting ? FONT_OWN : FONT_SCREEN;
+}
 
 /**
  * @brief Make the gadget for choosing the font.
@@ -370,7 +489,7 @@ static Object *font_field(const char *setting)
         GA_ID, ID_FONT,
         GA_RelVerify, TRUE,
         GA_TabCycle, TRUE,
-        GA_Disabled, !*setting,
+        GA_Disabled, font_choice(setting) != FONT_OWN,
         GETFONT_TextAttr, (ULONG)&attr,     /* copied */
         GETFONT_TitleText, (ULONG)S(MSG_ASL_FONT),
         GETFONT_MinHeight, FONT_MIN,
@@ -412,30 +531,50 @@ static Object *theme_field(const char *setting)
  */
 static Object *build(const Settings *s)
 {
-    static STRPTR contents[CONTENT_COUNT + 1], positions[POSITION_COUNT + 1];
+    Settings standard;
+    static STRPTR contents[CONTENT_COUNT + 2], positions[POSITION_COUNT + 1], fonts[4], themes[3];
+    BOOL bar_as_theme = s->bar_width == SETTING_THEME, width_as_theme = s->button_width == SETTING_THEME;
 
-    contents[CONTENT_BOTH] = (STRPTR)S(MSG_CONTENT_BOTH);
-    contents[CONTENT_ICONS] = (STRPTR)S(MSG_CONTENT_ICONS);
-    contents[CONTENT_TEXT] = (STRPTR)S(MSG_CONTENT_TEXT);
+    settings_defaults(&standard);
+    settings_merge(&standard, &standard);
+    /* one place later than in enum ButtonContent */
+    contents[0] = (STRPTR)S(MSG_AS_THEME);
+    contents[1 + CONTENT_BOTH] = (STRPTR)S(MSG_CONTENT_BOTH);
+    contents[1 + CONTENT_ICONS] = (STRPTR)S(MSG_CONTENT_ICONS);
+    contents[1 + CONTENT_TEXT] = (STRPTR)S(MSG_CONTENT_TEXT);
     positions[POSITION_LEFT] = (STRPTR)S(MSG_POSITION_LEFT);
     positions[POSITION_CENTER] = (STRPTR)S(MSG_POSITION_CENTER);
     positions[POSITION_RIGHT] = (STRPTR)S(MSG_POSITION_RIGHT);
+    fonts[FONT_AS_THEME] = (STRPTR)S(MSG_AS_THEME);
+    fonts[FONT_SCREEN] = (STRPTR)S(MSG_FONT_SCREEN);
+    fonts[FONT_OWN] = (STRPTR)S(MSG_FONT_OWN);
+    themes[0] = (STRPTR)S(MSG_THEME_NONE);
+    themes[1] = (STRPTR)S(MSG_THEME_FILE);
     on_top = checkbox(ID_ONTOP, MSG_ONTOP, s->on_top != 0);
     auto_hide = checkbox(ID_AUTOHIDE, MSG_AUTOHIDE, s->auto_hide != 0);
     interval = integer(ID_INTERVAL, s->interval, INTERVAL_MIN, INTERVAL_MAX, 50);
-    button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
-    content = chooser(ID_CONTENT, contents, s->button_content);
-    bar_width = integer(ID_BARWIDTH, s->bar_width, BAR_WIDTH_MIN, BAR_WIDTH_MAX, 5);
-    bar_position = chooser(ID_POSITION, positions, s->bar_position);
-    own_font = checkbox(ID_OWNFONT, MSG_OWNFONT, *s->font != 0);
+    /* where the theme decides, the standard value is shown */
+    button_width = integer(ID_WIDTH, width_as_theme ? standard.button_width : s->button_width,
+                           BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
+    if (button_width) SetAttrs(button_width, GA_Disabled, width_as_theme, TAG_DONE);
+    width_kind = number_kind(ID_WIDTHKIND, !width_as_theme);
+    content = chooser(ID_CONTENT, contents, s->button_content == SETTING_THEME ? 0 : 1 + s->button_content);
+    bar_width = integer(ID_BARWIDTH, bar_as_theme ? standard.bar_width : s->bar_width,
+                        BAR_WIDTH_MIN, BAR_WIDTH_MAX, 5);
+    if (bar_width) SetAttrs(bar_width, GA_Disabled, bar_as_theme, TAG_DONE);
+    bar_kind = number_kind(ID_BARKIND, !bar_as_theme);
+    bar_position = chooser(ID_POSITION, positions, bar_as_theme || s->bar_position == SETTING_THEME ?
+                                                   standard.bar_position : s->bar_position);
+    if (bar_position) SetAttrs(bar_position, GA_Disabled, bar_as_theme, TAG_DONE);
+    font_kind = chooser(ID_FONTKIND, fonts, font_choice(s->font));
     font = font_field(s->font);
-    use_theme = checkbox(ID_USETHEME, MSG_THEME, *s->theme != 0);
+    theme_kind = chooser(ID_THEMEKIND, themes, *s->theme != 0);
     theme = theme_field(s->theme);
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
-    quick = checkbox(ID_QUICK, MSG_QUICK, s->quick != 0);
+    quick = theme_switch(ID_QUICK, s->quick);
     symbols = checkbox(ID_SYMBOLS, MSG_SYMBOLS, s->symbols != 0);
     attention = checkbox(ID_ATTENTION, MSG_ATTENTION, s->attention != 0);
-    menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
+    menu_icons = theme_switch(ID_MENUICONS, s->menu_icons);
     recent = checkbox(ID_RECENT, MSG_RECENT, s->recent != 0);
     recent_count = integer(ID_COUNT, s->recent_count, RECENT_COUNT_MIN, RECENT_COUNT_MAX, 1);
     if (recent_count) SetAttrs(recent_count, GA_Disabled, !s->recent, TAG_DONE);
@@ -444,6 +583,39 @@ static Object *build(const Settings *s)
     clock_on = checkbox(ID_CLOCK, MSG_CLOCK, s->clock != 0);
     clock_date = checkbox(ID_DATE, MSG_CLOCKDATE, s->clock_date != 0);
     if (clock_date) SetAttrs(clock_date, GA_Disabled, !s->clock, TAG_DONE);
+
+    pages = NewObject(PAGE_GetClass(), NULL,
+        /* what themes are about: the theme and all it may suggest */
+        PAGE_Add, (ULONG)NewObject(LAYOUT_GetClass(), NULL, PAGE_GROUP,
+            LABELLED_ROW(halves(theme_kind, theme), MSG_THEME),
+            LABELLED_ROW(halves(font_kind, font), MSG_FONT),
+            LABELLED_ROW(halves(bar_kind, bar_width), MSG_BARWIDTH),
+            LABELLED_ROW(bar_position, MSG_POSITION),
+            LABELLED_ROW(halves(width_kind, button_width), MSG_WIDTH),
+            LABELLED_ROW(content, MSG_CONTENT),
+            LABELLED_ROW(quick, MSG_QUICK),
+            LABELLED_ROW(menu_icons, MSG_MENUICONS),
+            LAYOUT_AddChild, (ULONG)filler(),
+            TAG_DONE),
+        PAGE_Add, (ULONG)NewObject(LAYOUT_GetClass(), NULL, PAGE_GROUP,
+            ROW(on_top),
+            ROW(auto_hide),
+            ROW(hints),
+            ROW(attention),
+            ROW(symbols),
+            ROW(halves(clock_on, clock_date)),
+            LABELLED_ROW(window_key, MSG_WINDOWKEY),
+            LABELLED_ROW(halves(interval, filler()), MSG_INTERVAL),
+            LAYOUT_AddChild, (ULONG)filler(),
+            TAG_DONE),
+        PAGE_Add, (ULONG)NewObject(LAYOUT_GetClass(), NULL, PAGE_GROUP,
+            ROW(recent),
+            LABELLED_ROW(halves(recent_count, filler()), MSG_RECENTCOUNT),
+            LABELLED_ROW(menu_key, MSG_MENUKEY),
+            LAYOUT_AddChild, (ULONG)filler(),
+            TAG_DONE),
+        TAG_DONE);
+    if (!pages) return NULL;
 
     return NewObject(LAYOUT_GetClass(), NULL,
         LAYOUT_Orientation,   LAYOUT_ORIENT_VERT,
@@ -454,87 +626,7 @@ static Object *build(const Settings *s)
         LAYOUT_BottomSpacing, AREA_SPACING,
         LAYOUT_InnerSpacing,  AREA_SPACING,
         LAYOUT_DeferLayout,   TRUE,
-        LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_BAR)),
-            LAYOUT_AddChild, (ULONG)interval,
-            CHILD_Label, (ULONG)label(MSG_INTERVAL),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)bar_width,
-            CHILD_Label, (ULONG)label(MSG_BARWIDTH),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)bar_position,
-            CHILD_Label, (ULONG)label(MSG_POSITION),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)content,
-            CHILD_Label, (ULONG)label(MSG_CONTENT),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)button_width,
-            CHILD_Label, (ULONG)label(MSG_WIDTH),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)window_key,
-            CHILD_Label, (ULONG)label(MSG_WINDOWKEY),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
-                LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
-                LAYOUT_AddChild, (ULONG)own_font,
-                CHILD_WeightedWidth, 0,
-                LAYOUT_AddChild, (ULONG)font,
-                TAG_DONE),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
-                LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
-                LAYOUT_AddChild, (ULONG)use_theme,
-                CHILD_WeightedWidth, 0,
-                LAYOUT_AddChild, (ULONG)theme,
-                TAG_DONE),
-            CHILD_WeightedHeight, 0,
-            /* two columns, else the window is too high for small screens */
-            LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
-                LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
-                LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
-                    LAYOUT_Orientation, LAYOUT_ORIENT_VERT,
-                    LAYOUT_InnerSpacing, ROW_SPACING,
-                    LAYOUT_AddChild, (ULONG)on_top,
-                    CHILD_WeightedHeight, 0,
-                    LAYOUT_AddChild, (ULONG)auto_hide,
-                    CHILD_WeightedHeight, 0,
-                    LAYOUT_AddChild, (ULONG)hints,
-                    CHILD_WeightedHeight, 0,
-                    TAG_DONE),
-                LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
-                    LAYOUT_Orientation, LAYOUT_ORIENT_VERT,
-                    LAYOUT_InnerSpacing, ROW_SPACING,
-                    LAYOUT_AddChild, (ULONG)quick,
-                    CHILD_WeightedHeight, 0,
-                    LAYOUT_AddChild, (ULONG)symbols,
-                    CHILD_WeightedHeight, 0,
-                    LAYOUT_AddChild, (ULONG)attention,
-                    CHILD_WeightedHeight, 0,
-                    TAG_DONE),
-                TAG_DONE),
-            CHILD_WeightedHeight, 0,
-            TAG_DONE),
-        CHILD_WeightedHeight, 0,
-        LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_MENU)),
-            LAYOUT_AddChild, (ULONG)menu_key,
-            CHILD_Label, (ULONG)label(MSG_MENUKEY),
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)menu_icons,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)recent,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)recent_count,
-            CHILD_Label, (ULONG)label(MSG_RECENTCOUNT),
-            CHILD_WeightedHeight, 0,
-            TAG_DONE),
-        CHILD_WeightedHeight, 0,
-        LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL, FRAMED_GROUP(S(MSG_GROUP_CLOCK)),
-            LAYOUT_AddChild, (ULONG)clock_on,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)clock_date,
-            CHILD_WeightedHeight, 0,
-            TAG_DONE),
-        CHILD_WeightedHeight, 0,
-        LAYOUT_AddChild, (ULONG)filler(),
+        LAYOUT_AddChild, (ULONG)tab_gadget(),
         /* positive actions left, negative right, each as wide as its text */
         LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
             LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
@@ -581,17 +673,43 @@ static BOOL valid_key(const char *key)
 }
 
 /**
+ * @brief Get the setting of a gadget from theme_switch().
+ * @param o The gadget.
+ * @return 1, 0 or #SETTING_THEME.
+ */
+static int get_switch(Object *o)
+{
+    LONG n = get(o, CHOOSER_Selected);
+
+    return n ? n == 1 : SETTING_THEME;
+}
+
+/**
+ * @brief Enable or disable a gadget of a page, which may be hidden.
+ * @param o The gadget.
+ * @param disabled Whether it cannot be used.
+ */
+static void disable(Object *o, BOOL disabled)
+{
+    /* some classes, like getfont.gadget, only report that they have to be redrawn */
+    if (SetPageGadgetAttrs((struct Gadget *)o, pages, win, NULL, GA_Disabled, disabled, TAG_DONE))
+        RefreshPageGadget((struct Gadget *)o, pages, win, NULL);
+}
+
+/**
  * @brief Get the setting for the font.
- * @param[out] out The setting, room for #FONT_SIZE characters; "" if the font
- *                 of the screen is wanted or the name is too long.
+ * @param[out] out The setting, room for #FONT_SIZE characters; "" also if the
+ *                 name is too long.
  */
 static void get_font(char *out)
 {
     const struct TextAttr *attr = (const struct TextAttr *)get(font, GETFONT_TextAttr);
     int n;
 
-    *out = 0;
-    if (!get(own_font, CHECKBOX_Checked) || !attr || !attr->ta_Name || !*attr->ta_Name ||
+    LONG kind = get(font_kind, CHOOSER_Selected);
+
+    strcpy(out, kind == FONT_AS_THEME ? FONT_THEME : "");
+    if (kind != FONT_OWN || !attr || !attr->ta_Name || !*attr->ta_Name ||
         strlen((const char *)attr->ta_Name) + 5 > FONT_SIZE)
         return;
     strcpy(out, (const char *)attr->ta_Name);
@@ -618,7 +736,7 @@ static void get_theme(char *out)
     int drawer = sizeof THEME_DRAWER - 1, len;
 
     *out = 0;
-    if (!get(use_theme, CHECKBOX_Checked) || !path) return;
+    if (!get(theme_kind, CHOOSER_Selected) || !path) return;
     if (!Strnicmp((STRPTR)path, (STRPTR)THEME_DRAWER, drawer) && !strchr(path + drawer, '/'))
         path += drawer;
     len = strlen(path);
@@ -650,21 +768,24 @@ static BOOL store(BOOL permanent)
 {
     static char reason[84];
     Settings s;
-    LONG problem;
+    LONG problem, n;
 
     settings_defaults(&s);
     s.on_top = get(on_top, CHECKBOX_Checked) != 0;
     s.auto_hide = get(auto_hide, CHECKBOX_Checked) != 0;
     s.interval = get(interval, INTEGER_Number);
-    s.button_width = get(button_width, INTEGER_Number);
-    s.button_content = get(content, CHOOSER_Selected);
-    s.bar_width = get(bar_width, INTEGER_Number);
-    s.bar_position = get(bar_position, CHOOSER_Selected);
-    s.quick = get(quick, CHECKBOX_Checked) != 0;
+    /* the settings that the theme decides have this as their default */
+    if (get(width_kind, CHOOSER_Selected)) s.button_width = get(button_width, INTEGER_Number);
+    if ((n = get(content, CHOOSER_Selected))) s.button_content = n - 1;
+    if (get(bar_kind, CHOOSER_Selected)) {
+        s.bar_width = get(bar_width, INTEGER_Number);
+        s.bar_position = get(bar_position, CHOOSER_Selected);
+    }
+    s.quick = get_switch(quick);
     s.symbols = get(symbols, CHECKBOX_Checked) != 0;
     s.attention = get(attention, CHECKBOX_Checked) != 0;
     s.hints = get(hints, CHECKBOX_Checked) != 0;
-    s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
+    s.menu_icons = get_switch(menu_icons);
     s.recent = get(recent, CHECKBOX_Checked) != 0;
     s.recent_count = get(recent_count, INTEGER_Number);
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
@@ -701,30 +822,30 @@ static BOOL handle(Object *window)
             case ID_SAVE: if (store(TRUE)) return FALSE; break;
             case ID_USE: if (store(FALSE)) return FALSE; break;
             case ID_CANCEL: return FALSE;
-            case ID_OWNFONT:
-                /* unlike the others, getfont.gadget only reports that it has to be redrawn */
-                if (SetGadgetAttrs((struct Gadget *)font, win, NULL,
-                                   GA_Disabled, !get(own_font, CHECKBOX_Checked), TAG_DONE))
-                    RefreshGList((struct Gadget *)font, win, NULL, 1);
+            case ID_FONTKIND:
+                disable(font, get(font_kind, CHOOSER_Selected) != FONT_OWN);
+                break;
+            case ID_BARKIND:
+                disable(bar_width, !get(bar_kind, CHOOSER_Selected));
+                disable(bar_position, !get(bar_kind, CHOOSER_Selected));
+                break;
+            case ID_WIDTHKIND:
+                disable(button_width, !get(width_kind, CHOOSER_Selected));
                 break;
             case ID_FONT:
                 gfRequestFont(font, win);
                 break;
-            case ID_USETHEME:
-                if (SetGadgetAttrs((struct Gadget *)theme, win, NULL,
-                                   GA_Disabled, !get(use_theme, CHECKBOX_Checked), TAG_DONE))
-                    RefreshGList((struct Gadget *)theme, win, NULL, 1);
+            case ID_THEMEKIND:
+                disable(theme, !get(theme_kind, CHOOSER_Selected));
                 break;
             case ID_THEME:
                 gfRequestFile(theme, win);
                 break;
             case ID_RECENT:
-                SetGadgetAttrs((struct Gadget *)recent_count, win, NULL,
-                               GA_Disabled, !get(recent, CHECKBOX_Checked), TAG_DONE);
+                disable(recent_count, !get(recent, CHECKBOX_Checked));
                 break;
             case ID_CLOCK:
-                SetGadgetAttrs((struct Gadget *)clock_date, win, NULL,
-                               GA_Disabled, !get(clock_on, CHECKBOX_Checked), TAG_DONE);
+                disable(clock_date, !get(clock_on, CHECKBOX_Checked));
                 break;
             }
             break;
@@ -745,7 +866,10 @@ static BOOL run(void)
 
     settings_defaults(&s);
     prefsfile_read(&s);
-    if (!(root = build(&s))) return FALSE;
+    if (!(root = build(&s))) {
+        free_tabs();
+        return FALSE;
+    }
     window = NewObject(WINDOW_GetClass(), NULL,
         WA_Title,           (ULONG)S(MSG_TITLE),
         WA_Activate,        TRUE,
@@ -759,6 +883,7 @@ static BOOL run(void)
         TAG_DONE);
     if (!window) {
         DisposeObject(root);
+        free_tabs();
         return FALSE;
     }
     if ((win = (struct Window *)DoMethod(window, WM_OPEN))) {
@@ -774,6 +899,7 @@ static BOOL run(void)
         got = TRUE;
     }
     DisposeObject(window);
+    free_tabs();
     return got != 0;
 }
 

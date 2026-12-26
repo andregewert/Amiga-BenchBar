@@ -25,8 +25,9 @@ Button _width (characters)
 MSG_ONTOP (//)
 Always in _front
 ;
+; with a space at the end
 MSG_MENUICONS (//)
-Icons in the _menu
+Icons in the _menu 
 ;
 MSG_SAVE (//)
 _Save
@@ -48,8 +49,8 @@ Cannot open the window.%s
 MSG_ERR_WRITE (//)
 Cannot write the settings:\n%s
 ;
-MSG_GROUP_CLOCK (//)
-Clock
+MSG_PAGE_LOOK (//)
+Look
 ;
 MSG_CLOCK (//)
 Show c_lock
@@ -78,14 +79,16 @@ _Number of them
 MSG_WINDOWKEY (//)
 Ne_xt window with 
 ;
+; with a space at the end
 MSG_QUICK (//)
-_Quick launch area
+_Quick launch area 
 ;
 MSG_AUTOHIDE (//)
 Hide _automatically
 ;
-MSG_OWNFONT (//)
-_Own font
+; with a space at the end
+MSG_FONT (//)
+F_ont 
 ;
 MSG_ASL_FONT (//)
 Choose the font
@@ -126,8 +129,33 @@ Centre
 MSG_POSITION_RIGHT (//)
 Right
 ;
+; with a space at the end
 MSG_THEME (//)
-Us_e a theme
+Theme 
 ;
 MSG_ASL_THEME (//)
 Choose the theme
+;
+MSG_AS_THEME (//)
+Like the theme
+;
+MSG_YES (//)
+Yes
+;
+MSG_NO (//)
+No
+;
+MSG_FONT_SCREEN (//)
+Font of the screen
+;
+MSG_FONT_OWN (//)
+Own font
+;
+MSG_OWN_VALUE (//)
+Own value
+;
+MSG_THEME_NONE (//)
+None
+;
+MSG_THEME_FILE (//)
+From a file

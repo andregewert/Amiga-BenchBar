@@ -84,8 +84,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - ScreenNotify liegt unter `~/AmiLib/ScreenNotify10`. Seine Lizenz verbietet, Dateien daraus in andere
   Pakete zu übernehmen: weder Header noch Library ins Repository oder Archiv kopieren.
 - ReAction nur in `prefs/` und `appdb/editor/`, die Leiste selbst bleibt ohne. BenchBarPrefs und Leiste kennen nur die
-  gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes, keine Kategorienliste (zu wenige
-  Einstellungen). Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
+  gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes; drei Karteireiter statt einer Kategorienliste
+  (Aussehen: das Theme und alles, was es vorschlagen darf; Leiste; Startmenü). Einige Einstellungen darf das Theme vorschlagen (`settings_merge()`): In `main.c` ist `chosen` die
+  Datei des Benutzers, `settings` das zusammengeführte Ergebnis; nur dieses benutzen. Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
 - Die Leiste wartet nie auf ein fremdes Programm und schickt ihm nichts von sich aus, sie beantwortet nur
   dessen Nachrichten. Eine liegende Nachricht nur nach `alive()` anfassen (`server.c`).
 - `UtilityBase` nie selbst definieren (Ausnahme von der Regel „Basen mit `= NULL`“): libnix multipliziert und

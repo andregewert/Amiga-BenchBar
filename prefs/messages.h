@@ -16,7 +16,7 @@
 #define MSG_ERR_CLASS                11
 #define MSG_ERR_WINDOW               12
 #define MSG_ERR_WRITE                13
-#define MSG_GROUP_CLOCK              14
+#define MSG_PAGE_LOOK                14
 #define MSG_CLOCK                    15
 #define MSG_CLOCKDATE                16
 #define MSG_MENUKEY                  17
@@ -27,7 +27,7 @@
 #define MSG_WINDOWKEY                22
 #define MSG_QUICK                    23
 #define MSG_AUTOHIDE                 24
-#define MSG_OWNFONT                  25
+#define MSG_FONT                     25
 #define MSG_ASL_FONT                 26
 #define MSG_SYMBOLS                  27
 #define MSG_ATTENTION                28
@@ -42,7 +42,15 @@
 #define MSG_POSITION_RIGHT           37
 #define MSG_THEME                    38
 #define MSG_ASL_THEME                39
-#define MSG_COUNT                    40
+#define MSG_AS_THEME                 40
+#define MSG_YES                      41
+#define MSG_NO                       42
+#define MSG_FONT_SCREEN              43
+#define MSG_FONT_OWN                 44
+#define MSG_OWN_VALUE                45
+#define MSG_THEME_NONE               46
+#define MSG_THEME_FILE               47
+#define MSG_COUNT                    48
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -54,14 +62,14 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Check _interval (ms) ",
     "Button _width (characters) ",
     "Always in _front",
-    "Icons in the _menu",
+    "Icons in the _menu ",
     "_Save",
     "_Use",
     "_Cancel",
     "Cannot open %s.",
     "Cannot open the window.%s",
     "Cannot write the settings:\n%s",
-    "Clock",
+    "Look",
     "Show c_lock",
     "With _date",
     "Open with _key ",
@@ -70,9 +78,9 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "_Recently used programs",
     "_Number of them ",
     "Ne_xt window with ",
-    "_Quick launch area",
+    "_Quick launch area ",
     "Hide _automatically",
-    "_Own font",
+    "F_ont ",
     "Choose the font",
     "S_ymbols beside the clock",
     "Hi_ghlight windows that need attention",
@@ -85,8 +93,16 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Left",
     "Centre",
     "Right",
-    "Us_e a theme",
+    "Theme ",
     "Choose the theme",
+    "Like the theme",
+    "Yes",
+    "No",
+    "Font of the screen",
+    "Own font",
+    "Own value",
+    "None",
+    "From a file",
 };
 #endif
 

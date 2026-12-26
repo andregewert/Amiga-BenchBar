@@ -83,19 +83,19 @@ Interval=250
 | `AlwaysOnTop` | `yes`: Die Leiste bleibt vor allen Fenstern. `no`: Fenster dürfen sie verdecken; sie kommt nach vorn, wenn die Maus unter ihr den Bildschirmrand berührt | `yes` |
 | `AutoHide` | Leiste ausblenden, solange sie nicht benutzt wird; sie kommt wieder, wenn die Maus unter ihr den Bildschirmrand berührt | `no` |
 | `Interval` | wie das Argument `INTERVAL`, das Vorrang hat | `250` |
-| `BarWidth` | Breite der Leiste in Prozent des Bildschirms (20–100); für Startknopf und Uhr bleibt immer Platz | `100` |
-| `BarPosition` | Ausrichtung einer schmaleren Leiste: `left`, `center` oder `right` | `left` |
-| `ButtonContent` | was Startknopf und Fensterknöpfe zeigen: `both` (Symbol und Text), `icons` oder `text` | `both` |
-| `MenuIcons` | Icons im Startmenü | `yes` |
-| `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `20` |
-| `Font` | Schrift mit Höhe, z. B. `helvetica.font/13`; leer: die Schrift des Bildschirms | leer |
+| `BarWidth` | Breite der Leiste in Prozent des Bildschirms (20–100); für Startknopf und Uhr bleibt immer Platz | `theme` (`100`) |
+| `BarPosition` | Ausrichtung einer schmaleren Leiste: `left`, `center` oder `right`; gilt nur mit eigener `BarWidth` | `theme` (`left`) |
+| `ButtonContent` | was Startknopf und Fensterknöpfe zeigen: `both` (Symbol und Text), `icons` oder `text` | `theme` (`both`) |
+| `MenuIcons` | Icons im Startmenü | `theme` (`yes`) |
+| `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `theme` (`20`) |
+| `Font` | Schrift mit Höhe, z. B. `helvetica.font/13`; leer: die Schrift des Bildschirms | `theme` (leer) |
 | `Theme` | Aussehen: Name einer Datei in `ENVARC:BenchBar/Themes` oder ihr Pfad, siehe [Themes](#themes); leer: die Farben des Bildschirms | leer |
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
 | `ClockDate` | Datum in der Uhr | `no` |
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
 | `WindowKey` | Taste, die das nächste sichtbare Fenster aktiviert, mit Shift das vorige; Schreibweise wie `MenuKey` | `ctrl tab` |
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
-| `QuickLaunch` | Schnellstart neben dem Startknopf | `yes` |
+| `QuickLaunch` | Schnellstart neben dem Startknopf | `theme` (`yes`) |
 | `Symbols` | Symbole anderer Programme neben der Uhr | `yes` |
 | `Attention` | Fenster hervorheben, für die ihr Programm Aufmerksamkeit verlangt | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
@@ -107,7 +107,10 @@ Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatt
 von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons (16, 24
 oder 32) und Hintergrundmuster für Leiste und Startmenü. Knöpfe
 und Menüs können durchscheinen (Menüs nur mit mehr als 256 Farben). Ausgewählt wird es in
-BenchBarPrefs. Mitgeliefert werden `Classic95`, `Midnight`, `Lagoon`, `Weave` und `Glass`.
+BenchBarPrefs. Ein Theme kann außerdem Breite und
+Ausrichtung der Leiste, Inhalt und Breite der Knöpfe, Schnellstart, Icons im Startmenü und die Schrift
+vorschlagen. Das gilt überall dort, wo in BenchBarPrefs „Wie Theme“ eingestellt ist (in der Datei `theme`,
+die Vorgabe); in Klammern steht in der Tabelle der Wert, falls das Theme nichts vorschlägt. Mitgeliefert werden `Classic95`, `Midnight`, `Lagoon`, `Weave` und `Glass`.
 
 Für ein eigenes Theme `Example.theme` in `ENVARC:BenchBar/Themes` kopieren: Darin sind alle Schlüssel
 beschrieben. Schon eine Zeile genügt, alles andere bleibt, wie es ohne Theme ist:
