@@ -7,6 +7,7 @@ test/appdbtest
 test/deskfiletest
 test/natsorttest
 test/netstatustest
+test/clockstest
 *.o
 *.debug
 

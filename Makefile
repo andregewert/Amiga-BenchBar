@@ -20,9 +20,9 @@ CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter 
 LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
-CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs tray applets theme
+CORE    := winlist layout startmenu appmatch image settings calendar recent motifs tray applets theme
 AMIGA   := main windows draw pattern tint backdrop menu popup context clock calwin tip system icons prefsfile themefile recentfile commodity wbnotify server rexx
-OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale appdb_client))
+OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale timeformat datetext appdb_client))
 
 # the same for AppDb
 DBCORE  := desktop packlist deskfile
@@ -36,13 +36,16 @@ EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o desk
 SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o desktop.o locale.o appdb_client.o)
 
 # the applets, programs with a symbol beside the clock: state of the network
-NTOBJS  := $(addprefix $(B)/netstatus/,main.o query.o netinfo.o netpics.o locale.o benchbar_client.o)
+NTOBJS  := $(addprefix $(B)/netstatus/,main.o applet.o query.o netinfo.o netpics.o locale.o benchbar_client.o)
+
+# two clocks from the same sources, see applets/clocks/main.c
+CKOBJS  := $(addprefix $(B)/clocks/,applet.o colour.o faces.o locale.o timeformat.o datetext.o benchbar_client.o)
 
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o finder.o settings.o applets.o prefsfile.o natsort.o locale.o)
 
 HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h api/*.h applets/*/*.h) $(DEVKIT)/src/natsort.h \
-           src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h applets/netstatus/messages.h
+           src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
 CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
@@ -50,11 +53,12 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard appdb/editor/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDbEditor.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/shell/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppRun.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard applets/netstatus/catalogs/*.ct))),$(O)/Catalogs/$(l)/NetStatus.catalog) \
+            $(foreach l,$(basename $(notdir $(wildcard applets/clocks/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarClocks.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 THEMES   := $(wildcard themes/*.theme themes/Patterns/*)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/SymbolTest $(O)/Symbol.rexx $(CATALOGS) \
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SymbolTest $(O)/Symbol.rexx $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES)) \
      $(patsubst themes/%,$(O)/Themes/%,$(THEMES))
@@ -74,6 +78,9 @@ appdb/shell/messages.h: appdb/shell/catalogs/AppRun.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 applets/netstatus/messages.h: applets/netstatus/catalogs/NetStatus.cd $(CATCOMP)
+	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
+
+applets/clocks/messages.h: applets/clocks/catalogs/BenchBarClocks.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 prefs/messages.h: prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
@@ -98,6 +105,10 @@ $(O)/Catalogs/%/AppRun.catalog: appdb/shell/catalogs/%.ct appdb/shell/catalogs/A
 $(O)/Catalogs/%/NetStatus.catalog: applets/netstatus/catalogs/%.ct applets/netstatus/catalogs/NetStatus.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
 	python3 $(CATCOMP) catalog applets/netstatus/catalogs/NetStatus.cd $< $@
+
+$(O)/Catalogs/%/BenchBarClocks.catalog: applets/clocks/catalogs/%.ct applets/clocks/catalogs/BenchBarClocks.cd $(CATCOMP)
+	@mkdir -p $(dir $@)
+	python3 $(CATCOMP) catalog applets/clocks/catalogs/BenchBarClocks.cd $< $@
 
 $(O)/Catalogs/%/BenchBarPrefs.catalog: prefs/catalogs/%.ct prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
@@ -125,7 +136,8 @@ DBCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/src -DCATALOG_N
 # editor/, shell/ and prefs/ before src/: each has its own messages.h
 EDCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/editor -Iappdb/src -DCATALOG_NAME='"AppDbEditor.catalog"' -c $< -o $@
 SHCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/shell -Iappdb/src -DCATALOG_NAME='"AppRun.catalog"' -c $< -o $@
-NTCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/netstatus -DCATALOG_NAME='"NetStatus.catalog"' -c $< -o $@
+NTCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/netstatus -Iapplets/common -DCATALOG_NAME='"NetStatus.catalog"' -c $< -o $@
+CKCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/clocks -Iapplets/common -DCATALOG_NAME='"BenchBarClocks.catalog"'
 PFCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iprefs -Isrc -DCATALOG_NAME='"BenchBarPrefs.catalog"' -c $< -o $@
 
 $(B)/bar/%.o: src/%.c $(HEADERS)
@@ -169,6 +181,21 @@ $(B)/netstatus/%.o: common/%.c $(HEADERS)
 	$(NTCC)
 $(B)/netstatus/%.o: api/%.c $(HEADERS)
 	$(NTCC)
+$(B)/netstatus/%.o: applets/common/%.c $(HEADERS)
+	$(NTCC)
+
+$(B)/clocks/%.o: applets/clocks/%.c $(HEADERS)
+	$(CKCC) -c $< -o $@
+$(B)/clocks/%.o: applets/common/%.c $(HEADERS)
+	$(CKCC) -c $< -o $@
+$(B)/clocks/%.o: common/%.c $(HEADERS)
+	$(CKCC) -c $< -o $@
+$(B)/clocks/%.o: api/%.c $(HEADERS)
+	$(CKCC) -c $< -o $@
+$(B)/clocks/polar.o: applets/clocks/main.c $(HEADERS)
+	$(CKCC) -DCLOCK_NAME='"PolarClock"' -DCLOCK_FACE=face_polar -c $< -o $@
+$(B)/clocks/binary.o: applets/clocks/main.c $(HEADERS)
+	$(CKCC) -DCLOCK_NAME='"BinaryClock"' -DCLOCK_FACE=face_binary -c $< -o $@
 
 $(B)/prefs/%.o: prefs/%.c $(HEADERS)
 	$(PFCC)
@@ -209,6 +236,16 @@ $(O)/Applets/NetStatus: $(NTOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/NetStatus.debug $(NTOBJS)
 	$(STRIP) -o $@ $(B)/NetStatus.debug
 
+$(O)/Applets/PolarClock: $(B)/clocks/polar.o $(CKOBJS)
+	@mkdir -p $(@D)
+	$(CC) $(LDFLAGS) -o $(B)/PolarClock.debug $(B)/clocks/polar.o $(CKOBJS)
+	$(STRIP) -o $@ $(B)/PolarClock.debug
+
+$(O)/Applets/BinaryClock: $(B)/clocks/binary.o $(CKOBJS)
+	@mkdir -p $(@D)
+	$(CC) $(LDFLAGS) -o $(B)/BinaryClock.debug $(B)/clocks/binary.o $(CKOBJS)
+	$(STRIP) -o $@ $(B)/BinaryClock.debug
+
 # examples for the interface of the bar, not in the archive's program drawers
 $(O)/Symbol.rexx: api/example/Symbol.rexx
 	@mkdir -p $(O)
@@ -225,8 +262,8 @@ LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/* applets/*/*.[ch] apple
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules
-test/hosttest: test/hosttest.c $(DEVKIT)/src/natsort.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADERS)
-	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Iappdb/include -I$(DEVKIT)/src -o $@ test/hosttest.c $(DEVKIT)/src/natsort.c \
+test/hosttest: test/hosttest.c common/timeformat.c $(DEVKIT)/src/natsort.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Icommon -Iappdb/include -I$(DEVKIT)/src -o $@ test/hosttest.c common/timeformat.c $(DEVKIT)/src/natsort.c \
 		$(addprefix src/,$(addsuffix .c,$(CORE)))
 
 test/appdbtest: appdb/test/appdbtest.c appdb/shell/lookup.c $(DEVKIT)/src/natsort.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE))) $(HEADERS)
@@ -244,9 +281,14 @@ test/netstatustest: applets/netstatus/test/netstatustest.c applets/netstatus/net
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/netstatus -o $@ applets/netstatus/test/netstatustest.c \
 		applets/netstatus/netinfo.c applets/netstatus/netpics.c
 
-check: test/netstatustest test/hosttest test/appdbtest test/deskfiletest test/natsorttest
+test/clockstest: applets/clocks/test/clockstest.c applets/clocks/faces.c applets/common/colour.c $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/clocks -Iapplets/common -o $@ \
+		applets/clocks/test/clockstest.c applets/clocks/faces.c applets/common/colour.c
+
+check: test/clockstest test/netstatustest test/hosttest test/appdbtest test/deskfiletest test/natsorttest
 	./test/natsorttest
 	./test/netstatustest
+	./test/clockstest
 	./test/hosttest
 	./test/deskfiletest
 	./test/appdbtest $(EXAMPLES) prefs/BenchBarPrefs.desktop appdb/editor/AppDbEditor.desktop
@@ -258,7 +300,8 @@ $(eval $(call DOXYGEN_DOCS,docs-api,BenchBar interface,0.1,api,$(B)/docs-api))
 $(eval $(call DOXYGEN_DOCS,docs-appdb,AppDb,0.1,appdb/include appdb/client appdb/src appdb/test,$(B)/docs-appdb))
 $(eval $(call DOXYGEN_DOCS,docs-editor,AppDbEditor,0.1,appdb/editor,$(B)/docs-editor))
 $(eval $(call DOXYGEN_DOCS,docs-apprun,AppRun,0.1,appdb/shell,$(B)/docs-apprun))
-$(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,0.1,applets/netstatus,$(B)/docs-netstatus))
+$(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,0.1,applets/netstatus applets/common,$(B)/docs-netstatus))
+$(eval $(call DOXYGEN_DOCS,docs-clocks,PolarClock and BinaryClock,0.1,applets/clocks applets/common,$(B)/docs-clocks))
 $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h src/applets.h,$(B)/docs-prefs))
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
@@ -279,6 +322,6 @@ dist: all
 	python3 tools/mkdist.py
 
 clean:
-	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest
+	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest test/clockstest
 
 .PHONY: all clean check icons motifs patterns dist

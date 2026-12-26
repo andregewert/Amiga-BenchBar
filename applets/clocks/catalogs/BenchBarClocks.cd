@@ -1,0 +1,13 @@
+; BenchBarClocks.cd - catalog description of PolarClock and BinaryClock
+; (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py.
+;
+MSG_QUIT (//)
+Quit
+;
+MSG_EXISTS (//)
+This clock is already running.
+;
+MSG_FAILED (//)
+The symbol cannot be shown.

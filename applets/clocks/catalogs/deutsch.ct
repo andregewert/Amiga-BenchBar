@@ -1,0 +1,12 @@
+## version $VER: BenchBarClocks.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_QUIT
+Beenden
+;
+MSG_EXISTS
+Diese Uhr läuft bereits.
+;
+MSG_FAILED
+Das Symbol kann nicht gezeigt werden.

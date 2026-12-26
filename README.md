@@ -35,7 +35,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu
 - **AppRun**: Shell command that lists and starts the programs
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
-  which order they appear. **NetStatus** shows whether there is a network connection
+  which order they appear. **NetStatus** shows whether there is a network connection,
+  **PolarClock** and **BinaryClock** are clocks
 
 ## Requirements
 
@@ -207,19 +208,38 @@ them, sorted by name.
 
 An applet of your own is a program with a symbol (`api/benchbar.h`) that is called like its file.
 
+All applets that come along also run without BenchBarPrefs, started from the Shell or the Workbench.
+Options are tooltypes of the icon or arguments in the Shell, which have priority:
+
+| Option | Meaning | Default |
+|---|---|---|
+| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now |
+| `INTERVAL=<seconds>` | only NetStatus: time between two checks | `5` |
+
+### PolarClock and BinaryClock
+
+Two clocks, the hint shows date and time. To replace the clock of the bar with one of them, switch it off
+in BenchBarPrefs.
+
+- **PolarClock** fills two rings clockwise: the outer one shows the minutes, the inner one the hours (twelve
+  hours are a full ring).
+- **BinaryClock** shows the four digits of HH:MM as columns of dots, which count 1, 2, 4 and 8 from the
+  bottom to the top.
+
+Their colours are further options, as `#RRGGBB` or `none` for transparent:
+
+| Option | Meaning | Default |
+|---|---|---|
+| `HOURCOLOR` | hours | `#FFD040` |
+| `MINUTECOLOR` | minutes | `#60D0FF` |
+| `OFFCOLOR` | empty parts of the rings, dark dots | `#505060` |
+| `GROUNDCOLOR` | background | `#101018` |
+
 ### NetStatus
 
 NetStatus shows beside the clock whether there is a network connection. The hint names the interface
 and its address, the context menu offers "Check now" and "Quit". "Connected" means that an interface
 is active and has an address; whether the Internet can be reached is not checked.
-
-It also runs without BenchBarPrefs, started from the Shell or the Workbench. Options are tooltypes of
-its icon or arguments in the Shell, which have priority:
-
-| Option | Meaning | Default |
-|---|---|---|
-| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now |
-| `INTERVAL=<seconds>` | time between two checks | `5` |
 
 ## ARexx
 

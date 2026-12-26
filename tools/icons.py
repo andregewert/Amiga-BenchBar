@@ -11,9 +11,12 @@
 #   appdb     a database (cylinder) with coloured programs on it
 #   editor    the database with a pencil in front of it
 #   netstatus two computers in a network
+#   polar     a clock of two rings (PolarClock)
+#   binary    a clock of dots (BinaryClock)
 # The NewIcons have motifs of their own, without a screen: a start button for
 # benchbar, the same with a cog wheel for prefs, blue layers for appdb and
-# editor, a globe with a network cable for netstatus.
+# editor, a globe with a network cable for netstatus. Those of the clocks
+# stand on the platform.
 #
 # Run directly (or "make icons") to write sample icons of all styles to
 # icons/<Style>/ and a preview picture icons/preview.png.
@@ -195,6 +198,70 @@ def m_netstatus(s, c):
     c.rect(8, 32, 19, 33, s.ramp(*gi.GREY)(8, 32, 19, 33))
 
 
+def rings(put, cx, cy, r, colours, minute):
+    """ the face of PolarClock with the radius r at ten hours and the given
+        minutes; colours: outline, ground, off, minutes, hours           """
+    outline, ground, off, minutes, hours = colours
+    for y in range(int(cy - r), int(cy + r) + 2):
+        for x in range(int(cx - r), int(cx + r) + 2):
+            d = math.hypot(x - cx, y - cy) / r
+            turn = math.atan2(x - cx, cy - y) / 2 / math.pi % 1
+            if d > 1:
+                continue
+            col = outline if d > 1 - 1.1 / r else ground
+            if 0.60 < d <= 0.89:
+                col = minutes if turn < minute / 60 else off
+            elif 0.17 < d <= 0.48:
+                col = hours if turn < (10 + minute / 60) / 12 else off
+            put(x, y, col(x, y) if callable(col) else col)
+
+
+def dots(time):
+    """ the dots of BinaryClock for four digits: column, row from the top, on """
+    for column, (digit, count) in enumerate(zip(time, (2, 4, 3, 4))):
+        for bit in range(count):
+            yield column, 3 - bit, digit >> bit & 1
+
+
+def pic_polar():
+    c = gi.Canvas(40, 24)
+    def put(x, y, col):
+        if 0 <= x < 40 and 0 <= y < 24:
+            c.p[y][x] = col
+    rings(put, 19.5, 11.5, 11.9, (1, 2, 2, 3, 1), 22)
+    return c
+
+
+def pic_binary():
+    c = gi.Canvas(40, 24)
+    c.rect(7, 0, 32, 23, 1)
+    for column, row, on in dots((1, 7, 4, 7)):
+        x, y = 9 + 6 * column, 1 + 6 * row - (row > 0)
+        c.rect(x, y + 1, x + 3, y + 3, (2 if column < 2 else 3) if on else 1)
+        if not on:
+            c.rect(x + 1, y + 2, x + 2, y + 2, 3 if column < 2 else 2)
+    return c
+
+
+CLOCK_OFF, CLOCK_GROUND = (84, 86, 100), ((62, 64, 76), (30, 31, 40))
+
+
+def m_polar(s, c):
+    rings(c.put, 19.5, 19.5, 17.5,
+          (s.line((40, 40, 50)), s.ramp(*CLOCK_GROUND)(2, 2, 37, 37), CLOCK_OFF,
+           s.ramp((120, 170, 250), (40, 80, 200))(2, 2, 37, 37),
+           s.ramp((255, 220, 110), (225, 150, 30))(11, 11, 28, 28)), 22)
+
+
+def m_binary(s, c):
+    c.rect(3, 4, 36, 35, s.line((40, 40, 50)))
+    c.rect(4, 5, 35, 34, s.ramp(*CLOCK_GROUND)(4, 5, 35, 34))
+    for column, row, on in dots((1, 7, 4, 7)):
+        x, y = 6 + 7 * column + column // 2, 7 + 7 * row
+        light, dark = ((255, 220, 110), (225, 150, 30)) if column < 2 else ((130, 225, 130), (30, 140, 50))
+        c.rect(x, y, x + 4, y + 4, s.ramp(light, dark)(x, y, x + 4, y + 4) if on else CLOCK_OFF)
+
+
 # -------------------------------------------------------------- NewIcons ---
 
 # colours that are not in the palette of the package
@@ -346,19 +413,47 @@ def n_netstatus(c, sel):
             c.put(plug.x0 + 3 + 2 * i + k, plug.y0 + i - k // 2, gi.N_YELLOW)
 
 
+def n_polar(c, sel):
+    """ a standing disc; selected: later """
+    gi.Rhombus(3, 34, 12, 5).draw(c, gi.N_GREEN)
+    for x in range(12, 28):                     # its shadow
+        for y in range(28, 35):
+            if ((x - 20) / 8) ** 2 + ((y - 31.5) / 2.5) ** 2 <= 1 and c.p[y][x] == gi.N_GREEN:
+                c.put(x, y, gi.N_G51)
+    for d in (2, 1):                            # its thickness, on the left
+        c.disc(19 - d, 16, 15, gi.N_G51, BLACK)
+    rings(c.put, 19.5, 16, 15.4, (BLACK, WHITE, gi.N_G204, gi.N_BLUE, gi.N_YELLOW), 40 if sel else 22)
+
+
+def n_binary(c, sel):
+    """ a box with the dots on its front; selected: a minute later """
+    box = gi.Box(6, 14, 12, 3, 18)
+    gi.platform(c, 1, 34, 14, 6, gi.Box(6, 32, 12, 3, 0))
+    box.draw(c, WHITE, gi.N_G51, gi.N_G102, edge=gi.N_G204)
+    for column, row, on in dots((1, 7, 4, 8 if sel else 7)):
+        u, t = 9 + 5 * column, 3 + 4 * row
+        for k in range(3):
+            box.face_line(c, t + k, u, u + 3,
+                          (gi.N_YELLOW if column < 2 else gi.N_GREEN) if on else gi.N_G51)
+
+
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
 gi.register('prefs', pic_prefs, m_prefs, n_prefs)
 gi.register('appdb', pic_appdb, m_appdb, n_appdb)
 gi.register('editor', pic_editor, m_editor, n_editor)
 gi.register('netstatus', pic_netstatus, m_netstatus, n_netstatus)
+gi.register('polar', pic_polar, m_polar, n_polar)
+gi.register('binary', pic_binary, m_binary, n_binary)
 
-ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'readme', 'license', 'install')
+ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'readme', 'license', 'install')
 SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BenchBar', 'benchbar', WBTOOL, {}),
            ('BenchBarPrefs', 'prefs', WBTOOL, {}),
            ('AppDb', 'appdb', WBTOOL, {}),
            ('AppDbEditor', 'editor', WBTOOL, {}),
-           ('NetStatus', 'netstatus', WBTOOL, {}))
+           ('NetStatus', 'netstatus', WBTOOL, {}),
+           ('PolarClock', 'polar', WBTOOL, {}),
+           ('BinaryClock', 'binary', WBTOOL, {}))
 
 if __name__ == '__main__':
     gi.write_samples(os.path.join(ROOT, 'icons'), SAMPLES, ROLES)

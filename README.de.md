@@ -36,7 +36,8 @@ In Entwicklung.
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs
 - **AppRun**: Shell-Befehl zum Auflisten und Starten der Programme
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
-  sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht
+  sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
+  **PolarClock** und **BinaryClock** sind Uhren
 
 ## Voraussetzungen
 
@@ -211,20 +212,39 @@ Symbole anderer Programme folgen dahinter, nach Namen sortiert.
 
 Ein eigenes Applet ist ein Programm mit einem Symbol (`api/benchbar.h`), das so heißt wie seine Datei.
 
+Alle mitgelieferten Applets laufen auch ohne Eintrag in BenchBarPrefs, gestartet aus der Shell oder von der
+Workbench. Optionen sind Tooltypes des Icons oder Argumente in der Shell, die Vorrang haben:
+
+| Option | Bedeutung | Vorgabe |
+|---|---|---|
+| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen |
+| `INTERVAL=<Sekunden>` | nur NetStatus: Abstand zwischen zwei Abfragen | `5` |
+
+### PolarClock und BinaryClock
+
+Zwei Uhren, der Hilfetext nennt Datum und Uhrzeit. Wer damit die Uhr der Leiste ersetzen will, schaltet
+diese in BenchBarPrefs ab.
+
+- **PolarClock** füllt zwei Ringe im Uhrzeigersinn: außen die Minuten, innen die Stunden (zwölf Stunden
+  sind ein voller Ring).
+- **BinaryClock** zeigt die vier Ziffern von HH:MM als Spalten von Punkten, die von unten nach oben 1, 2, 4
+  und 8 zählen.
+
+Ihre Farben sind weitere Optionen, als `#RRGGBB` oder `none` für durchsichtig:
+
+| Option | Bedeutung | Vorgabe |
+|---|---|---|
+| `HOURCOLOR` | Stunden | `#FFD040` |
+| `MINUTECOLOR` | Minuten | `#60D0FF` |
+| `OFFCOLOR` | leere Teile der Ringe, dunkle Punkte | `#505060` |
+| `GROUNDCOLOR` | Hintergrund | `#101018` |
+
 ### NetStatus
 
 NetStatus zeigt neben der Uhr, ob eine Netzwerkverbindung besteht. Der Hilfetext nennt die
 Schnittstelle und ihre Adresse, das Kontextmenü bietet „Neu abfragen“ und „Beenden“. „Verbunden“
 heißt, dass eine Schnittstelle aktiv ist und eine Adresse hat; ob das Internet erreichbar ist, wird
 nicht geprüft.
-
-Es läuft auch ohne Eintrag in BenchBarPrefs, gestartet aus der Shell oder von der Workbench. Optionen
-sind Tooltypes seines Icons oder Argumente in der Shell, die Vorrang haben:
-
-| Option | Bedeutung | Vorgabe |
-|---|---|---|
-| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen |
-| `INTERVAL=<Sekunden>` | Abstand zwischen zwei Abfragen | `5` |
 
 ## ARexx
 

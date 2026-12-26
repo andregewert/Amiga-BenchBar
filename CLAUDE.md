@@ -30,7 +30,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/calendar.c/.h` | portabel: Kalenderrechnung (Tage wie in `struct DateStamp`) |
 | `src/calwin.c/.h` | Kalenderfenster über der Uhr; Namen und erster Wochentag aus `clock.c` |
 | `src/tip.c/.h` | Hilfetext über der Leiste; `update_tip()` in `main.c` fragt die Mausposition ab, da nur das aktive Fenster Mausbewegungen bekommt |
-| `src/timeformat.c/.h` | portabel: Zeitformat der Locale ohne Sekunden |
+| `common/datetext.c/.h` | Datum und Uhrzeit als Text über `FormatDate()` |
+| `common/timeformat.c/.h` | portabel: Zeitformat der Locale ohne Sekunden |
 | `src/system.c/.h` | Dialog „Befehl ausführen“ über den ARexx-Port der Workbench, Neustart |
 | `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |
 | `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
@@ -66,6 +67,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nur nach `bin/Applets/`, nicht ins Archiv; ebenso `Symbol.rexx` für den ARexx-Port |
+| `applets/common/applet.c/.h` | Gerüst aller Applets: Start, Optionen, Symbol, Menü, Zeitgeber; das Applet beschreibt sich in `struct AppletProgram`; `colour.c` portabel (Farben in Optionen) |
+| `applets/clocks/` | Applets `PolarClock` und `BinaryClock` aus denselben Quellen (`main.c` je Uhr einmal übersetzt), gemeinsamer Katalog `BenchBarClocks`; `faces.c` portabel (Bilder) |
 | `applets/netstatus/` | Applet `NetStatus`: Symbol für den Zustand des Netzwerks; `netinfo.c`, `netpics.c` portabel (Antwort des Stacks auswerten, Bilder), `query.c` fragt den Stack, ohne ihn zu starten; eigener Katalog |
 | `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
 | `src/applets.c/.h` | portabel: Einstellung `Applets` (welche die Leiste startet, ihre Reihenfolge); im Header die Schubladen und wie ein Applet endet. Gestartet und beendet in `update_applets()` in `main.c` |
@@ -78,7 +81,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `netinfo.c` und `netpics.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `netinfo.c`, `netpics.c`, `faces.c` und `colour.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -99,13 +102,13 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
   Abstände immer über das Element des Themes (`c->pen[EL_...]`), nie direkt aus `dri_Pens`. Ohne Theme muss
   das Aussehen gleich bleiben.
 - Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `applets/clocks/catalogs/BenchBarClocks.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt
   werden sie nach ihrer Übersetzung sortiert.
 - Namen, die der Anwender sieht, mit `natsort.h` aus dem Devkit sortieren, nicht mit eigenen Vergleichen.
 - Applets (`applets/`) benutzen von der Leiste nur `api/`, nichts aus `src/`. Ihr Symbol heißt wie ihre Datei, die
-  in `bin/Applets/` landet; ein neues auch in `APPLETS` in `tools/mkdist.py` eintragen. Sie starten wie aus der Shell und lesen trotzdem ihre Tooltypes.
+  in `bin/Applets/` landet; ein neues auch in `APPLETS` und seinen Katalog in `CATALOGS` in `tools/mkdist.py` eintragen. Sie starten wie aus der Shell und lesen trotzdem ihre Tooltypes.
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.

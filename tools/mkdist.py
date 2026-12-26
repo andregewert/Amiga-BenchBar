@@ -21,7 +21,11 @@ DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
 PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
-APPLETS = ('NetStatus',)
+APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock')
+CATALOGS = PROGRAMS + ('NetStatus', 'BenchBarClocks')
+# the values of face_colours in applets/clocks/faces.c, switched off
+CLOCK_TOOLTYPES = ('DONOTWAIT', '(CLICK=SYS:Prefs/Time)', '(HOURCOLOR=#FFD040)', '(MINUTECOLOR=#60D0FF)',
+                   '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)')
 
 
 def main():
@@ -36,7 +40,7 @@ def main():
     # not all of bin/: it may hold files of a test on the Amiga
     languages = sorted(f[:-3] for f in os.listdir(b('catalogs')) if f.endswith('.ct'))
     for lang in languages:
-        for name in PROGRAMS + APPLETS:
+        for name in CATALOGS:
             copy(b('bin', 'Catalogs', lang, name + '.catalog'),
                  os.path.join(PKG, 'Catalogs', lang, name + '.catalog'))
     for d in (b('appdb', 'examples'), b('appdb', 'editor'), b('prefs')):
@@ -53,7 +57,7 @@ def main():
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
     for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package'):
-        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest'))
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest', 'clockstest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))
@@ -67,6 +71,10 @@ def main():
              ('AppDbEditor', 'editor', WBTOOL, dict(stack=32768)),
              ('Applets/NetStatus', 'netstatus', WBTOOL,
               dict(stack=16384, tooltypes=('DONOTWAIT', '(CLICK=SYS:Utilities/Clock)', '(INTERVAL=5)'))),
+             ('Applets/PolarClock', 'polar', WBTOOL,
+              dict(stack=16384, tooltypes=CLOCK_TOOLTYPES)),
+             ('Applets/BinaryClock', 'binary', WBTOOL,
+              dict(stack=16384, tooltypes=CLOCK_TOOLTYPES)),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),
