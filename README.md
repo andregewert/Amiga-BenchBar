@@ -108,7 +108,7 @@ Buttons and menus can be translucent (menus only with more than 256 colours). Ch
 A theme can also suggest width and position of the bar, contents and width of the buttons, the quick launch
 area, icons in the start menu and the font. That counts wherever BenchBarPrefs says "Like the theme" (`theme`
 in the file, the default); the table has the value for themes that suggest nothing in brackets.
-`Classic95`, `Midnight`, `Lagoon`, `Weave` and `Glass` come along.
+`Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` and `Dock` (large icons in the middle of the screen) come along.
 
 For a theme of your own copy `Example.theme` in `ENVARC:BenchBar/Themes`: it describes all keys. A single
 line is enough, everything else stays as it is without a theme:

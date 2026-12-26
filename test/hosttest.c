@@ -464,7 +464,7 @@ static void read_file(const char *path, char *text, int size)
 /** @brief Themes. */
 static void test_theme(void)
 {
-    static const char *const files[] = { "Classic95", "Midnight", "Lagoon", "Weave", "Glass" };
+    static const char *const files[] = { "Classic95", "Midnight", "Lagoon", "Weave", "Glass", "Dock" };
     static char text[8192];
     static Theme none, t, u;
     char path[64];
@@ -562,7 +562,7 @@ static void test_theme(void)
     theme_parse("[ContextMenu]\nBackground=#FFFFFF\n[MenuSelected]\nBackground=#000080", &t);
     CHECK(look[EL_CONTEXT_SELECTED].color[COL_BACK] == 0x80);
 
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 6; i++) {
         sprintf(path, "themes/%s.theme", files[i]);
         read_file(path, text, sizeof text);
         theme_parse(text, &t);

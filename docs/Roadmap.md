@@ -10,7 +10,8 @@ Wissen steht dann im Code.
 
 - **Durchscheinende Leiste:** Die Menüs nehmen den Bildschirm beim Öffnen auf (`src/backdrop.h`). Die
   Leiste ist immer offen und zeigte ein veraltetes Bild, sobald sich dahinter etwas ändert; neu
-  aufnehmen ginge nur, wenn sie sich kurz versteckt.
+  aufnehmen ginge nur, wenn sie sich kurz versteckt. Das wurde ausprobiert und verworfen: Fenster hinter der
+  Leiste machen es unzuverlässig.
 - **Weitere Programme für den Infobereich:** z. B. Lautstärke oder freier Speicher. Vorbild ist
   `tray/netstatus/`.
 - **Theme-Editor:** eigenes Programm mit Farbwahl und Vorschau. Erst sinnvoll, wenn sich die Schlüssel der

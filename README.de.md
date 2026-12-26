@@ -110,7 +110,8 @@ und Menüs können durchscheinen (Menüs nur mit mehr als 256 Farben). Ausgewäh
 BenchBarPrefs. Ein Theme kann außerdem Breite und
 Ausrichtung der Leiste, Inhalt und Breite der Knöpfe, Schnellstart, Icons im Startmenü und die Schrift
 vorschlagen. Das gilt überall dort, wo in BenchBarPrefs „Wie Theme“ eingestellt ist (in der Datei `theme`,
-die Vorgabe); in Klammern steht in der Tabelle der Wert, falls das Theme nichts vorschlägt. Mitgeliefert werden `Classic95`, `Midnight`, `Lagoon`, `Weave` und `Glass`.
+die Vorgabe); in Klammern steht in der Tabelle der Wert, falls das Theme nichts vorschlägt. Mitgeliefert werden
+`Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` und `Dock` (große Symbole in der Mitte des Bildschirms).
 
 Für ein eigenes Theme `Example.theme` in `ENVARC:BenchBar/Themes` kopieren: Darin sind alle Schlüssel
 beschrieben. Schon eine Zeile genügt, alles andere bleibt, wie es ohne Theme ist:
