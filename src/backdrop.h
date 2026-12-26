@@ -6,6 +6,10 @@
  * mixed with the area of the menu. The result is a picture that does not change
  * as long as the menu is open: what happens behind it is not visible.
  *
+ * That is why the bar itself cannot be translucent: it is always open, and its
+ * picture would soon be out of date. Hiding it for a moment to take a new one
+ * was tried and given up, windows behind the bar make it unreliable.
+ *
  * Needs a screen with more than 256 colours and cybergraphics.library.
  */
 #ifndef BACKDROP_H
