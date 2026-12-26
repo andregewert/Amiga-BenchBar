@@ -430,6 +430,17 @@ static void test_image(void)
     CHECK(out[0] == 1 && out[1] == 1 && out[2] == 2 && out[5] == 1 && out[4] == 0 && out[18] == 4 && out[24] == 0);
     image_enlarge(big, 2, out, 3);
     CHECK(out[0] == 1 && out[1] == 2 && out[4] == 4 && out[8] == 0);
+    for (n = 0; n <= 100; n++) {
+        for (i = 0; i < 256; i++) big[i] = big[i + 256] = i * 0x010101U;
+        image_mix(big, big + 256, 256, n);
+        for (i = 0; i < 256; i++) CHECK(big[i] == (0xFF000000U | i * 0x010101U));
+    }
+    big[0] = big[2] = big[4] = 0xFFFF8000U;
+    big[1] = big[3] = big[5] = 0x000000FFU;
+    image_mix(big, big + 1, 1, 100);
+    image_mix(big + 2, big + 3, 1, 0);
+    image_mix(big + 4, big + 5, 1, 50);
+    CHECK(big[0] == 0xFFFF8000U && big[2] == 0xFF0000FFU && big[4] == 0xFF7F4080U);
     CHECK(image_over(0x00123456U, 0) == 0xFF123456U);
     CHECK(image_over(0xFF123456U, red) == red);
     CHECK(image_over(0xFF000000U, 0x80FFFFFFU) == 0xFF808080U);
@@ -488,6 +499,9 @@ static void test_theme(void)
     CHECK(t.bar_icon == 16 && t.menu_icon == 16);
     theme_parse("[Bar]\nIconSize=32\n[Menu]\nIconSize=24\nIconSize=20\n[Clock]\nIconSize=16", &t);
     CHECK(t.bar_icon == 32 && t.menu_icon == 24);
+    CHECK(t.menu_opacity == 100 && t.context_opacity == 100);
+    theme_parse("[Bar]\nOpacity=5\n[Menu]\nOpacity=70\nOpacity=x\n[ContextMenu]\nOpacity=900\nOpacity=0", &t);
+    CHECK(t.menu_opacity == 70 && t.context_opacity == 0);
 
     /* one colour is enough, the rest follows; what has to stand out does not */
     theme_parse(" [bar] \r\nbackground = #102030\r\nText=#ffFFfe\nPaddingX=8\nPaddingY=99", &t);

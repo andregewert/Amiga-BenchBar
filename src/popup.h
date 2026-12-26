@@ -38,6 +38,12 @@ struct Window *popup_open(Canvas *c, int left, int top, int width, int height, B
                           int element);
 
 /**
+ * @brief Close a menu window.
+ * @param win The window or NULL.
+ */
+void popup_close(struct Window *win);
+
+/**
  * @brief Take a message of a menu window.
  * @param win The window or NULL.
  * @param[out] class Its IDCMP class.

@@ -23,7 +23,8 @@
 /** @{ */
 #define PEN_LIGHT2 COL_COUNT        /**< inner light line of a double frame, -1: none */
 #define PEN_DARK2  (COL_COUNT + 1)  /**< inner dark line of a double frame, -1: none */
-#define PEN_COUNT  (COL_COUNT + 2)  /**< number of pens of an element */
+#define PEN_FAINT  (COL_COUNT + 2)  /**< text that cannot be chosen, on a pattern, -1: none */
+#define PEN_COUNT  (COL_COUNT + 3)  /**< number of pens of an element */
 /** @} */
 
 /** What is needed for drawing. */
@@ -38,6 +39,7 @@ typedef struct Canvas {
     LONG pen[EL_COUNT][PEN_COUNT];      /**< the pens of the elements */
     Pattern bar_pattern;        /**< picture of the bar */
     Pattern menu_pattern;       /**< picture of start menu and calendar */
+    const Pattern *ground;      /**< area of the menu window being drawn, or NULL */
     LONG held[EL_COUNT * PEN_COUNT + 3];    /**< pens to be released */
     int held_count;             /**< their number */
     BOOL dither;                /**< whether the active button has a pattern, for want of a colour */
@@ -163,6 +165,20 @@ int draw_tip_width(Canvas *c, const char *text);
  * @param text The text.
  */
 void draw_tip(Canvas *c, struct Window *win, const char *text);
+
+/**
+ * @brief Fill the area of a menu window as if nothing was visible through it.
+ *
+ * The functions that draw in a menu window take its area from the UserData of
+ * the window, a Pattern or NULL, see backdrop.h.
+ *
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param width Width of the window.
+ * @param height Its height.
+ * @param element What the window is, see draw_popup_frame().
+ */
+void draw_popup_ground(Canvas *c, struct RastPort *rp, int width, int height, int element);
 
 /**
  * @brief Draw the frame of a menu. Has to be the first drawing in the window.

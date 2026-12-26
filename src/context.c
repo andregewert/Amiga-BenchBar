@@ -77,7 +77,7 @@ BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextIt
 
 void context_close(void)
 {
-    if (win) CloseWindow(win);
+    popup_close(win);
     win = NULL;
 }
 

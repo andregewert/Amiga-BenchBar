@@ -45,6 +45,7 @@ Background=#2B3038
 Frame=flat
 PaddingY=5
 Margin=3
+Opacity=85
 
 [MenuSelected]
 Background=#2F6FB0
@@ -54,6 +55,7 @@ Text=#FFFFFF
 Background=#2B3038
 Text=#D5DAE1
 Dark=#5A6270
+Opacity=85
 
 [Hint]
 Background=#D5DAE1

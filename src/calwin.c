@@ -103,7 +103,7 @@ BOOL calwin_open(Canvas *c, struct Window *bar, int right)
 
 void calwin_close(void)
 {
-    if (win) CloseWindow(win);
+    popup_close(win);
     win = NULL;
 }
 

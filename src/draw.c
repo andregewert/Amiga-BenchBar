@@ -157,6 +157,7 @@ static const Pattern *pattern_of(const Canvas *c, int e)
     const Pattern *p;
 
     if (c->theme.look[e].color[COL_BACK] == THEME_NONE) e = behind(e);
+    if (c->ground && c->ground->bitmap && (e == EL_MENU || e == EL_CONTEXT)) return c->ground;
     p = e == EL_BAR ? &c->bar_pattern : e == EL_MENU ? &c->menu_pattern : NULL;
     return p && p->bitmap ? p : NULL;
 }
@@ -234,7 +235,13 @@ static void find_pens(Canvas *c)
         }
         /* a dark shadow would hide a dark text */
         if (pen[COL_EFFECT] == pen[COL_TEXT]) pen[COL_EFFECT] = pen[COL_LIGHT];
-        pen[PEN_LIGHT2] = pen[PEN_DARK2] = -1;
+        pen[PEN_LIGHT2] = pen[PEN_DARK2] = pen[PEN_FAINT] = -1;
+        if ((e == EL_MENU && (c->theme.menu_pattern[0] || c->theme.menu_opacity < 100)) ||
+            (e == EL_CONTEXT && c->theme.context_opacity < 100)) {
+            LONG faint = hold(c, mix_pen(c, pen[COL_TEXT], pen[COL_BACK], 50));
+
+            if (faint != pen[COL_BACK]) pen[PEN_FAINT] = faint;
+        }
         if (look->frame == FRAME_DOUBLE) {
             pen[PEN_LIGHT2] = hold(c, mix_pen(c, pen[COL_BACK], pen[COL_LIGHT], 50));
             pen[PEN_DARK2] = hold(c, mix_pen(c, pen[COL_BACK], pen[COL_DARK], 45));
@@ -724,6 +731,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     int size = c->theme.bar_icon, i;
     Box all = { 0, 0, c->width, c->height };
 
+    c->ground = NULL;
     /* the bar with a bright line at its upper edge */
     fill_box(c, &c->rp, &all, EL_BAR);
     SetAPen(&c->rp, pen[COL_LIGHT]);
@@ -805,10 +813,19 @@ void draw_tip(Canvas *c, struct Window *win, const char *text)
     draw_label(c, win->RPort, &b, text, EL_HINT, FALSE, 0);
 }
 
+void draw_popup_ground(Canvas *c, struct RastPort *rp, int width, int height, int element)
+{
+    Box b = { 0, 0, width, height };
+
+    c->ground = NULL;
+    fill_box(c, rp, &b, element);
+}
+
 void draw_popup_frame(Canvas *c, struct Window *win, int element)
 {
     Box b = { 0, 0, win->Width, win->Height };
 
+    c->ground = (const Pattern *)win->UserData;
     SetFont(win->RPort, c->font);
     draw_box(c, win->RPort, &b, element, FALSE);
 }
@@ -850,6 +867,7 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
     int e = flags & ROW_PLAIN ? EL_CONTEXT : EL_MENU, pad = c->theme.look[e].pad_x;
     Box b;
 
+    c->ground = (const Pattern *)win->UserData;
     b.h = flags & ROW_ICONS ? c->icon_row_height : c->row_height;
     b.x = c->border;
     b.y = c->border + row * b.h;
@@ -872,6 +890,15 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
     } else if (flags & (ROW_UP | ROW_DOWN)) {
         SetAPen(rp, c->pen[e][COL_TEXT]);
         draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, c->arrow, flags);
+    }
+    /* on a pattern the dots would be visible beside the text */
+    if ((flags & ROW_DISABLED) && pattern_of(c, e)) {
+        LONG normal = c->pen[e][COL_TEXT];
+
+        if (c->pen[e][PEN_FAINT] >= 0) c->pen[e][COL_TEXT] = c->pen[e][PEN_FAINT];
+        draw_label(c, rp, &b, text, e, FALSE, 0);
+        c->pen[e][COL_TEXT] = normal;
+        return;
     }
     draw_label(c, rp, &b, text, e, FALSE, 0);
     if (flags & ROW_DISABLED) {
@@ -937,6 +964,7 @@ void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v)
     struct RastPort *rp = win->RPort;
     int i;
 
+    c->ground = (const Pattern *)win->UserData;
     for (i = 0; i < 3; i++) {
         static const struct {
             CalendarPart part;  /* the part */
@@ -966,6 +994,7 @@ void draw_calendar(Canvas *c, struct Window *win, const CalendarView *v)
     int i;
     Box b;
 
+    c->ground = (const Pattern *)win->UserData;
     draw_calendar_title(c, win, v);
     for (i = 0; i < 7 * (CAL_ROWS - 1); i++) {
         int day = i - 7 - v->first + 1;

@@ -42,6 +42,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/theme.c/.h` | portabel: Theme-Datei lesen, Fehlendes ergänzen (Reihenfolge der Elemente und Vererbung im Header) |
 | `src/themefile.c/.h` | Theme-Datei finden, lesen und überwachen |
 | `src/pattern.c/.h` | Hintergrundmuster: Bild über Datatypes laden und kacheln |
+| `src/backdrop.c/.h` | durchscheinende Menüs: Bildschirminhalt vor dem Öffnen aufnehmen und mischen; warum er nach dem Schließen kurz aufgehoben wird, steht im Header. Menüfenster darum nur mit `popup_open()`/`popup_close()` |
 | `themes/Patterns/` | Bilder dazu, erzeugt von `tools/patterns.py` (`make patterns`) |
 | `themes/*.theme` | mitgelieferte Themes; `Example.theme` beschreibt alle Schlüssel und entspricht dem Aussehen ohne Theme (Host-Test) |
 | `src/commodity.c/.h` | Commodity: Exchange, Rechtsklick auf die (nicht aktive) Leiste, Tasten für Startmenü und Fensterwechsel |

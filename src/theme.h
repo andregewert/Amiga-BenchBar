@@ -82,6 +82,8 @@ typedef struct Theme {
     int bar_pad_y;              /**< space above and below the text of a button */
     int bar_icon;               /**< width and height of the icons in the bar: 16, 24 or 32 */
     int menu_icon;              /**< the same in the start menu */
+    int menu_opacity;           /**< how opaque start menu and calendar are, 0 to 100 percent */
+    int context_opacity;        /**< the same for context menus */
     int menu_margin;            /**< space between frame and rows of a menu */
     int menu_pad_y;             /**< space above and below the text of a row */
 } Theme;

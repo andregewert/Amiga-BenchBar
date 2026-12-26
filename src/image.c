@@ -124,6 +124,26 @@ void image_enlarge(const Argb *src, int n, Argb *dst, int size)
     }
 }
 
+void image_mix(Argb *above, const Argb *below, long count, int percent)
+{
+    unsigned char upper[256], lower[256];
+    int i;
+
+    /* tables instead of multiplications for each pixel; one is rounded down and
+       the other one up, so that a colour mixed with itself stays the same */
+    for (i = 0; i < 256; i++) {
+        upper[i] = i * percent / 100;
+        lower[i] = (i * (100 - percent) + 99) / 100;
+    }
+    for (; count > 0; count--, above++, below++) {
+        Argb a = *above, b = *below;
+
+        *above = 255U << 24 | (Argb)(upper[(a >> 16) & 255] + lower[(b >> 16) & 255]) << 16 |
+                 (Argb)(upper[(a >> 8) & 255] + lower[(b >> 8) & 255]) << 8 |
+                 (Argb)(upper[a & 255] + lower[b & 255]);
+    }
+}
+
 Argb image_over(Argb below, Argb above)
 {
     unsigned int a = ALPHA(above), i;

@@ -12,6 +12,7 @@
 
 #include <string.h>
 
+#include "backdrop.h"
 #include "popup.h"
 
 #define NO_TEXT (IEQUALIFIER_CONTROL | IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND) /**< no typing */
@@ -23,6 +24,7 @@ static int typed;                   /**< character of the last key, see popup_ch
 struct Window *popup_open(Canvas *c, int left, int top, int width, int height, BOOL activate,
                           int element)
 {
+    Pattern *ground = backdrop_create(c, left, top, width, height + 2 * c->border, element);
     struct Window *win = OpenWindowTags(NULL,
         WA_CustomScreen, (ULONG)c->screen,
         WA_Left, left,
@@ -38,8 +40,23 @@ struct Window *popup_open(Canvas *c, int left, int top, int width, int height, B
         WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY,
         TAG_DONE);
 
-    if (win) draw_popup_frame(c, win, element);
+    if (!win) {
+        backdrop_release(ground);
+        return NULL;
+    }
+    win->UserData = (APTR)ground;
+    draw_popup_frame(c, win, element);
     return win;
+}
+
+void popup_close(struct Window *win)
+{
+    Pattern *ground;
+
+    if (!win) return;
+    ground = (Pattern *)win->UserData;
+    CloseWindow(win);
+    backdrop_release(ground);
 }
 
 /**

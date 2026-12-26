@@ -28,7 +28,7 @@ static char shown[WINLIST_TITLE];   /**< text of the hint */
 /** @brief Close the window. */
 static void close_window(void)
 {
-    if (win) CloseWindow(win);
+    popup_close(win);
     win = NULL;
 }
 

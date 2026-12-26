@@ -38,6 +38,15 @@ void image_fit(const Argb *src, int w, int h, Argb *dst, int size);
 void image_enlarge(const Argb *src, int n, Argb *dst, int size);
 
 /**
+ * @brief Mix two opaque pictures.
+ * @param[in,out] above The upper picture, becomes the mixture.
+ * @param below The lower one.
+ * @param count Number of pixels.
+ * @param percent How opaque the upper one is, 0 to 100.
+ */
+void image_mix(Argb *above, const Argb *below, long count, int percent);
+
+/**
  * @brief Draw a pixel over another one.
  * @param below The opaque pixel below.
  * @param above The pixel to draw.

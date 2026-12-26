@@ -47,6 +47,7 @@
 #include "appdb.h"
 #include "appmatch.h"
 #include "benchbar.h"
+#include "backdrop.h"
 #include "calwin.h"
 #include "clock.h"
 #include "commodity.h"
@@ -398,6 +399,7 @@ static void close_bar(void)
     context_close();
     calwin_close();
     tip_close();
+    backdrop_exit();
     if (restart_ask) FreeSysRequest(restart_ask);
     restart_ask = NULL;
     for (i = 0; i < bar.windows.count; i++) {
@@ -1091,6 +1093,7 @@ static void update_tip(void)
 /** @brief Regular work of the timer. */
 static void tick(void)
 {
+    backdrop_tick();
     windows_cleanup();
     if (server_check()) symbols_changed();
     if (!system_poll()) DisplayBeep(screen);

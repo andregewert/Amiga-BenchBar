@@ -1,0 +1,179 @@
+/**
+ * @file backdrop.c
+ * @brief What is visible through the menus.
+ */
+#include <exec/types.h>
+#include <exec/memory.h>
+#include <graphics/gfx.h>
+#include <graphics/rastport.h>
+#include <cybergraphx/cybergraphics.h>
+
+#include <proto/cybergraphics.h>
+#include <proto/exec.h>
+#include <proto/graphics.h>
+
+#include "backdrop.h"
+#include "image.h"
+#include "system.h"
+
+#define KEEP_MS 500     /**< how long other programs may take to draw again */
+#define KEEP    4       /**< most closed windows that are remembered */
+#define LINES   8       /**< lines that are mixed at once */
+
+/** The area of a window. */
+typedef struct Backdrop {
+    Pattern ground;         /**< the mixed picture; first, because it stands for the whole */
+    struct BitMap *raw;     /**< what was on the screen */
+    int left;               /**< left edge on the screen */
+    int top;                /**< upper edge on the screen */
+    int width;              /**< width */
+    int height;             /**< height */
+    ULONG closed;           /**< when the window was closed (ms) */
+} Backdrop;
+
+static Backdrop *kept[KEEP];    /**< closed windows, the last one at the end */
+static int kept_count;          /**< their number */
+
+/**
+ * @brief Free an area.
+ * @param b The area.
+ */
+static void discard(Backdrop *b)
+{
+    pattern_free(&b->ground);
+    if (b->raw) {
+        WaitBlit();
+        FreeBitMap(b->raw);
+    }
+    FreeVec(b);
+}
+
+/**
+ * @brief Forget the windows that were closed first.
+ * @param n How many.
+ */
+static void forget(int n)
+{
+    int i;
+
+    for (i = 0; i < n; i++) discard(kept[i]);
+    kept_count -= n;
+    for (i = 0; i < kept_count; i++) kept[i] = kept[i + n];
+}
+
+/**
+ * @brief Copy what was behind a closed window to where it overlaps a new one.
+ * @param from The closed window.
+ * @param to The new one.
+ */
+static void restore(const Backdrop *from, const Backdrop *to)
+{
+    int x0 = from->left > to->left ? from->left : to->left;
+    int y0 = from->top > to->top ? from->top : to->top;
+    int x1 = from->left + from->width, y1 = from->top + from->height;
+
+    if (x1 > to->left + to->width) x1 = to->left + to->width;
+    if (y1 > to->top + to->height) y1 = to->top + to->height;
+    if (x0 >= x1 || y0 >= y1) return;
+    BltBitMap(from->raw, x0 - from->left, y0 - from->top, to->raw, x0 - to->left, y0 - to->top,
+              x1 - x0, y1 - y0, 0xC0, 0xFF, NULL);
+}
+
+/**
+ * @brief Mix the area of the window with what was on the screen.
+ * @param c The canvas.
+ * @param b The area with the contents of the screen; its ground stays empty if
+ *          there is no memory.
+ * @param element What the window is.
+ * @param percent How opaque it is.
+ */
+static void mix(Canvas *c, Backdrop *b, int element, int percent)
+{
+    int pitch = b->width * sizeof(Argb), y, n;
+    struct RastPort rp, raw;
+    Argb *above, *below;
+
+    if (!(above = AllocVec(2 * LINES * pitch, MEMF_ANY))) return;
+    below = above + LINES * b->width;
+    b->ground.bitmap = AllocBitMap(b->width, b->height,
+                                   GetBitMapAttr(c->screen->RastPort.BitMap, BMA_DEPTH),
+                                   BMF_MINPLANES, c->screen->RastPort.BitMap);
+    if (b->ground.bitmap) {
+        b->ground.own = TRUE;
+        b->ground.width = b->width;
+        b->ground.height = b->height;
+        InitRastPort(&rp);
+        rp.BitMap = b->ground.bitmap;
+        InitRastPort(&raw);
+        raw.BitMap = b->raw;
+        draw_popup_ground(c, &rp, b->width, b->height, element);
+        for (y = 0; y < b->height; y += n) {
+            n = b->height - y < LINES ? b->height - y : LINES;
+            ReadPixelArray(above, 0, 0, pitch, &rp, 0, y, b->width, n, RECTFMT_ARGB);
+            ReadPixelArray(below, 0, 0, pitch, &raw, 0, y, b->width, n, RECTFMT_ARGB);
+            image_mix(above, below, n * b->width, percent);
+            WritePixelArray(above, 0, 0, pitch, &rp, 0, y, b->width, n, RECTFMT_ARGB);
+        }
+    }
+    FreeVec(above);
+}
+
+Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, int element)
+{
+    struct Screen *screen = c->screen;
+    int percent = element == EL_MENU ? c->theme.menu_opacity :
+                  element == EL_CONTEXT ? c->theme.context_opacity : 100;
+    ULONG depth;
+    Backdrop *b;
+    int i;
+
+    /* opened by icons_screen() */
+    if (!CyberGfxBase || (c->theme.menu_opacity == 100 && c->theme.context_opacity == 100)) return NULL;
+    depth = GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH);
+    if (depth <= 8 || left < 0 || top < 0 || width < 1 || height < 1 ||
+        left + width > screen->Width || top + height > screen->Height)
+        return NULL;
+    if (!(b = AllocVec(sizeof *b, MEMF_CLEAR))) return NULL;
+    b->left = left;
+    b->top = top;
+    b->width = width;
+    b->height = height;
+    b->raw = AllocBitMap(width, height, depth, BMF_MINPLANES, screen->RastPort.BitMap);
+    if (!b->raw) {
+        discard(b);
+        return NULL;
+    }
+    BltBitMap(screen->RastPort.BitMap, left, top, b->raw, 0, 0, width, height, 0xC0, 0xFF, NULL);
+    /* in this order: a window that was closed later was open before the others */
+    backdrop_tick();
+    for (i = 0; i < kept_count; i++) restore(kept[i], b);
+    if (percent < 100) mix(c, b, element, percent);
+    return &b->ground;
+}
+
+void backdrop_release(Pattern *ground)
+{
+    Backdrop *b = (Backdrop *)ground;
+
+    if (!b) return;
+    pattern_free(&b->ground);
+    if (kept_count == KEEP) forget(1);
+    b->closed = system_milliseconds();
+    kept[kept_count++] = b;
+}
+
+void backdrop_tick(void)
+{
+    ULONG now;
+    int n;
+
+    if (!kept_count) return;
+    now = system_milliseconds();
+    for (n = 0; n < kept_count && now - kept[n]->closed > KEEP_MS; n++) ;
+    if (n) forget(n);
+}
+
+void backdrop_exit(void)
+{
+    forget(kept_count);
+}

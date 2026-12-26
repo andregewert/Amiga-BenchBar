@@ -6,21 +6,11 @@ Der Plan hält Ziele, Vorschläge und offene Fragen fest, keine fertigen Entwür
 erst entschieden, wenn der Punkt begonnen wird. Umgesetzte Punkte werden hier gelöscht, ihr
 Wissen steht dann im Code.
 
-## Reihenfolge
-
-| Schritt | Punkt | Aufwand |
-|---|---|---|
-| 1 | Transparenz, zuerst für Menüs | mittel |
-
-## Transparenz (Schritt 1)
-
-Nur auf TrueColor-Bildschirmen und nicht dynamisch: Beim Öffnen wird der Inhalt des Bildschirms
-aufgenommen und verrechnet. Zuerst für Menüs, die nur kurz offen sind. Die Leiste zeigte ein
-veraltetes Bild, sobald sich dahinter etwas ändert; neu aufnehmen ginge nur, wenn sie sich kurz
-versteckt.
-
 ## Zurückgestellt
 
+- **Durchscheinende Leiste:** Die Menüs nehmen den Bildschirm beim Öffnen auf (`src/backdrop.h`). Die
+  Leiste ist immer offen und zeigte ein veraltetes Bild, sobald sich dahinter etwas ändert; neu
+  aufnehmen ginge nur, wenn sie sich kurz versteckt.
 - **Weitere Programme für den Infobereich:** z. B. Lautstärke oder freier Speicher. Vorbild ist
   `tray/netstatus/`.
 - **Fensterknöpfe gruppieren:** Bei Platzmangel teilen sich mehrere Fenster eines Programms einen

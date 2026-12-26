@@ -95,21 +95,33 @@ static void read_color(const char *from, const char *to, long *value)
 }
 
 /**
- * @brief Read a space and limit it.
+ * @brief Read a number and limit it.
  * @param from Start of the value.
  * @param to Its end.
+ * @param max The largest number.
  * @param[out] value The number; stays if it is none.
  */
-static void read_space(const char *from, const char *to, int *value)
+static void read_number(const char *from, const char *to, int max, int *value)
 {
     int n = 0;
 
     if (from == to) return;
     for (; from < to; from++) {
         if (*from < '0' || *from > '9') return;
-        if (n <= THEME_SPACE_MAX) n = n * 10 + *from - '0';
+        if (n <= max) n = n * 10 + *from - '0';
     }
-    *value = n > THEME_SPACE_MAX ? THEME_SPACE_MAX : n;
+    *value = n > max ? max : n;
+}
+
+/**
+ * @brief Read a space.
+ * @param from Start of the value.
+ * @param to Its end.
+ * @param[out] value The space; stays if it is no number.
+ */
+static void read_space(const char *from, const char *to, int *value)
+{
+    read_number(from, to, THEME_SPACE_MAX, value);
 }
 
 /**
@@ -198,6 +210,9 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, "Margin")) read_space(from, to, &t->menu_margin);
         if (same(key, key_end, "IconSize")) read_size(from, to, &t->menu_icon);
         if (same(key, key_end, "Pattern")) read_path(from, to, t->menu_pattern);
+        if (same(key, key_end, "Opacity")) read_number(from, to, 100, &t->menu_opacity);
+    } else if (e == EL_CONTEXT) {
+        if (same(key, key_end, "Opacity")) read_number(from, to, 100, &t->context_opacity);
     }
 }
 
@@ -294,6 +309,7 @@ void theme_parse(const char *text, Theme *t)
     t->bar_pad_y = 4;
     t->menu_pad_y = 3;
     t->bar_icon = t->menu_icon = 16;
+    t->menu_opacity = t->context_opacity = 100;
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) t->look[e].color[i] = THEME_SCREEN;
         t->look[e].frame = t->look[e].style = t->look[e].pad_x = UNSET;

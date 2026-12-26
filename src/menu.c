@@ -198,7 +198,7 @@ static void close_sub(void)
             ActivateWindow(root.win);
             ticks = 0;
         }
-        CloseWindow(sub.win);
+        popup_close(sub.win);
     }
     sub.win = NULL;
     sub.hover = ITEM_NONE;
@@ -271,7 +271,7 @@ void menu_icon(int app)
 void menu_close(void)
 {
     close_sub();
-    if (root.win) CloseWindow(root.win);
+    popup_close(root.win);
     root.win = NULL;
 }
 
