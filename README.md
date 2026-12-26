@@ -32,6 +32,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu
 - **AppRun**: Shell command that lists and starts the programs
+- **NetStatus**: symbol beside the clock that shows whether there is a network connection
 
 ## Requirements
 
@@ -44,7 +45,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 
 The script `Install` in the archive copies BenchBar to `SYS:WBStartup` or a drawer of your choice,
 BenchBarPrefs to `SYS:Prefs`, AppDb to `C:`, AppDbEditor to `SYS:Tools` and the entries of the start menu to
-`SYS:S/Applications`, and AppRun to `C:` if wanted. Existing entries are kept.
+`SYS:S/Applications`, and if wanted AppRun to `C:` and NetStatus beside BenchBar. Existing entries are kept.
 
 ## Usage
 
@@ -167,6 +168,20 @@ LAUNCH 'Clock'
 ```
 
 Your own programs use AppDb with `appdb/include/appdb.h` and `appdb/client/appdb_client.c`.
+
+## NetStatus
+
+NetStatus shows beside the clock whether there is a network connection. The hint names the interface
+and its address, the context menu offers "Check now" and "Quit". "Connected" means that an interface
+is active and has an address; whether the Internet can be reached is not checked.
+
+Start it from the Shell, the Workbench or `SYS:WBStartup`, before or after BenchBar. Options are
+tooltypes of the icon or arguments in the Shell:
+
+| Option | Meaning | Default |
+|---|---|---|
+| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now |
+| `INTERVAL=<seconds>` | time between two checks | `5` |
 
 ## Known behaviour
 

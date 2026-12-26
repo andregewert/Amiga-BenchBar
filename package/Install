@@ -1,12 +1,14 @@
 ;
 ; $VER: Install_BenchBar 0.1 (25.12.2026)
-; Installer script for BenchBar, BenchBarPrefs, AppDb, AppDbEditor and AppRun
+; Installer script for BenchBar, BenchBarPrefs, AppDb, AppDbEditor, AppRun and
+; NetStatus
 ; Copyright (c) 2026 André Gewert, MIT License
 ;
 ; BenchBar goes to SYS:WBStartup or a drawer of the user's choice, AppDb to
 ; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs, AppDbEditor
-; to SYS:Tools, AppRun to C: if wanted, and the desktop files to SYS:S/Applications. Desktop files that are there already
-; are kept: the user may have changed them.
+; to SYS:Tools, AppRun to C: if wanted, NetStatus beside BenchBar if wanted,
+; and the desktop files to SYS:S/Applications. Desktop files that are there
+; already are kept: the user may have changed them.
 ;
 ; Languages: English is built in. Every translation is a drawer in Catalogs/;
 ; for a new one add its name to #langs and a choice to the question below.
@@ -87,6 +89,16 @@
         (help @askbool-help)
         (default 1))
     (P_COPYFILE "AppRun" "C:" (select #l "Copying AppRun to C:" "AppRun wird nach C: kopiert")))
+
+(if (askbool
+        (prompt (select #l
+            "Should NetStatus be installed beside BenchBar? It shows next to the clock whether there is a network connection."
+            "Soll NetStatus neben BenchBar installiert werden? Es zeigt neben der Uhr, ob eine Netzwerkverbindung besteht."))
+        (help @askbool-help)
+        (default 1))
+    (
+        (P_COPYFILE "NetStatus" #dest (select #l "Copying NetStatus" "NetStatus wird kopiert"))
+        (P_ICON "NetStatus" #dest)))
 
 ; the entries of the start menu
 (if (= (exists "SYS:S/Applications") 0)

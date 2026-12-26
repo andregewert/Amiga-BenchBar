@@ -35,21 +35,25 @@ EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o desk
 # the Shell command
 SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o desktop.o locale.o appdb_client.o)
 
+# symbol for the state of the network
+NTOBJS  := $(addprefix $(B)/netstatus/,main.o query.o netinfo.o netpics.o locale.o benchbar_client.o)
+
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o settings.o prefsfile.o locale.o)
 
-HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h api/*.h) $(DEVKIT)/src/natsort.h \
-           src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h
+HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h api/*.h tray/*/*.h) $(DEVKIT)/src/natsort.h \
+           src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h tray/netstatus/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
 CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDb.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/editor/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDbEditor.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/shell/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppRun.catalog) \
+            $(foreach l,$(basename $(notdir $(wildcard tray/netstatus/catalogs/*.ct))),$(O)/Catalogs/$(l)/NetStatus.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/SymbolTest $(CATALOGS) \
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/NetStatus $(O)/SymbolTest $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
 
@@ -65,6 +69,9 @@ appdb/editor/messages.h: appdb/editor/catalogs/AppDbEditor.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 appdb/shell/messages.h: appdb/shell/catalogs/AppRun.cd $(CATCOMP)
+	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
+
+tray/netstatus/messages.h: tray/netstatus/catalogs/NetStatus.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 prefs/messages.h: prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
@@ -85,6 +92,10 @@ $(O)/Catalogs/%/AppDbEditor.catalog: appdb/editor/catalogs/%.ct appdb/editor/cat
 $(O)/Catalogs/%/AppRun.catalog: appdb/shell/catalogs/%.ct appdb/shell/catalogs/AppRun.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
 	python3 $(CATCOMP) catalog appdb/shell/catalogs/AppRun.cd $< $@
+
+$(O)/Catalogs/%/NetStatus.catalog: tray/netstatus/catalogs/%.ct tray/netstatus/catalogs/NetStatus.cd $(CATCOMP)
+	@mkdir -p $(dir $@)
+	python3 $(CATCOMP) catalog tray/netstatus/catalogs/NetStatus.cd $< $@
 
 $(O)/Catalogs/%/BenchBarPrefs.catalog: prefs/catalogs/%.ct prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
@@ -108,6 +119,7 @@ DBCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/src -DCATALOG_N
 # editor/, shell/ and prefs/ before src/: each has its own messages.h
 EDCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/editor -Iappdb/src -DCATALOG_NAME='"AppDbEditor.catalog"' -c $< -o $@
 SHCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/shell -Iappdb/src -DCATALOG_NAME='"AppRun.catalog"' -c $< -o $@
+NTCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Itray/netstatus -DCATALOG_NAME='"NetStatus.catalog"' -c $< -o $@
 PFCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iprefs -Isrc -DCATALOG_NAME='"BenchBarPrefs.catalog"' -c $< -o $@
 
 $(B)/bar/%.o: src/%.c $(HEADERS)
@@ -145,6 +157,13 @@ $(B)/shell/%.o: common/%.c $(HEADERS)
 $(B)/shell/%.o: appdb/client/%.c $(HEADERS)
 	$(SHCC)
 
+$(B)/netstatus/%.o: tray/netstatus/%.c $(HEADERS)
+	$(NTCC)
+$(B)/netstatus/%.o: common/%.c $(HEADERS)
+	$(NTCC)
+$(B)/netstatus/%.o: api/%.c $(HEADERS)
+	$(NTCC)
+
 $(B)/prefs/%.o: prefs/%.c $(HEADERS)
 	$(PFCC)
 $(B)/prefs/%.o: src/%.c $(HEADERS)
@@ -177,6 +196,11 @@ $(O)/BenchBarPrefs: $(PFOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/BenchBarPrefs.debug $(PFOBJS)
 	$(STRIP) -o $@ $(B)/BenchBarPrefs.debug
 
+$(O)/NetStatus: $(NTOBJS)
+	@mkdir -p $(O)
+	$(CC) $(LDFLAGS) -o $(B)/NetStatus.debug $(NTOBJS)
+	$(STRIP) -o $@ $(B)/NetStatus.debug
+
 # example for the interface of the bar, not in the archive's program drawer
 $(O)/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benchbar.h
 	@mkdir -p $(O)
@@ -184,7 +208,7 @@ $(O)/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benchbar.h
 	$(STRIP) -o $@ $(B)/SymbolTest.debug
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
-LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/*.c common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
+LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/*.c tray/*/*.[ch] tray/*/test/*.c tray/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
            appdb/catalogs/* appdb/examples/* appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
@@ -204,8 +228,13 @@ test/deskfiletest: appdb/test/deskfiletest.c appdb/src/deskfile.c appdb/src/desk
 test/natsorttest: $(DEVKIT)/src/natsort_test.c $(DEVKIT)/src/natsort.c $(DEVKIT)/src/natsort.h
 	cc -g -Wall -Wextra -fsanitize=address,undefined -o $@ $(DEVKIT)/src/natsort_test.c $(DEVKIT)/src/natsort.c
 
-check: test/hosttest test/appdbtest test/deskfiletest test/natsorttest
+test/netstatustest: tray/netstatus/test/netstatustest.c tray/netstatus/netinfo.c tray/netstatus/netpics.c $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Itray/netstatus -o $@ tray/netstatus/test/netstatustest.c \
+		tray/netstatus/netinfo.c tray/netstatus/netpics.c
+
+check: test/netstatustest test/hosttest test/appdbtest test/deskfiletest test/natsorttest
 	./test/natsorttest
+	./test/netstatustest
 	./test/hosttest
 	./test/deskfiletest
 	./test/appdbtest $(EXAMPLES) prefs/BenchBarPrefs.desktop appdb/editor/AppDbEditor.desktop
@@ -217,6 +246,7 @@ $(eval $(call DOXYGEN_DOCS,docs-api,BenchBar interface,0.1,api,$(B)/docs-api))
 $(eval $(call DOXYGEN_DOCS,docs-appdb,AppDb,0.1,appdb/include appdb/client appdb/src appdb/test,$(B)/docs-appdb))
 $(eval $(call DOXYGEN_DOCS,docs-editor,AppDbEditor,0.1,appdb/editor,$(B)/docs-editor))
 $(eval $(call DOXYGEN_DOCS,docs-apprun,AppRun,0.1,appdb/shell,$(B)/docs-apprun))
+$(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,0.1,tray/netstatus,$(B)/docs-netstatus))
 $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h,$(B)/docs-prefs))
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
@@ -233,6 +263,6 @@ dist: all
 	python3 tools/mkdist.py
 
 clean:
-	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest
+	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest
 
 .PHONY: all clean check icons motifs dist

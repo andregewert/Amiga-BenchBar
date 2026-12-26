@@ -20,7 +20,7 @@ NAME = 'BenchBar'
 DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
-PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
+PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun', 'NetStatus')
 
 
 def main():
@@ -48,8 +48,8 @@ def main():
 
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
-    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'test', 'tools', 'catalogs', 'package'):
-        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest'))
+    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'tray', 'test', 'tools', 'catalogs', 'package'):
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))
@@ -61,6 +61,8 @@ def main():
              ('BenchBar', 'benchbar', WBTOOL, dict(stack=32768, tooltypes=('DONOTWAIT',))),
              ('AppDb', 'appdb', WBTOOL, dict(stack=16384, tooltypes=('DONOTWAIT',))),
              ('AppDbEditor', 'editor', WBTOOL, dict(stack=32768)),
+             ('NetStatus', 'netstatus', WBTOOL,
+              dict(stack=16384, tooltypes=('DONOTWAIT', '(CLICK=SYS:Utilities/Clock)', '(INTERVAL=5)'))),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),

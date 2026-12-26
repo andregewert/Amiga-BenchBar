@@ -12,13 +12,12 @@ Wissen steht dann im Code.
 |---|---|---|---|
 | 1 | Schnittstelle der Leiste für andere Programme (Rest) | klein | – |
 | 2 | Fenster, die Aufmerksamkeit brauchen („Urgent“): ARexx | klein | 1 |
-| 3 | Infobereich („System-Tray“): Netzwerkstatus | mittel | 1 |
+| 3 | Infobereich („System-Tray“): weitere Programme | klein | 1 |
 | 4 | Darstellung anpassen (Themes) | mittel bis groß | 2, 3: vorher steht nicht fest, was alles darzustellen ist |
 
 ## 1. Schnittstelle der Leiste für andere Programme
 
-Symbole neben der Uhr sind umgesetzt (`api/benchbar.h`). Es fehlen der ARexx-Port und
-der Netzwerkstatus. Entwurf dazu: `Schnittstelle.md`.
+Symbole neben der Uhr sind umgesetzt (`api/benchbar.h`). Es fehlt der ARexx-Port. Entwurf dazu: `Schnittstelle.md`.
 
 ## 2. Fenster, die Aufmerksamkeit brauchen („Urgent“)
 
@@ -27,8 +26,7 @@ Entschieden: BenchBar erkennt solche Fenster nicht selbst, nur Meldungen zählen
 
 ## 3. Infobereich („System-Tray“)
 
-Der Bereich selbst ist umgesetzt. Es fehlt `NetStatus` als erstes richtiges Programm, siehe
-`Schnittstelle.md`.
+Der Bereich selbst und `NetStatus` als erstes Programm (`tray/netstatus/`) sind umgesetzt.
 
 **Offen:** Welche weiteren Programme wären nützlich (z. B. Lautstärke, freier Speicher)?
 

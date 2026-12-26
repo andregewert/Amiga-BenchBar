@@ -6,6 +6,7 @@ test/hosttest
 test/appdbtest
 test/deskfiletest
 test/natsorttest
+test/netstatustest
 *.o
 *.debug
 

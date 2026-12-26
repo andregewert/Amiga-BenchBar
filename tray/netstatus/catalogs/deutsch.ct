@@ -1,0 +1,27 @@
+## version $VER: NetStatus.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_NOSTACK
+TCP/IP läuft nicht
+;
+MSG_DOWN
+Nicht verbunden
+;
+MSG_UP
+Verbunden
+;
+MSG_UNKNOWN
+TCP/IP läuft, Zustand unbekannt
+;
+MSG_ASK
+Neu abfragen
+;
+MSG_QUIT
+Beenden
+;
+MSG_EXISTS
+NetStatus läuft bereits.
+;
+MSG_FAILED
+Das Symbol kann nicht gezeigt werden.

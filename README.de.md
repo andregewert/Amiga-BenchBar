@@ -33,6 +33,7 @@ In Entwicklung.
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs
 - **AppRun**: Shell-Befehl zum Auflisten und Starten der Programme
+- **NetStatus**: Symbol neben der Uhr, das zeigt, ob eine Netzwerkverbindung besteht
 
 ## Voraussetzungen
 
@@ -45,7 +46,7 @@ In Entwicklung.
 
 Das Skript `Install` im Archiv kopiert BenchBar nach `SYS:WBStartup` oder in eine Schublade nach Wahl,
 BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:`, AppDbEditor nach `SYS:Tools` und die Einträge des Startmenüs nach
-`SYS:S/Applications`, auf Wunsch auch AppRun nach `C:`. Vorhandene Einträge bleiben erhalten.
+`SYS:S/Applications`, auf Wunsch auch AppRun nach `C:` und NetStatus neben BenchBar. Vorhandene Einträge bleiben erhalten.
 
 ## Benutzung
 
@@ -170,6 +171,21 @@ LAUNCH 'Clock'
 ```
 
 Eigene Programme benutzen AppDb über `appdb/include/appdb.h` und `appdb/client/appdb_client.c`.
+
+## NetStatus
+
+NetStatus zeigt neben der Uhr, ob eine Netzwerkverbindung besteht. Der Hilfetext nennt die
+Schnittstelle und ihre Adresse, das Kontextmenü bietet „Neu abfragen“ und „Beenden“. „Verbunden“
+heißt, dass eine Schnittstelle aktiv ist und eine Adresse hat; ob das Internet erreichbar ist, wird
+nicht geprüft.
+
+Start aus der Shell, von der Workbench oder in `SYS:WBStartup`, vor oder nach BenchBar. Optionen sind
+Tooltypes des Icons oder Argumente in der Shell:
+
+| Option | Bedeutung | Vorgabe |
+|---|---|---|
+| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen |
+| `INTERVAL=<Sekunden>` | Abstand zwischen zwei Abfragen | `5` |
 
 ## Bekanntes Verhalten
 

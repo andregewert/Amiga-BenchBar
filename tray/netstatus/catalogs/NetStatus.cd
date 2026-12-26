@@ -1,0 +1,28 @@
+; NetStatus.cd - catalog description of NetStatus (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. The first
+; four are hints of the symbol; addresses follow the third one.
+;
+MSG_NOSTACK (//)
+TCP/IP is not running
+;
+MSG_DOWN (//)
+Not connected
+;
+MSG_UP (//)
+Connected
+;
+MSG_UNKNOWN (//)
+TCP/IP is running, state unknown
+;
+MSG_ASK (//)
+Check now
+;
+MSG_QUIT (//)
+Quit
+;
+MSG_EXISTS (//)
+NetStatus is already running.
+;
+MSG_FAILED (//)
+The symbol cannot be shown.

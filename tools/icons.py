@@ -5,11 +5,12 @@
 #
 # The icon writer and the motifs drawer, readme, license, install and tiles
 # come from amiga-devkit/tools/amigaicons.py (git submodule). This file adds
-# the motifs of the four programs:
+# the motifs of the programs:
 #   benchbar  a screen with a window and the bar at its lower edge
 #   prefs     sliders above the bar
 #   appdb     a database (cylinder) with coloured programs on it
 #   editor    the database with a pencil in front of it
+#   netstatus two computers in a network
 #
 # Run directly (or "make icons") to write sample icons of all styles to
 # icons/<Style>/ and a preview picture icons/preview.png.
@@ -96,6 +97,20 @@ def pic_editor():
     return c
 
 
+def pic_netstatus():
+    c = gi.Canvas(40, 24)
+    for x, y in ((16, 0), (2, 6)):              # the rear one first
+        c.rect(x, y, x + 21, y + 12, 2)
+        c.frame(x, y, x + 21, y + 12, 1, 1)
+        c.rect(x + 3, y + 2, x + 18, y + 10, 3)
+        c.frame(x + 3, y + 2, x + 18, y + 10, 1, 1)
+    c.rect(10, 19, 15, 20, 1)
+    c.rect(6, 21, 19, 22, 1)
+    c.rect(20, 21, 31, 21, 1)                   # the cable
+    c.rect(31, 13, 31, 21, 1)
+    return c
+
+
 # ------------------------------------------------------------- GlowIcons ---
 
 def bar(s, c, x0, x1, y):
@@ -164,6 +179,19 @@ def m_editor(s, c):
            BLACK, (240, 215, 170), 18)
 
 
+def m_netstatus(s, c):
+    c.rect(20, 32, 33, 33, s.line(gi.GREY[1]))  # the cable
+    c.rect(32, 20, 33, 33, s.line(gi.GREY[1]))
+    for x, y in ((16, 2), (2, 10)):
+        c.rect(x, y, x + 23, y + 17, s.line(gi.GREY[1]))
+        c.rect(x + 1, y + 1, x + 22, y + 16, s.ramp(*gi.GREY)(x + 1, y + 1, x + 22, y + 16))
+        c.rect(x + 3, y + 3, x + 20, y + 14, s.line(gi.BLUE[1]))
+        c.rect(x + 4, y + 4, x + 19, y + 13, s.ramp(*DESK)(x + 4, y + 4, x + 19, y + 13))
+    c.rect(11, 28, 16, 30, s.line(gi.GREY[1]))
+    c.rect(7, 31, 20, 34, s.line(gi.GREY[1]))
+    c.rect(8, 32, 19, 33, s.ramp(*gi.GREY)(8, 32, 19, 33))
+
+
 # -------------------------------------------------------------- NewIcons ---
 
 def n_bar(c, box, u0, u1, t1, sel):
@@ -217,17 +245,30 @@ def n_editor(c, sel):
     pencil(c.put, 19 + d, 32 - d, gi.N_YELLOW, gi.N_G51, WHITE, 14)
 
 
+def n_netstatus(c, sel):
+    """ a small network on the glass; selected: the data has moved on """
+    def glass(c, box, u0, u1, t0, t1, sel):
+        for u in (u0 + 1, u1 - 4):
+            for t in range(3, 7):
+                box.face_line(c, t0 + t, u, u + 3, WHITE if t in (3, 6) else gi.N_YELLOW)
+        for u in range(u0 + 5, u1 - 4):
+            box.face_line(c, t0 + 5, u, u, WHITE if (u + (1 if sel else 0)) % 2 else gi.N_GREEN)
+    gi.n_monitor(c, glass, sel)
+
+
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
 gi.register('prefs', pic_prefs, m_prefs, n_prefs)
 gi.register('appdb', pic_appdb, m_appdb, n_appdb)
 gi.register('editor', pic_editor, m_editor, n_editor)
+gi.register('netstatus', pic_netstatus, m_netstatus, n_netstatus)
 
-ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'readme', 'license', 'install')
+ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'readme', 'license', 'install')
 SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BenchBar', 'benchbar', WBTOOL, {}),
            ('BenchBarPrefs', 'prefs', WBTOOL, {}),
            ('AppDb', 'appdb', WBTOOL, {}),
-           ('AppDbEditor', 'editor', WBTOOL, {}))
+           ('AppDbEditor', 'editor', WBTOOL, {}),
+           ('NetStatus', 'netstatus', WBTOOL, {}))
 
 if __name__ == '__main__':
     gi.write_samples(os.path.join(ROOT, 'icons'), SAMPLES, ROLES)
