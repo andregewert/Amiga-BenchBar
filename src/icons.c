@@ -559,8 +559,10 @@ void icons_draw(struct RastPort *rp, int x, int y, int size, int app, int back)
         int motif = ICON_MOTIF(0) - app;
 
         if (motif < 0 || motif >= MOTIF_COUNT) return;
-        motif_pixels(motif, small);
-        image_enlarge(small, MOTIF_SIZE, work, size);
+        if (!motif_large(motif, size, work)) {
+            motif_pixels(motif, small);
+            image_enlarge(small, MOTIF_SIZE, work, size);
+        }
         draw_pixels(rp, x, y, size, work, back);
         return;
     }

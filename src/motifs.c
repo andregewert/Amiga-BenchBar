@@ -20,6 +20,7 @@ struct Colour {
 /** The colours; every other letter is transparent. */
 static const struct Colour palette[] = {
     { 'K', 0xFF282830U },   /* outlines */
+    { 'k', 0x70282830U },   /* their soft edge, only visible with many colours */
     { 'D', 0xFF60606CU },   /* dark grey */
     { 'G', 0xFF9C9CA8U },   /* grey */
     { 'L', 0xFFD8D8E0U },   /* light grey */
@@ -42,22 +43,22 @@ static const struct Colour palette[] = {
 /** The pictures, in the order of enum Motif. */
 static const char pictures[MOTIF_COUNT][MOTIF_SIZE * MOTIF_SIZE + 1] = {
     /* start */
-    "................"
-    "KKKKKKKKKKKKKKKK"
-    "KSSSSSSSSSSSSSSK"
-    "KSSKKKKKKKKKSSSK"
-    "KSSKBBBBBBBKSSBK"
-    "KSSKWWWWWWWKSBBK"
-    "KSSKWDDDDWWKSBBK"
-    "KSBKWWWWWWWKBBBK"
-    "KSBKKKKKKKKKBBBK"
-    "KBBBBBBBBBBBBBBK"
-    "KWWWWWWWWWWWWWWK"
-    "KLEEELBBBBLGGGLK"
-    "KLEEELBBBBLGGGLK"
-    "KGGGGGGGGGGGGGGK"
-    "KKKKKKKKKKKKKKKK"
-    "................",
+    "....kKKKKKKk...."
+    "..kKKFFFFFFKKk.."
+    ".kKFFFEEEEEEEKk."
+    ".KFFEEEWWEEEEHK."
+    "kKFEWEEWWEEWEHKk"
+    "KFFWWEEWWEEWWEHK"
+    "KFEWWEEWWEEWWEHK"
+    "KFEWWEEWWEEWWEHK"
+    "KFEWWEEEEEEWWEHK"
+    "KFEWWEEEEEEWWEHK"
+    "KFEEWWEEEEWWEHHK"
+    "kKEEEWWWWWWEEHKk"
+    ".KEEEEWWWWEEHHK."
+    ".kKEEEEEEEHHHKk."
+    "..kKKHHHHHHKKk.."
+    "....kKKKKKKk....",
     /* window */
     "................"
     "................"
@@ -332,21 +333,117 @@ static const char pictures[MOTIF_COUNT][MOTIF_SIZE * MOTIF_SIZE + 1] = {
     ".....KKKKK......"
 };
 
-void motif_pixels(int motif, Argb *out)
+/** The start button, 24 pixels wide and high. */
+static const char start24[24][25] = {
+    /* start24 */
+    ".........KKKKKK.........",
+    ".......KKFFFFFFKK.......",
+    ".....KKFFFFFFFFFEKK.....",
+    "....KFFFFEEEEEEFEEEK....",
+    "...KFFFEEEEWWEEEEEEEK...",
+    "..KFFFEEEEEWWEEEEEEEEK..",
+    "..KFFEEWWEEWWEEWWEEEEK..",
+    ".KFFEEWWWEEWWEEWWWEEEEK.",
+    ".KFFEEWWEEEWWEEEWWEEHHK.",
+    "KFFEEWWWEEEWWEEEWWWEEHHK",
+    "KFFEEWWEEEEWWEEEEWWEEHHK",
+    "KFFEEWWEEEEWWEEEEWWEEHHK",
+    "KFFEEWWEEEEEEEEEEWWEEHHK",
+    "KFFEEWWWEEEEEEEEWWWEEHHK",
+    "KFFEEEWWEEEEEEEEWWEEEHHK",
+    ".KFFEEWWWWEEEEWWWWEEHHK.",
+    ".KEEEEEWWWWWWWWWWEEEHHK.",
+    "..KEEEEEEWWWWWWEEEEHHK..",
+    "..KEEEEEEEEEEEEEEEHHHK..",
+    "...KEEEEEEEEEEEEEHHHK...",
+    "....KEEEHEEEEEEHHHHK....",
+    ".....KKEHHHHHHHHHKK.....",
+    ".......KKHHHHHHKK.......",
+    ".........KKKKKK........."
+};
+
+/** The start button, 32 pixels wide and high. */
+static const char start32[32][33] = {
+    /* start32 */
+    ".............KKKKKK.............",
+    "..........KKKFFFFFFKKK..........",
+    "........KKFFFFFFFFFFFFKK........",
+    "......KKFFFFFFFFFFFFFFEEKK......",
+    ".....KFFFFFEEEEEEEEEEEEEEEK.....",
+    "....KFFFFEEEEEWWWWEEEEEEEEEK....",
+    "...KFFFFEEEEEEWWWWEEEEEEEEEEK...",
+    "...KFFFEEWWEEEWWWWEEEWWEEEEEK...",
+    "..KFFFEEWWWWEEWWWWEEWWWWEEEEEK..",
+    "..KFFEEWWWWWEEWWWWEEWWWWWEEEEK..",
+    ".KFFFEEWWWWEEEWWWWEEEWWWWEEEHHK.",
+    ".KFFEEWWWWEEEEWWWWEEEEWWWWEEHHK.",
+    ".KFFEEWWWWEEEEWWWWEEEEWWWWEEHHK.",
+    "KFFFEEWWWEEEEEWWWWEEEEEWWWEEHHHK",
+    "KFFFEEWWWEEEEEWWWWEEEEEWWWEEHHHK",
+    "KFFFEEWWWEEEEEEEEEEEEEEWWWEEHHHK",
+    "KFFFEEWWWEEEEEEEEEEEEEEWWWEEHHHK",
+    "KFFFEEWWWWEEEEEEEEEEEEWWWWEEHHHK",
+    "KFFFEEWWWWEEEEEEEEEEEEWWWWEEHHHK",
+    ".KFFEEEWWWWEEEEEEEEEEWWWWEEEHHK.",
+    ".KFFEEEWWWWWEEEEEEEEWWWWWEEEHHK.",
+    ".KFFEEEEWWWWWWEEEEWWWWWWEEEHHHK.",
+    "..KEEEEEEWWWWWWWWWWWWWWEEEEHHK..",
+    "..KEEEEEEEEWWWWWWWWWWEEEEEHHHK..",
+    "...KEEEEEEEEEWWWWWWEEEEEEHHHK...",
+    "...KEEEEEEEEEEEEEEEEEEEEHHHHK...",
+    "....KEEEEEEEEEEEEEEEEEEHHHHK....",
+    ".....KEEEEEEEEEEEEEEEHHHHHK.....",
+    "......KKEEHHHHHHHHHHHHHHKK......",
+    "........KKHHHHHHHHHHHHKK........",
+    "..........KKKHHHHHHKKK..........",
+    ".............KKKKKK............."
+};
+
+/**
+ * @brief The colour of a letter.
+ * @param letter The letter.
+ * @return The colour, 0 for transparent.
+ */
+static Argb colour_of(char letter)
 {
-    const char *p = pictures[motif];
-    char last = 0;
-    Argb colour = 0;
     unsigned int i;
 
-    for (; *p; p++) {
+    for (i = 0; i < sizeof palette / sizeof *palette; i++) {
+        if (palette[i].letter == letter) return palette[i].argb;
+    }
+    return 0;
+}
+
+/**
+ * @brief Translate letters into pixels.
+ * @param p The letters.
+ * @param n Their number.
+ * @param[out] out The pixels.
+ */
+static void translate(const char *p, int n, Argb *out)
+{
+    char last = 0;
+    Argb colour = 0;
+
+    for (; n > 0; n--, p++) {
         if (*p != last) {
             last = *p;
-            colour = 0;
-            for (i = 0; i < sizeof palette / sizeof *palette; i++) {
-                if (palette[i].letter == last) colour = palette[i].argb;
-            }
+            colour = colour_of(last);
         }
         *out++ = colour;
     }
+}
+
+void motif_pixels(int motif, Argb *out)
+{
+    translate(pictures[motif], MOTIF_SIZE * MOTIF_SIZE, out);
+}
+
+int motif_large(int motif, int size, Argb *out)
+{
+    int y;
+
+    if (motif != MOTIF_START || (size != 24 && size != 32)) return 0;
+    for (y = 0; y < size; y++) translate(size == 24 ? start24[y] : start32[y], size, out + y * size);
+    return 1;
 }

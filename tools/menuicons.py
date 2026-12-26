@@ -13,21 +13,23 @@ SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 
 
 def read_motifs():
-    """ the palette (letter -> RGB) and the list of (name, rows) """
+    """ the palette (letter -> RGBA), the list of (name, rows) and the same for larger ones """
     text = open(SOURCE, encoding='latin-1').read()
     palette = {'.': None}
-    for letter, argb in re.findall(r"\{ '(.)', 0xFF([0-9A-F]{6})U \}", text):
-        palette[letter] = tuple(bytes.fromhex(argb))
-    motifs = []
+    for letter, argb in re.findall(r"\{ '(.)', 0x([0-9A-F]{8})U \}", text):
+        alpha, *rgb = bytes.fromhex(argb)
+        palette[letter] = (*rgb, alpha)
+    motifs, large = [], []
     for name, art in re.findall(r'/\* (\w+) \*/\n((?:    "[^"]*",?\n)+)', text):
         rows = re.findall('"([^"]*)"', art)
-        if len(rows) != SIZE or any(len(r) != SIZE or set(r) - set(palette) for r in rows):
-            sys.exit('menuicons: %s is not %dx%d' % (name, SIZE, SIZE))
-        motifs.append((name, rows))
-    return palette, motifs
+        size = int(re.sub(r'\D', '', name) or SIZE)     # start24: 24 pixels
+        if len(rows) != size or any(len(r) != size or set(r) - set(palette) for r in rows):
+            sys.exit('menuicons: %s is not %dx%d' % (name, size, size))
+        (motifs if size == SIZE else large).append((name, rows))
+    return palette, motifs, large
 
 
-PALETTE, MOTIFS = read_motifs()
+PALETTE, MOTIFS, LARGE = read_motifs()
 
 
 def preview(path):
@@ -36,8 +38,9 @@ def preview(path):
     big, cell, cols = 6, 116, 6
     lines = (len(MOTIFS) + cols - 1) // cols
     grounds = ((0xaa,) * 3, (0xbd,) * 3, (0x66, 0x88, 0xbb), (0xff,) * 3)
-    im = Image.new('RGB', (cols * cell, lines * 128 + len(grounds) * 44), (0xaa,) * 3)
-    d = ImageDraw.Draw(im)
+    top = lines * 128
+    im = Image.new('RGB', (cols * cell, top + len(grounds) * 44 + 140), (0xaa,) * 3)
+    d = ImageDraw.Draw(im, 'RGBA')      # mixes the translucent pixels
 
     def put(art, x, y, scale):
         for j, r in enumerate(art):
@@ -55,6 +58,8 @@ def preview(path):
         d.rectangle((0, y, im.width, y + 43), fill=colour)
         for n, (_, art) in enumerate(MOTIFS):
             put(art, 4 + n * 40, y + 6, 2)
+    for n, (name, art) in enumerate(LARGE):
+        put(art, 10 + n * 140, top + len(grounds) * 44 + 6, 4)
     im.save(path)
 
 

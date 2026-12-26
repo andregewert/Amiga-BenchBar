@@ -748,11 +748,22 @@ static void test_motifs(void)
         for (i = 0; i <= MOTIF_SIZE * MOTIF_SIZE; i++) out[i] = 1;
         motif_pixels(m, out);
         for (i = 0; i < MOTIF_SIZE * MOTIF_SIZE; i++) {
-            CHECK(!out[i] || out[i] >> 24 == 255);
+            /* less than half opaque: not drawn with few colours */
+            CHECK(!out[i] || out[i] >> 24 == 255 || (m == MOTIF_START && out[i] >> 31 == 0));
             opaque += out[i] != 0;
         }
         CHECK(opaque > 80 && out[i] == 1);
     }
+    /* the start button has pictures of its own in the sizes of the themes */
+    for (m = 24; m <= 32; m += 8) {
+        static Argb large[32 * 32 + 1];
+
+        large[m * m] = 1;
+        CHECK(motif_large(MOTIF_START, m, large) && large[m * m] == 1);
+        CHECK(!large[0] && !large[m * m - 1] && large[m / 2 * m + m / 2] >> 24 == 255);
+        CHECK(!motif_large(MOTIF_WINDOW, m, large));
+    }
+    CHECK(!motif_large(MOTIF_START, MOTIF_SIZE, out));
 }
 
 /**
