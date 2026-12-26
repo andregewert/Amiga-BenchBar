@@ -22,7 +22,7 @@ def read_motifs():
     motifs, large = [], []
     for name, art in re.findall(r'/\* (\w+) \*/\n((?:    "[^"]*",?\n)+)', text):
         rows = re.findall('"([^"]*)"', art)
-        size = int(re.sub(r'\D', '', name) or SIZE)     # start24: 24 pixels
+        size = int(re.sub(r'\D', '', name) or SIZE)     # window24: 24 pixels
         if len(rows) != size or any(len(r) != size or set(r) - set(palette) for r in rows):
             sys.exit('menuicons: %s is not %dx%d' % (name, size, size))
         (motifs if size == SIZE else large).append((name, rows))
@@ -39,7 +39,7 @@ def preview(path):
     lines = (len(MOTIFS) + cols - 1) // cols
     grounds = ((0xaa,) * 3, (0xbd,) * 3, (0x66, 0x88, 0xbb), (0xff,) * 3)
     top = lines * 128
-    im = Image.new('RGB', (cols * cell, top + len(grounds) * 44 + 140), (0xaa,) * 3)
+    im = Image.new('RGB', (cols * cell, top + len(grounds) * 44 + len(LARGE) // 8 * 72 + 80), (0xaa,) * 3)
     d = ImageDraw.Draw(im, 'RGBA')      # mixes the translucent pixels
 
     def put(art, x, y, scale):
@@ -59,7 +59,7 @@ def preview(path):
         for n, (_, art) in enumerate(MOTIFS):
             put(art, 4 + n * 40, y + 6, 2)
     for n, (name, art) in enumerate(LARGE):
-        put(art, 10 + n * 140, top + len(grounds) * 44 + 6, 4)
+        put(art, 10 + n % 8 * 84, top + len(grounds) * 44 + 6 + n // 8 * 72, 2)
     im.save(path)
 
 

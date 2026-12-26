@@ -754,14 +754,18 @@ static void test_motifs(void)
         }
         CHECK(opaque > 80 && out[i] == 1);
     }
-    /* the start button has pictures of its own in the sizes of the themes */
-    for (m = 24; m <= 32; m += 8) {
+    /* the larger sizes of the themes */
+    for (m = 0; m < 2 * MOTIF_COUNT; m++) {
         static Argb large[32 * 32 + 1];
+        int size = m < MOTIF_COUNT ? 24 : 32, opaque = 0;
 
-        large[m * m] = 1;
-        CHECK(motif_large(MOTIF_START, m, large) && large[m * m] == 1);
-        CHECK(!large[0] && !large[m * m - 1] && large[m / 2 * m + m / 2] >> 24 == 255);
-        CHECK(!motif_large(MOTIF_WINDOW, m, large));
+        large[size * size] = 1;
+        CHECK(motif_large(m % MOTIF_COUNT, size, large));
+        for (i = 0; i < size * size; i++) {
+            CHECK(!large[i] || large[i] >> 24 == 255);
+            opaque += large[i] != 0;
+        }
+        CHECK(opaque > size * size / 3 && large[i] == 1);
     }
     CHECK(!motif_large(MOTIF_START, MOTIF_SIZE, out));
 }

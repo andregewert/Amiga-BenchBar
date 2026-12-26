@@ -34,7 +34,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/system.c/.h` | Dialog „Befehl ausführen“ über den ARexx-Port der Workbench, Neustart |
 | `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |
 | `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
-| `src/motifs.c/.h` | portabel: eingebaute Icons (Startknopf, Fenster ohne Icon, Kategorien, feste Einträge) als Textbilder, der Startknopf auch in 24 und 32 Pixeln; Vorschau mit `make motifs` |
+| `src/motifs.c/.h` | portabel: eingebaute Icons (Startknopf, Fenster ohne Icon, Kategorien, feste Einträge) als Textbilder, jedes in 16, 24 und 32 Pixeln; Vorschau mit `make motifs` |
 | `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen |
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
 | `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |

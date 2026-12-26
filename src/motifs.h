@@ -1,6 +1,8 @@
 /**
  * @file motifs.h
  * @brief Built-in icons of the start menu and the bar (portable).
+ *
+ * Each one is drawn in 16, 24 and 32 pixels, the sizes that themes can choose.
  */
 #ifndef MOTIFS_H
 #define MOTIFS_H
@@ -11,7 +13,7 @@
 
 /** The motifs. */
 enum Motif {
-    MOTIF_START,        /**< the start button: a power symbol, also in larger sizes */
+    MOTIF_START,        /**< the start button: a power symbol */
     MOTIF_WINDOW,       /**< windows and applications without an icon */
     /* the submenus, in the order of enum MenuCategory */
     MOTIF_UTILITY,      /**< a pocket calculator */
@@ -41,11 +43,11 @@ enum Motif {
 void motif_pixels(int motif, Argb *out);
 
 /**
- * @brief The pixels of a motif that was drawn in a larger size, too.
+ * @brief The pixels of a motif in one of the larger sizes it was drawn in.
  * @param motif The motif, enum Motif.
  * @param size Width and height.
  * @param[out] out The pixels, size * size, opaque or 0.
- * @return 0 if there is no such picture; use image_enlarge() then.
+ * @return 0 if the size is neither 24 nor 32; use image_enlarge() then.
  */
 int motif_large(int motif, int size, Argb *out);
 
