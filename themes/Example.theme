@@ -27,6 +27,10 @@
 # Effect  colour of shadow and outline, else that of Dark (or Light, if the
 #         text has the colour of Dark)
 # Sizes   in pixels, 0 to 24
+# Pattern a picture for which there is a datatype, small and with few colours.
+#         Buttons and Clock cover it if they have a Background of their own.
+#         Background=none lets it through, also for a button whose colour
+#         would come from WindowButton, and for MenuSelected.
 
 [Theme]
 #Name=Example
@@ -44,6 +48,9 @@
 #Spacing=2
 # space above and below the text of a button, gives the height of the bar
 #PaddingY=4
+# a picture that fills the bar as a pattern, relative to the drawer of this
+# file; Background is still needed for shades and if the picture is missing
+#Pattern=
 # width and height of the icons on the buttons: 16, 24 or 32
 #IconSize=16
 
@@ -82,6 +89,8 @@
 #Style=plain
 # space above and below the text of a row
 #PaddingY=3
+# the same as for the bar, for start menu and calendar
+#Pattern=
 # width and height of the icons in the start menu: 16, 24 or 32
 #IconSize=16
 #PaddingX=6

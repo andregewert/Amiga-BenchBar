@@ -27,6 +27,7 @@
 
 #define ICON_SIZE MOTIF_SIZE        /**< usual width and height of an icon, always that of a symbol */
 #define ICON_MAX  (2 * MOTIF_SIZE)  /**< largest width and height of an icon */
+#define ICONS_OVER (-1)             /**< instead of a pen: what is behind the icon stays visible */
 #define ICON_MOTIF(m) (-100 - (m))  /**< icons_draw(): a built-in motif instead of an application */
 
 /**
@@ -63,9 +64,10 @@ void icons_exit(void);
  * @param size Width and height, one of those of icons_sizes().
  * @param app Place of the application in the list or #ICON_MOTIF; nothing is
  *            drawn if it is neither.
- * @param back Pen of the area behind the icon, already filled with it.
+ * @param back Pen of the area behind the icon, already filled with it, or
+ *             #ICONS_OVER.
  */
-void icons_draw(struct RastPort *rp, int x, int y, int size, int app, UBYTE back);
+void icons_draw(struct RastPort *rp, int x, int y, int size, int app, int back);
 
 /**
  * @brief Draw pixels that do not belong to an application.
@@ -73,9 +75,10 @@ void icons_draw(struct RastPort *rp, int x, int y, int size, int app, UBYTE back
  * @param x Left edge.
  * @param y Upper edge.
  * @param pixels #ICON_SIZE lines of as many pixels.
- * @param back Pen of the area behind them, already filled with it.
+ * @param back Pen of the area behind them, already filled with it, or
+ *             #ICONS_OVER.
  */
-void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, UBYTE back);
+void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, int back);
 
 /**
  * @brief Read an icon or a picture from a file at once.

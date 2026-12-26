@@ -119,6 +119,12 @@
     (if (= (exists (tackon "ENVARC:BenchBar/Themes" @each-name)) 0)
         (P_COPYFILE (tackon "Themes" @each-name) "ENVARC:BenchBar/Themes"
             (select #l "Copying the themes" "Die Themes werden kopiert"))))
+(if (= (exists "ENVARC:BenchBar/Themes/Patterns") 0)
+    (makedir "ENVARC:BenchBar/Themes/Patterns"))
+(foreach "Themes/Patterns" "#?.iff"
+    (if (= (exists (tackon "ENVARC:BenchBar/Themes/Patterns" @each-name)) 0)
+        (P_COPYFILE (tackon "Themes/Patterns" @each-name) "ENVARC:BenchBar/Themes/Patterns"
+            (select #l "Copying the themes" "Die Themes werden kopiert"))))
 
 ; catalogs: English is built in, the system language is preselected
 (set #langs

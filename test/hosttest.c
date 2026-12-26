@@ -509,6 +509,27 @@ static void test_theme(void)
     CHECK(look[EL_HIDDEN].style == look[EL_BUTTON].style && look[EL_HIDDEN].frame == FRAME_FLAT);
     CHECK(!look[EL_SELECTED].style && look[EL_START].frame == FRAME_RAISED && t.bar_margin == 2);
 
+    /* pictures, and what lets them through */
+    theme_parse("[Bar]\nPattern= Patterns/A b.iff \nBackground=none\n[Menu]\nPattern=x\nPattern=\nBackground=none\n"
+                "[WindowButton]\nBackground=None\n[ActiveButton]\nBackground=#010203\n"
+                "[ContextMenu]\nBackground=none\nText=none", &t);
+    CHECK(!strcmp(t.bar_pattern, "Patterns/A b.iff") && !t.menu_pattern[0]);
+    CHECK(look[EL_BAR].color[COL_BACK] == THEME_SCREEN && look[EL_MENU].color[COL_BACK] == THEME_SCREEN);
+    CHECK(look[EL_CONTEXT].color[COL_BACK] == THEME_SCREEN && look[EL_CONTEXT].color[COL_TEXT] == THEME_SCREEN);
+    CHECK(look[EL_BUTTON].color[COL_BACK] == THEME_NONE && look[EL_BUTTON].color[COL_DARK] == THEME_SCREEN);
+    CHECK(look[EL_HIDDEN].color[COL_BACK] == THEME_NONE && look[EL_ACTIVE].color[COL_BACK] == 0x010203);
+    CHECK(look[EL_ALERT].color[COL_BACK] == THEME_SCREEN && look[EL_START].color[COL_BACK] == THEME_NONE);
+
+    /* without a colour of its own an element has the pattern of the bar */
+    theme_parse("[Bar]\nPattern=x\nBackground=#102030\n[ActiveButton]\nBackground=#010203", &t);
+    CHECK(look[EL_BAR].color[COL_BACK] == 0x102030 && look[EL_MENU].color[COL_BACK] == 0x102030);
+    CHECK(look[EL_START].color[COL_BACK] == THEME_NONE && look[EL_CLOCK].color[COL_BACK] == THEME_NONE);
+    CHECK(look[EL_BUTTON].color[COL_BACK] == THEME_NONE && look[EL_HIDDEN].color[COL_BACK] == THEME_NONE);
+    CHECK(look[EL_ACTIVE].color[COL_BACK] == 0x010203 && look[EL_SELECTED].color[COL_BACK] == THEME_SCREEN);
+    CHECK(look[EL_ALERT].color[COL_BACK] == THEME_SCREEN);
+    theme_parse("[Bar]\nPattern=x\n[WindowButton]\nBackground=#040506", &t);
+    CHECK(look[EL_HIDDEN].color[COL_BACK] == 0x040506 && look[EL_START].color[COL_BACK] == THEME_NONE);
+
     /* the selected row of a context menu */
     theme_parse("[ContextMenu]\nBackground=#FFFFFF\nText=#000001", &t);
     CHECK(look[EL_CONTEXT_SELECTED].color[COL_BACK] == 1);

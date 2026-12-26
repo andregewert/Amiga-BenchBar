@@ -14,6 +14,7 @@
 #include <intuition/screens.h>
 
 #include "layout.h"
+#include "pattern.h"
 #include "theme.h"
 #include "tray.h"
 #include "winlist.h"
@@ -35,6 +36,8 @@ typedef struct Canvas {
     int ink_height;             /**< height of the capitals */
     Theme theme;                /**< the look */
     LONG pen[EL_COUNT][PEN_COUNT];      /**< the pens of the elements */
+    Pattern bar_pattern;        /**< picture of the bar */
+    Pattern menu_pattern;       /**< picture of start menu and calendar */
     LONG held[EL_COUNT * PEN_COUNT + 3];    /**< pens to be released */
     int held_count;             /**< their number */
     BOOL dither;                /**< whether the active button has a pattern, for want of a colour */

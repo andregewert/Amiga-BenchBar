@@ -26,6 +26,10 @@ ULONG themefile_signal(void);
 
 /**
  * @brief Read the theme and watch its file from now on.
+ *
+ * The paths of its pictures are relative to the drawer of the file and are
+ * completed here.
+ *
  * @param name The setting: a name in #THEME_DRAWER or a path; "" for none.
  * @param[in,out] t The theme in use. Without a file it becomes the look
  *                  without a theme; if the file cannot be read now, it stays.

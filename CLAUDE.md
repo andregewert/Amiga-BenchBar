@@ -41,6 +41,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/prefsfile.c/.h` | Einstellungsdatei in `ENV:` lesen und überwachen |
 | `src/theme.c/.h` | portabel: Theme-Datei lesen, Fehlendes ergänzen (Reihenfolge der Elemente und Vererbung im Header) |
 | `src/themefile.c/.h` | Theme-Datei finden, lesen und überwachen |
+| `src/pattern.c/.h` | Hintergrundmuster: Bild über Datatypes laden und kacheln |
+| `themes/Patterns/` | Bilder dazu, erzeugt von `tools/patterns.py` (`make patterns`) |
 | `themes/*.theme` | mitgelieferte Themes; `Example.theme` beschreibt alle Schlüssel und entspricht dem Aussehen ohne Theme (Host-Test) |
 | `src/commodity.c/.h` | Commodity: Exchange, Rechtsklick auf die (nicht aktive) Leiste, Tasten für Startmenü und Fensterwechsel |
 | `prefs/main.c` | Voreinsteller `BenchBarPrefs`: ReAction-Fenster, eigener Katalog in `prefs/catalogs/` |

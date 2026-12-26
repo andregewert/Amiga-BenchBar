@@ -1568,6 +1568,7 @@ static void run(void)
         if (server_events()) symbols_changed();
         if (rexx_events()) symbols_changed();
         if (got & appsig) get_apps();
+        if (got & themefile_signal()) restyle = TRUE;   /* perhaps only a picture is another one */
         if (got & (prefsfile_signal() | themefile_signal())) settings_changed();
         if ((got & commodity_signals()) && !handle_commodity()) break;
         if (timer_running && CheckIO((struct IORequest *)timer)) {

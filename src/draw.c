@@ -137,6 +137,42 @@ static LONG theme_pen(Canvas *c, long rgb, LONG standard)
 }
 
 /**
+ * @brief The element that is visible through one without an area of its own.
+ * @param e The element.
+ * @return The bar, the menu or the context menu.
+ */
+static int behind(int e)
+{
+    return e == EL_CONTEXT_SELECTED ? EL_CONTEXT : e == EL_SELECTED ? EL_MENU : EL_BAR;
+}
+
+/**
+ * @brief The pattern of an element.
+ * @param c The canvas.
+ * @param e The element.
+ * @return The pattern, or NULL if the area has one colour.
+ */
+static const Pattern *pattern_of(const Canvas *c, int e)
+{
+    const Pattern *p;
+
+    if (c->theme.look[e].color[COL_BACK] == THEME_NONE) e = behind(e);
+    p = e == EL_BAR ? &c->bar_pattern : e == EL_MENU ? &c->menu_pattern : NULL;
+    return p && p->bitmap ? p : NULL;
+}
+
+/**
+ * @brief What icons_draw() has to know about the area of an element.
+ * @param c The canvas.
+ * @param e The element.
+ * @return The pen or #ICONS_OVER.
+ */
+static int icon_back(const Canvas *c, int e)
+{
+    return pattern_of(c, e) ? ICONS_OVER : c->pen[e][COL_BACK];
+}
+
+/**
  * @brief Find the pens of all elements.
  * @param c The canvas with DrawInfo and theme.
  */
@@ -188,7 +224,10 @@ static void find_pens(Canvas *c)
         back = pen[COL_BACK];
         text = pen[COL_TEXT];
         pen[COL_EFFECT] = pens[SHADOWPEN];
-        for (i = 0; i < COL_COUNT; i++) pen[i] = theme_pen(c, look->color[i], pen[i]);
+        for (i = 0; i < COL_COUNT; i++) {
+            if (look->color[i] == THEME_NONE) pen[i] = c->pen[behind(e)][COL_BACK];
+            else pen[i] = theme_pen(c, look->color[i], pen[i]);
+        }
         if (pen[COL_BACK] == pen[COL_TEXT]) {   /* too few colours */
             pen[COL_BACK] = back;
             pen[COL_TEXT] = text;
@@ -294,6 +333,9 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *
     if (!c->bitmap) return FALSE;
     measure_font(c);
     find_pens(c);
+    /* after the pens: these are more important if there are not enough */
+    if (theme->bar_pattern[0]) pattern_load(&c->bar_pattern, screen, theme->bar_pattern);
+    if (theme->menu_pattern[0]) pattern_load(&c->menu_pattern, screen, theme->menu_pattern);
     return TRUE;
 }
 
@@ -303,6 +345,8 @@ void draw_exit(Canvas *c)
         WaitBlit();
         FreeBitMap(c->bitmap);
     }
+    pattern_free(&c->bar_pattern);
+    pattern_free(&c->menu_pattern);
     while (c->held_count > 0)
         ReleasePen(c->screen->ViewPort.ColorMap, c->held[--c->held_count]);
     if (c->own_font) CloseFont(c->font);
@@ -366,14 +410,21 @@ static void draw_frame(const Canvas *c, struct RastPort *rp, const Box *b, int e
 }
 
 /**
- * @brief Fill a box.
+ * @brief Fill a box with the colour or the pattern of an element.
+ * @param c The canvas.
  * @param rp Where to draw.
  * @param b The box.
- * @param pen The pen.
+ * @param e The element.
  */
-static void fill_box(struct RastPort *rp, const Box *b, LONG pen)
+static void fill_box(const Canvas *c, struct RastPort *rp, const Box *b, int e)
 {
-    SetAPen(rp, pen);
+    const Pattern *p = pattern_of(c, e);
+
+    if (p) {
+        pattern_fill(p, rp, b->x, b->y, b->w, b->h);
+        return;
+    }
+    SetAPen(rp, c->pen[e][COL_BACK]);
     RectFill(rp, b->x, b->y, b->x + b->w - 1, b->y + b->h - 1);
 }
 
@@ -387,7 +438,7 @@ static void fill_box(struct RastPort *rp, const Box *b, LONG pen)
  */
 static void draw_box(const Canvas *c, struct RastPort *rp, const Box *b, int e, BOOL sunken)
 {
-    fill_box(rp, b, c->pen[e][COL_BACK]);
+    fill_box(c, rp, b, e);
     draw_frame(c, rp, b, e, sunken);
 }
 
@@ -431,7 +482,7 @@ static void draw_icon(const Canvas *c, struct RastPort *rp, Box *b, int app, int
     /* the bitmap of the bar has no clipping */
     if (b->w < used + 2) return;
     icons_draw(rp, b->x + space + offset, b->y + (b->h - size) / 2 + offset, size, app,
-               c->pen[e][COL_BACK]);
+               icon_back(c, e));
     used += ICON_GAP - c->theme.look[e].pad_x;
     b->x += used;
     b->w -= used;
@@ -634,7 +685,8 @@ static void draw_content(Canvas *c, const Box *b, int content, int app, const ch
     if (content == CONTENT_ICONS) {
         /* the bitmap has no clipping */
         if (b->w > size + 2)
-            icons_draw(&c->rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size, app, c->pen[e][COL_BACK]);
+            icons_draw(&c->rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size, app,
+                       icon_back(c, e));
         return;
     }
     if (content == CONTENT_BOTH) draw_icon(c, &c->rp, &rest, app, e, down);
@@ -657,7 +709,7 @@ static void draw_window_button(Canvas *c, const Box *b, const WinEntry *entry, c
     int frame = active ? EL_ACTIVE : flat ? EL_HIDDEN : EL_BUTTON, e = frame;
 
     if (entry->urgent && s->flash && !active) e = EL_ALERT;
-    fill_box(&c->rp, b, c->pen[e][COL_BACK]);
+    fill_box(c, &c->rp, b, e);
     draw_frame(c, &c->rp, b, flat ? frame : e, down || active);
     if (active && c->dither) draw_dither(c, b);
     draw_content(c, b, s->content, entry->app >= 0 ? entry->app : ICON_MOTIF(MOTIF_WINDOW),
@@ -670,10 +722,10 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     const LONG *pen = c->pen[EL_BAR];
     BOOL down = s->menu || s->pressed == LAYOUT_START;
     int size = c->theme.bar_icon, i;
+    Box all = { 0, 0, c->width, c->height };
 
     /* the bar with a bright line at its upper edge */
-    SetAPen(&c->rp, pen[COL_BACK]);
-    RectFill(&c->rp, 0, 0, c->width - 1, c->height - 1);
+    fill_box(c, &c->rp, &all, EL_BAR);
     SetAPen(&c->rp, pen[COL_LIGHT]);
     Move(&c->rp, 0, 0);
     Draw(&c->rp, c->width - 1, 0);
@@ -699,7 +751,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
         down = s->pressed == LAYOUT_QUICK - i;
         if (down) draw_box(c, &c->rp, b, EL_BAR, TRUE);
         icons_draw(&c->rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size,
-                   s->quick[i], pen[COL_BACK]);
+                   s->quick[i], icon_back(c, EL_BAR));
     }
     if (i > 0) {
         const Box *b = &l->quick[i - 1];
@@ -721,7 +773,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
         const Symbol *symbol = s->tray->symbol[i];
         const Box *b = &l->tray[i];
         int x = b->x + (b->w - ICON_SIZE) / 2, y = b->y + (b->h - ICON_SIZE) / 2;
-        UWORD back = c->pen[EL_CLOCK][COL_BACK];
+        int back = icon_back(c, EL_CLOCK);
 
         down = s->pressed == LAYOUT_TRAY - i;
         if (symbol->has_pixels) icons_draw_pixels(&c->rp, x + down, y + down, symbol->pixels, back);
@@ -811,7 +863,7 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         b.h -= 2;
     }
     if (active) e = flags & ROW_PLAIN ? EL_CONTEXT_SELECTED : EL_SELECTED;
-    fill_box(rp, &b, c->pen[e][COL_BACK]);
+    fill_box(c, rp, &b, e);
     if (app != NO_ICON) draw_icon(c, rp, &b, app, e, 0);
     if (flags & ROW_SUBMENU) {
         SetAPen(rp, c->pen[e][COL_TEXT]);
@@ -897,7 +949,7 @@ void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v)
 
         calendar_cell(c, win, parts[i].column, 0, &b);
         b.w *= parts[i].cells;
-        fill_box(rp, &b, c->pen[e][COL_BACK]);
+        fill_box(c, rp, &b, e);
         if (parts[i].part == CAL_TITLE) {
             draw_label(c, rp, &b, v->title, e, TRUE, 0);
         } else {
@@ -922,7 +974,7 @@ void draw_calendar(Canvas *c, struct Window *win, const CalendarView *v)
         char digits[3];
 
         calendar_cell(c, win, i % 7, 1 + i / 7, &b);
-        fill_box(rp, &b, c->pen[mark ? EL_SELECTED : EL_MENU][COL_BACK]);
+        fill_box(c, rp, &b, mark ? EL_SELECTED : EL_MENU);
         if (i < 7) {
             text = v->weekday[i];
         } else if (day >= 1 && day <= v->days) {

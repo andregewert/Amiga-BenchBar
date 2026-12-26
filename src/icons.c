@@ -468,21 +468,31 @@ int icons_load(void)
  * @param y Upper edge.
  * @param size Width and height.
  * @param p The pixels.
- * @param back Pen of the area behind them.
+ * @param back Pen of the area behind them or #ICONS_OVER.
  */
-static void paint(struct RastPort *rp, int x, int y, int size, const Pixels *p, UBYTE back)
+static void paint(struct RastPort *rp, int x, int y, int size, const Pixels *p, int back)
 {
     static Argb buffer[PIXELS];
     const Argb *argb = p;
     const UBYTE *pen = p;
     UBYTE *chunky = (UBYTE *)buffer;
-    int n = size * size, i;
+    int n = size * size, end, i;
 
     if (truecolor) {
         /* reading the background back keeps its exact colour on 15/16 bit screens */
         ReadPixelArray(buffer, 0, 0, size * 4, rp, x, y, size, size, RECTFMT_ARGB);
         for (i = 0; i < n; i++) buffer[i] = image_over(buffer[i], argb[i]);
         WritePixelArray(buffer, 0, 0, size * 4, rp, x, y, size, size, RECTFMT_ARGB);
+    } else if (back == ICONS_OVER) {
+        /* piece by piece: there is no call that leaves out pixels on all graphics cards */
+        for (i = 0; i < n; i = end) {
+            int line = i / size;
+
+            for (end = i; end < (line + 1) * size && pen[n + end] == pen[n + i]; end++)
+                chunky[end - i] = pen[end];
+            if (pen[n + i])
+                WriteChunkyPixels(rp, x + i % size, y + line, x + (end - 1) % size, y + line, chunky, size);
+        }
     } else {
         for (i = 0; i < n; i++) chunky[i] = pen[n + i] ? pen[i] : back;
         WriteChunkyPixels(rp, x, y, x + size - 1, y + size - 1, chunky, size);
@@ -496,9 +506,9 @@ static void paint(struct RastPort *rp, int x, int y, int size, const Pixels *p, 
  * @param y Upper edge.
  * @param size Width and height.
  * @param pixels The pixels.
- * @param back Pen of the area behind them.
+ * @param back Pen of the area behind them or #ICONS_OVER.
  */
-static void draw_pixels(struct RastPort *rp, int x, int y, int size, const Argb *pixels, UBYTE back)
+static void draw_pixels(struct RastPort *rp, int x, int y, int size, const Argb *pixels, int back)
 {
     static Argb converted[PIXELS];
 
@@ -507,7 +517,7 @@ static void draw_pixels(struct RastPort *rp, int x, int y, int size, const Argb 
     paint(rp, x, y, size, converted, back);
 }
 
-void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, UBYTE back)
+void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, int back)
 {
     draw_pixels(rp, x, y, ICON_SIZE, pixels, back);
 }
@@ -530,7 +540,7 @@ BOOL icons_read(const char *path, Argb *pixels)
     return TRUE;
 }
 
-void icons_draw(struct RastPort *rp, int x, int y, int size, int app, UBYTE back)
+void icons_draw(struct RastPort *rp, int x, int y, int size, int app, int back)
 {
     const Pixels *p = NULL;
     int slot = size != sizes[0];

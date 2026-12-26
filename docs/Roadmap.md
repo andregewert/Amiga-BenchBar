@@ -10,18 +10,9 @@ Wissen steht dann im Code.
 
 | Schritt | Punkt | Aufwand |
 |---|---|---|
-| 1 | Themes: Hintergrundmuster | mittel |
-| 2 | Transparenz, zuerst für Menüs | mittel |
+| 1 | Transparenz, zuerst für Menüs | mittel |
 
-## Hintergrundmuster (Schritt 1)
-
-Neuer Schlüssel der Theme-Datei (`src/theme.h`), für `Bar` und `Menu` getrennt: ein Bild, das
-gekachelt wird, gelesen über Datatypes.
-
-Auf Bildschirmen mit bis zu 256 Farben sind Icons bisher mit einer festen Farbe hinterlegt, das geht
-auf einem Muster nicht.
-
-## Transparenz (Schritt 2)
+## Transparenz (Schritt 1)
 
 Nur auf TrueColor-Bildschirmen und nicht dynamisch: Beim Öffnen wird der Inhalt des Bildschirms
 aufgenommen und verrechnet. Zuerst für Menüs, die nur kurz offen sind. Die Leiste zeigte ein

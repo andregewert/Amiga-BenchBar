@@ -126,6 +126,19 @@ static void read_size(const char *from, const char *to, int *value)
 }
 
 /**
+ * @brief Read a path.
+ * @param from Start of the value.
+ * @param to Its end.
+ * @param[out] path The path, room for #THEME_PATH characters; stays if it is too long.
+ */
+static void read_path(const char *from, const char *to, char *path)
+{
+    if (to - from >= THEME_PATH) return;
+    memset(path, 0, THEME_PATH);
+    memcpy(path, from, to - from);
+}
+
+/**
  * @brief Read the styles of a text, unknown ones are ignored.
  * @param from Start of the value.
  * @param to Its end.
@@ -163,6 +176,10 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
     for (i = 0; i < COL_COUNT; i++) {
         if (same(key, key_end, color_keys[i])) read_color(from, to, &look->color[i]);
     }
+    /* only for what is inside the bar or the menu */
+    if (same(key, key_end, color_keys[COL_BACK]) && same(from, to, "none") && parents[e] != UNSET &&
+        e != EL_MENU)
+        look->color[COL_BACK] = THEME_NONE;
     if (same(key, key_end, "Frame")) {
         for (i = 0; i < FRAME_COUNT; i++) {
             if (same(from, to, frame_words[i])) look->frame = i;
@@ -175,10 +192,12 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, "Margin")) read_space(from, to, &t->bar_margin);
         if (same(key, key_end, "Spacing")) read_space(from, to, &t->bar_spacing);
         if (same(key, key_end, "IconSize")) read_size(from, to, &t->bar_icon);
+        if (same(key, key_end, "Pattern")) read_path(from, to, t->bar_pattern);
     } else if (e == EL_MENU) {
         if (same(key, key_end, "PaddingY")) read_space(from, to, &t->menu_pad_y);
         if (same(key, key_end, "Margin")) read_space(from, to, &t->menu_margin);
         if (same(key, key_end, "IconSize")) read_size(from, to, &t->menu_icon);
+        if (same(key, key_end, "Pattern")) read_path(from, to, t->menu_pattern);
     }
 }
 
@@ -241,7 +260,7 @@ static void complete(Theme *t, int e)
 {
     ThemeLook *look = &t->look[e];
     const ThemeLook *parent = parents[e] == UNSET ? NULL : &t->look[parents[e]];
-    int own = look->color[COL_BACK] != THEME_SCREEN, i;
+    int own = look->color[COL_BACK] >= 0, i;
 
     if (own) {
         if (look->color[COL_LIGHT] == THEME_SCREEN)
@@ -249,6 +268,9 @@ static void complete(Theme *t, int e)
         if (look->color[COL_DARK] == THEME_SCREEN)
             look->color[COL_DARK] = mix(look->color[COL_BACK], 0, 55);
     }
+    /* what looks like the bar has its pattern, too; the menu has one of its own */
+    if (parents[e] == EL_BAR && e != EL_MENU && t->bar_pattern[0] && look->color[COL_BACK] == THEME_SCREEN)
+        look->color[COL_BACK] = THEME_NONE;
     if (parent) {
         for (i = 0; i < COL_COUNT; i++) {
             if (e == EL_SELECTED && (i == COL_BACK || i == COL_TEXT)) continue;

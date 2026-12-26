@@ -15,6 +15,8 @@
 #define THEME_H
 
 #define THEME_SCREEN (-1L)  /**< a colour: that of the screen for this purpose */
+#define THEME_NONE   (-2L)  /**< #COL_BACK: the bar or the menu is visible instead */
+#define THEME_PATH   256    /**< size of the path of a picture with NUL */
 #define THEME_SPACE_MAX 24  /**< largest space */
 
 /** What can have its own look. An element comes after the one it takes its values from. */
@@ -64,7 +66,7 @@ enum ThemeFrame {
 
 /** The look of an element. */
 typedef struct ThemeLook {
-    long color[COL_COUNT];  /**< the colours (0xRRGGBB) or #THEME_SCREEN */
+    long color[COL_COUNT];  /**< the colours (0xRRGGBB), #THEME_SCREEN or #THEME_NONE */
     int frame;              /**< enum ThemeFrame */
     int style;              /**< STYLE_... */
     int pad_x;              /**< space beside the text */
@@ -73,6 +75,8 @@ typedef struct ThemeLook {
 /** A theme. */
 typedef struct Theme {
     ThemeLook look[EL_COUNT];   /**< the elements */
+    char bar_pattern[THEME_PATH];   /**< picture for the bar as in the file, "": none */
+    char menu_pattern[THEME_PATH];  /**< picture for start menu and calendar */
     int bar_margin;             /**< space around the buttons */
     int bar_spacing;            /**< space between two window buttons */
     int bar_pad_y;              /**< space above and below the text of a button */

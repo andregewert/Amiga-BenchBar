@@ -87,6 +87,25 @@ static void find_path(const char *name, char *path)
     if (len < 0 || Stricmp((STRPTR)path + len, (STRPTR)suffix)) strcat(path, suffix);
 }
 
+/**
+ * @brief Complete the path of a picture that is relative to the theme.
+ * @param theme Path of the theme.
+ * @param[in,out] picture The path; becomes "" if it is too long.
+ */
+static void complete_path(const char *theme, char *picture)
+{
+    char path[THEME_PATH];
+    int len = (char *)PathPart((STRPTR)theme) - theme;
+
+    if (!*picture || strchr(picture, ':')) return;
+    /* all bytes count when themes are compared */
+    memset(path, 0, sizeof path);
+    if (len < THEME_PATH) memcpy(path, theme, len);
+    if (len >= THEME_PATH || !AddPart((STRPTR)path, (STRPTR)picture, sizeof path)) path[0] = 0;
+    memset(picture, 0, THEME_PATH);
+    strcpy(picture, path);
+}
+
 BOOL themefile_read(const char *name, Theme *t)
 {
     char path[sizeof watched], *text;
@@ -111,6 +130,10 @@ BOOL themefile_read(const char *name, Theme *t)
         if (len >= 0) {
             text[len] = 0;
             theme_parse(text, fresh);
+            if (file) {
+                complete_path(path, fresh->bar_pattern);
+                complete_path(path, fresh->menu_pattern);
+            }
             if ((changed = memcmp(fresh, t, sizeof *t) != 0)) *t = *fresh;
         }
         FreeVec(fresh);

@@ -28,7 +28,7 @@ In Entwicklung.
 - Programme können melden, dass ein Fenster Aufmerksamkeit braucht; sein Knopf wird hervorgehoben
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
-- Themes für das Aussehen, drei liegen bei; eigene sind einfache Textdateien
+- Themes für das Aussehen, vier liegen bei; eigene sind einfache Textdateien
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
 - Icons im Startmenü, auf dem Startknopf und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
@@ -105,8 +105,8 @@ Interval=250
 
 Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatten, Outline) und Abstände
 von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons (16, 24
-oder 32) in Leiste und Startmenü. Ausgewählt wird es in
-BenchBarPrefs. Mitgeliefert werden `Classic95`, `Midnight` und `Lagoon`.
+oder 32) und Hintergrundmuster für Leiste und Startmenü. Ausgewählt wird es in
+BenchBarPrefs. Mitgeliefert werden `Classic95`, `Midnight`, `Lagoon` und `Weave`.
 
 Für ein eigenes Theme `Example.theme` in `ENVARC:BenchBar/Themes` kopieren: Darin sind alle Schlüssel
 beschrieben. Schon eine Zeile genügt, alles andere bleibt, wie es ohne Theme ist:

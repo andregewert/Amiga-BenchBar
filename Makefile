@@ -21,7 +21,7 @@ LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs tray theme
-AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile themefile recentfile commodity wbnotify server rexx
+AMIGA   := main windows draw pattern menu popup context clock calwin tip system icons prefsfile themefile recentfile commodity wbnotify server rexx
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale appdb_client))
 
 # the same for AppDb
@@ -52,7 +52,7 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard tray/netstatus/catalogs/*.ct))),$(O)/Catalogs/$(l)/NetStatus.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
-THEMES   := $(wildcard themes/*.theme)
+THEMES   := $(wildcard themes/*.theme themes/Patterns/*)
 
 all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/NetStatus $(O)/SymbolTest $(O)/Symbol.rexx $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
@@ -219,7 +219,7 @@ $(O)/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benchbar.h
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
 LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/* tray/*/*.[ch] tray/*/test/*.c tray/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
-           appdb/catalogs/* appdb/examples/* themes/* appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
+           appdb/catalogs/* appdb/examples/* themes/*.theme appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules
@@ -268,6 +268,10 @@ motifs:
 	@mkdir -p $(B)
 	python3 tools/menuicons.py $(B)/motifs.png
 
+# pictures of the themes that come along
+patterns:
+	python3 tools/patterns.py themes/Patterns
+
 # Aminet archive dist/BenchBar.lha and dist/BenchBar.readme (tools/mkdist.py)
 dist: all
 	python3 tools/mkdist.py
@@ -275,4 +279,4 @@ dist: all
 clean:
 	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest
 
-.PHONY: all clean check icons motifs dist
+.PHONY: all clean check icons motifs patterns dist
