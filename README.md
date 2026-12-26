@@ -27,6 +27,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Programs can report that a window needs attention, its button is highlighted then
 - Hides itself automatically if wanted
 - Font of your choice, or that of the screen
+- Themes for the look, three come along; your own ones are simple text files
 - Hints: full title of the window or the long date when the mouse rests
 - Icons in the start menu, on the start button and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
@@ -46,7 +47,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 
 The script `Install` in the archive copies BenchBar to `SYS:WBStartup` or a drawer of your choice,
 BenchBarPrefs to `SYS:Prefs`, AppDb to `C:`, AppDbEditor to `SYS:Tools` and the entries of the start menu to
-`SYS:S/Applications`, and if wanted AppRun to `C:` and NetStatus beside BenchBar. Existing entries are kept.
+`SYS:S/Applications`, and if wanted AppRun to `C:` and NetStatus beside BenchBar.
+The themes go to `ENVARC:BenchBar/Themes`. Existing entries and themes are kept.
 
 ## Usage
 
@@ -85,6 +87,7 @@ Interval=250
 | `MenuIcons` | icons in the start menu | `yes` |
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
 | `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | empty |
+| `Theme` | look: name of a file in `ENVARC:BenchBar/Themes` or its path, see [Themes](#themes); empty: the colours of the screen | empty |
 | `Clock` | clock at the right end of the bar | `yes` |
 | `ClockDate` | date in the clock | `no` |
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
@@ -95,6 +98,22 @@ Interval=250
 | `Attention` | highlight windows whose program reports that they need attention | `yes` |
 | `RecentApps` | recently used programs at the top of the start menu; `no` also deletes the stored list | `yes` |
 | `RecentCount` | how many of them (1–10) | `5` |
+
+## Themes
+
+A theme is a text file with the colours, frames, text styles (bold, italic, shadow, outline) and spaces of
+the bar, the start menu, the context menus, the calendar and the hints. Choose it in BenchBarPrefs.
+`Classic95`, `Midnight` and `Lagoon` come along.
+
+For a theme of your own copy `Example.theme` in `ENVARC:BenchBar/Themes`: it describes all keys. A single
+line is enough, everything else stays as it is without a theme:
+
+```
+[Bar]
+Background=#8090A0
+```
+
+Every change of the file is visible as soon as it is saved.
 
 ## Start menu and AppDb
 

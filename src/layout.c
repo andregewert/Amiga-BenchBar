@@ -5,8 +5,6 @@
  */
 #include "layout.h"
 
-#define EDGE  2     /**< space around the buttons */
-#define GAP   2     /**< space between two window buttons */
 #define INSET 2     /**< space between the symbols and the edge of their area */
 #define GROUP 6     /**< space between the window buttons and start button or clock */
 
@@ -20,22 +18,22 @@ int layout_place(int screen, int percent, int position, int least, int *left)
     return width;
 }
 
-void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
-                    int clock_width, int tray, int quick, int count)
+void layout_compute(Layout *l, int width, int height, int margin, int spacing, int start_width,
+                    int button_width, int clock_width, int tray, int quick, int count)
 {
-    int h = height - 2 * EDGE - 1;  /* one more line for the bar's upper edge */
-    int y = EDGE + 1;
-    int left = EDGE + start_width + GROUP;
-    int room = width - EDGE - left;
+    int h = height - 2 * margin - 1;  /* one more line for the bar's upper edge */
+    int y = margin + 1;
+    int left = margin + start_width + GROUP;
+    int room = width - margin - left;
     int w = button_width, third, i;
 
-    l->start.x = EDGE;
+    l->start.x = margin;
     l->start.y = y;
     l->start.w = start_width;
     l->start.h = h;
 
     if (clock_width > 0 && room - clock_width - GROUP < h) clock_width = 0;
-    l->clock.x = width - EDGE - clock_width;
+    l->clock.x = width - margin - clock_width;
     l->clock.y = y;
     l->clock.w = clock_width;
     l->clock.h = h;
@@ -79,16 +77,16 @@ void layout_compute(Layout *l, int width, int height, int start_width, int butto
     }
 
     if (count > WINLIST_MAX) count = WINLIST_MAX;
-    if (count > 0 && count * (w + GAP) - GAP > room) {
-        w = (room + GAP) / count - GAP;
+    if (count > 0 && count * (w + spacing) - spacing > room) {
+        w = (room + spacing) / count - spacing;
         if (w < h) {
             w = h;
-            count = room < w ? 0 : (room + GAP) / (w + GAP);
+            count = room < w ? 0 : (room + spacing) / (w + spacing);
         }
     }
     l->count = count;
     for (i = 0; i < count; i++) {
-        l->button[i].x = left + i * (w + GAP);
+        l->button[i].x = left + i * (w + spacing);
         l->button[i].y = y;
         l->button[i].w = w;
         l->button[i].h = h;

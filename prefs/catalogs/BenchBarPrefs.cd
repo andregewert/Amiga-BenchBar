@@ -125,3 +125,9 @@ Centre
 ;
 MSG_POSITION_RIGHT (//)
 Right
+;
+MSG_THEME (//)
+Us_e a theme
+;
+MSG_ASL_THEME (//)
+Choose the theme

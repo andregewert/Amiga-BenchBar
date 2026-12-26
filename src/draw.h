@@ -14,8 +14,16 @@
 #include <intuition/screens.h>
 
 #include "layout.h"
+#include "theme.h"
 #include "tray.h"
 #include "winlist.h"
+
+/** @name Pens of an element that follow those of enum ThemeColor */
+/** @{ */
+#define PEN_LIGHT2 COL_COUNT        /**< inner light line of a double frame, -1: none */
+#define PEN_DARK2  (COL_COUNT + 1)  /**< inner dark line of a double frame, -1: none */
+#define PEN_COUNT  (COL_COUNT + 2)  /**< number of pens of an element */
+/** @} */
 
 /** What is needed for drawing. */
 typedef struct Canvas {
@@ -25,14 +33,19 @@ typedef struct Canvas {
     BOOL own_font;              /**< whether that was opened by us */
     int ink_top;                /**< empty lines of the font above the capitals */
     int ink_height;             /**< height of the capitals */
-    LONG light_pen;             /**< area of the active window's button, -1 if there is no such colour */
-    LONG alert_pen;             /**< area of a button that needs attention, -1 if there is no such colour */
-    LONG dim_pen;               /**< frame of a hidden window's button, -1 if there is no such colour */
+    Theme theme;                /**< the look */
+    LONG pen[EL_COUNT][PEN_COUNT];      /**< the pens of the elements */
+    LONG held[EL_COUNT * PEN_COUNT + 3];    /**< pens to be released */
+    int held_count;             /**< their number */
+    BOOL dither;                /**< whether the active button has a pattern, for want of a colour */
     struct BitMap *bitmap;      /**< the off-screen bitmap */
     struct RastPort rp;         /**< draws into the bitmap */
     int width;                  /**< width of the bar; at first that of the screen, the caller may reduce it */
     int height;                 /**< height of the bar, from the font */
+    int button_height;          /**< height of the buttons */
     int row_height;             /**< height of a menu row, room for an icon */
+    int border;                 /**< space between the edge of a menu and its rows */
+    int arrow;                  /**< half the height of an arrow */
 } Canvas;
 
 /** What the bar shows. */
@@ -55,9 +68,10 @@ typedef struct BarState {
  * @param screen The screen; it must stay open until draw_exit().
  * @param font The font, see settings_font(); "" for that of the screen, which
  *             is also used if the font cannot be opened.
+ * @param theme The look, is copied.
  * @return TRUE on success.
  */
-BOOL draw_init(Canvas *c, struct Screen *screen, const char *font);
+BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *theme);
 
 /**
  * @brief Free what draw_init() allocated.
@@ -103,7 +117,7 @@ int draw_clock_width(Canvas *c, const char *text);
  */
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s);
 
-#define POPUP_BORDER 2  /**< width of the frame of a menu */
+#define POPUP_BORDER 2  /**< room for the frame of a menu, see Canvas.border */
 
 #define NO_ICON (-1)    /**< draw_popup_row(): row without icon */
 
@@ -115,17 +129,18 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 #define ROW_DOWN     8  /**< arrow for scrolling down, no label */
 #define ROW_DISABLED 16 /**< cannot be chosen */
 #define ROW_SEPARATOR 32 /**< line at the upper edge */
-#define ROW_PLAIN    128 /**< in a window with a plain frame, see draw_popup_frame() */
+#define ROW_PLAIN    128 /**< in a context menu */
 /** @} */
 
 /**
- * @brief Width of a menu row.
+ * @brief Width a menu needs for a row.
  * @param c The canvas.
  * @param text Its label.
+ * @param element #EL_MENU or #EL_CONTEXT.
  * @param icon Whether it has an icon.
- * @return The width with all spaces and the arrow.
+ * @return The width with all spaces, the arrow and the frame.
  */
-int draw_popup_width(Canvas *c, const char *text, BOOL icon);
+int draw_popup_width(Canvas *c, const char *text, int element, BOOL icon);
 
 /**
  * @brief Width of a hint, which has one row without icon and arrow.
@@ -147,12 +162,9 @@ void draw_tip(Canvas *c, struct Window *win, const char *text);
  * @brief Draw the frame of a menu. Has to be the first drawing in the window.
  * @param c The canvas.
  * @param win The window of the menu.
- * @param plain FALSE for a raised frame in the colours of the bar, TRUE for a
- *              thin one in the colours of Intuition's menus (black on white by
- *              default). Those pens belong together: the text stays readable
- *              with any palette.
+ * @param element #EL_MENU, #EL_CONTEXT or #EL_HINT.
  */
-void draw_popup_frame(Canvas *c, struct Window *win, BOOL plain);
+void draw_popup_frame(Canvas *c, struct Window *win, int element);
 
 /**
  * @brief Draw a row of a menu.

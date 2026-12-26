@@ -31,11 +31,11 @@
  * @param width Its width with the frame.
  * @param rows Number of rows.
  * @param activate Whether it becomes the active window.
- * @param plain Kind of the frame, see draw_popup_frame().
+ * @param element What it is, see draw_popup_frame().
  * @return The window or NULL.
  */
 struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOOL activate,
-                          BOOL plain);
+                          int element);
 
 /**
  * @brief Take a message of a menu window.

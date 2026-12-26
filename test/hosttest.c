@@ -15,6 +15,7 @@
 #include "settings.h"
 #include "timeformat.h"
 #include "startmenu.h"
+#include "theme.h"
 #include "tray.h"
 #include "winlist.h"
 
@@ -162,7 +163,7 @@ static void test_layout(void)
             clock = n & 1 ? 70 : 0;
             quick = n % 20;
             tray = n * 7 % 19;
-            layout_compute(&l, width, 20, 50, 160, clock, tray, quick, n / 2);
+            layout_compute(&l, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2);
             CHECK(l.tray_count <= tray && l.tray_count <= TRAY_MAX);
             CHECK(l.tray_count >= (tray < 5 ? tray : 5) || width < 640);
             CHECK(!l.area.w == !(l.clock.w || l.tray_count));
@@ -205,7 +206,7 @@ static void test_layout(void)
     CHECK(layout_place(640, 50, 2, 200, &i) == 320 && i == 320);
     CHECK(layout_place(640, 20, 2, 200, &i) == 200 && i == 440);
     CHECK(layout_place(640, 20, 1, 900, &i) == 640 && i == 0);
-    layout_compute(&l, 640, 20, 50, 160, 0, 0, 0, 2);
+    layout_compute(&l, 640, 20, 2, 2, 50, 160, 0, 0, 0, 2);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
@@ -428,6 +429,95 @@ static void test_image(void)
     CHECK(image_over(0xFF000000U, 0x80FFFFFFU) == 0xFF808080U);
 }
 
+/**
+ * @brief Read a file completely.
+ * @param path Its path.
+ * @param[out] text The text.
+ * @param size Its room.
+ */
+static void read_file(const char *path, char *text, int size)
+{
+    FILE *f = fopen(path, "r");
+
+    CHECK(f != NULL);
+    text[f ? fread(text, 1, size - 1, f) : 0] = 0;
+    if (f) fclose(f);
+}
+
+/** @brief Themes. */
+static void test_theme(void)
+{
+    static const char *const files[] = { "Classic95", "Midnight", "Lagoon" };
+    static char text[8192];
+    static Theme none, t, u;
+    char path[64];
+    const ThemeLook *look = t.look;
+    int e, i;
+
+    theme_parse("", &none);
+    CHECK(none.bar_margin == 2 && none.bar_spacing == 2 && none.bar_pad_y == 4);
+    CHECK(none.menu_margin == 0 && none.menu_pad_y == 3);
+    for (e = 0; e < EL_COUNT; e++) {
+        for (i = 0; i < COL_COUNT; i++) CHECK(none.look[e].color[i] == THEME_SCREEN);
+        CHECK(!none.look[e].style && none.look[e].pad_x == 6);
+        CHECK(none.look[e].frame >= 0 && none.look[e].frame < FRAME_COUNT);
+    }
+    CHECK(none.look[EL_HIDDEN].frame == FRAME_FLAT && none.look[EL_ALERT].frame == FRAME_RAISED);
+
+    /* the example describes the look without a theme, also with its keys switched on */
+    read_file("themes/Example.theme", text, sizeof text);
+    theme_parse(text, &t);
+    CHECK(!memcmp(&t, &none, sizeof t));
+    for (i = 0; text[i]; i++) {
+        if (text[i] == '#' && (!i || text[i - 1] == '\n') && text[i + 1] >= 'A' && text[i + 1] <= 'Z') text[i] = ' ';
+    }
+    theme_parse(text, &t);
+    CHECK(t.look[EL_ALERT].color[COL_BACK] == 0xF5B446 && t.look[EL_ALERT].color[COL_TEXT] == 0);
+    for (e = 0; e < EL_COUNT; e++) {
+        for (i = 0; i < COL_COUNT; i++) CHECK(e == EL_ALERT || look[e].color[i] == THEME_SCREEN);
+        CHECK(look[e].frame == none.look[e].frame && look[e].style == none.look[e].style);
+        CHECK(look[e].pad_x == 6);
+    }
+    CHECK(t.bar_margin == 2 && t.bar_spacing == 2 && t.bar_pad_y == 4 && t.menu_pad_y == 3);
+
+    /* one colour is enough, the rest follows; what has to stand out does not */
+    theme_parse(" [bar] \r\nbackground = #102030\r\nText=#ffFFfe\nPaddingX=8\nPaddingY=99", &t);
+    CHECK(look[EL_BAR].color[COL_BACK] == 0x102030 && look[EL_BAR].color[COL_LIGHT] == 0x7B848D);
+    CHECK(look[EL_BAR].color[COL_DARK] == 0x070E15 && look[EL_BAR].color[COL_EFFECT] == 0x070E15);
+    CHECK(look[EL_ACTIVE].color[COL_BACK] == 0x102030 && look[EL_MENU].color[COL_TEXT] == 0xFFFFFE);
+    CHECK(look[EL_ALERT].color[COL_BACK] == THEME_SCREEN && look[EL_ALERT].color[COL_TEXT] == THEME_SCREEN);
+    CHECK(look[EL_SELECTED].color[COL_BACK] == THEME_SCREEN && look[EL_SELECTED].color[COL_TEXT] == THEME_SCREEN);
+    CHECK(look[EL_CONTEXT].color[COL_BACK] == THEME_SCREEN && look[EL_CONTEXT].pad_x == 8);
+    CHECK(t.bar_pad_y == THEME_SPACE_MAX);
+
+    /* styles, frames, and what cannot be used */
+    theme_parse("Frame=none\n[None]\nFrame=none\n[WindowButton]\nStyle=Bold, shadow  odd\nFrame=double\n"
+                "Text=#12345\nLight=#12345G\n[ActiveButton]\nStyle=plain\nFrame=big\nPaddingX=x\n"
+                "[MenuSelected\nStyle=italic\n[HiddenButton]\nMargin=9\nStyle", &t);
+    CHECK(look[EL_BUTTON].style == (STYLE_BOLD | STYLE_SHADOW) && look[EL_BUTTON].frame == FRAME_DOUBLE);
+    CHECK(look[EL_BUTTON].color[COL_TEXT] == THEME_SCREEN && look[EL_BUTTON].color[COL_LIGHT] == THEME_SCREEN);
+    CHECK(!look[EL_ACTIVE].style && look[EL_ACTIVE].frame == FRAME_DOUBLE && look[EL_ACTIVE].pad_x == 6);
+    CHECK(look[EL_HIDDEN].style == look[EL_BUTTON].style && look[EL_HIDDEN].frame == FRAME_FLAT);
+    CHECK(!look[EL_SELECTED].style && look[EL_START].frame == FRAME_RAISED && t.bar_margin == 2);
+
+    /* the selected row of a context menu */
+    theme_parse("[ContextMenu]\nBackground=#FFFFFF\nText=#000001", &t);
+    CHECK(look[EL_CONTEXT_SELECTED].color[COL_BACK] == 1);
+    CHECK(look[EL_CONTEXT_SELECTED].color[COL_TEXT] == 0xFFFFFF);
+    theme_parse("[ContextMenu]\nBackground=#FFFFFF\n[MenuSelected]\nBackground=#000080", &t);
+    CHECK(look[EL_CONTEXT_SELECTED].color[COL_BACK] == 0x80);
+
+    for (i = 0; i < 3; i++) {
+        sprintf(path, "themes/%s.theme", files[i]);
+        read_file(path, text, sizeof text);
+        theme_parse(text, &t);
+        theme_parse(text, &u);
+        CHECK(!memcmp(&t, &u, sizeof t) && memcmp(&t, &none, sizeof t));
+        for (e = 0; e < EL_COUNT; e++) CHECK(look[e].color[COL_BACK] != look[e].color[COL_TEXT] ||
+                                             look[e].color[COL_TEXT] == THEME_SCREEN);
+    }
+}
+
 /** @brief Settings file. */
 static void test_settings(void)
 {
@@ -479,7 +569,7 @@ static void test_settings(void)
                         "AlwaysOnTop=yes\nButtonContent=both\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
                         "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\nSymbols=yes\nAttention=yes\n"
-                        "BarWidth=100\nBarPosition=left\n"));
+                        "BarWidth=100\nBarPosition=left\nTheme=\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -597,6 +687,7 @@ int main(void)
     test_image();
     test_motifs();
     test_settings();
+    test_theme();
     test_timeformat();
     test_calendar();
     puts(failed ? "FAILED" : "all tests passed");

@@ -1,0 +1,101 @@
+# BenchBar theme: all sections and keys
+#
+# Copy this file, change the copy and choose it in BenchBarPrefs. BenchBar
+# shows every change of the file as soon as it is saved.
+#
+# Everything is optional. What a theme leaves out looks as it does without a
+# theme, so a theme may consist of a single line. In this file every key is
+# switched off by a '#' and shows the value that is used without a theme;
+# "screen" stands for the matching colour of the Workbench palette.
+#
+# Colours are #RRGGBB. If the screen does not have a colour, the nearest one
+# is used.
+#
+# If only Background is given, Light and Dark are derived from it.
+# Sections without colours of their own take them from:
+#   StartButton, WindowButton, Clock, Menu      from Bar
+#   ActiveButton, HiddenButton, AlertButton     from WindowButton
+# MenuSelected and AlertButton keep the colours of the screen unless the theme
+# sets them: they have to stand out. The sizes of Menu also apply to the
+# calendar, the context menus and the hints. Context menus show the selected
+# row like the start menu if the theme sets Background for MenuSelected and
+# ContextMenu, else inverted.
+#
+# Frame   none, flat (one line in the colour Dark), raised (one line, light
+#         and dark) or double (two lines). Pressed buttons are drawn inverted.
+# Style   of the text, any of: bold italic shadow outline, or plain
+# Effect  colour of shadow and outline, else that of Dark (or Light, if the
+#         text has the colour of Dark)
+# Sizes   in pixels, 0 to 24
+
+[Theme]
+#Name=Example
+#Author=
+
+[Bar]
+#Background=screen
+#Light=screen
+#Dark=screen
+#Text=screen
+#Style=plain
+# space around the buttons
+#Margin=2
+# space between two window buttons
+#Spacing=2
+# space above and below the text of a button, gives the height of the bar
+#PaddingY=4
+
+[StartButton]
+#Frame=raised
+#Style=plain
+#PaddingX=6
+
+[WindowButton]
+#Frame=raised
+#Style=plain
+#PaddingX=6
+
+# the button of the active window, always drawn pressed
+[ActiveButton]
+#Background=screen
+#Frame=raised
+
+# buttons of hidden windows
+[HiddenButton]
+#Frame=flat
+
+# buttons of windows that need attention
+[AlertButton]
+#Background=#F5B446
+#Text=#000000
+
+# clock and symbols
+[Clock]
+#Frame=raised
+#PaddingX=6
+
+# start menu and calendar
+[Menu]
+#Frame=raised
+#Style=plain
+# space above and below the text of a row
+#PaddingY=3
+#PaddingX=6
+# space between the frame and the rows
+#Margin=0
+
+[MenuSelected]
+#Background=screen
+#Text=screen
+#Style=plain
+
+[ContextMenu]
+#Background=screen
+#Text=screen
+#Dark=screen
+#Frame=flat
+
+[Hint]
+#Background=screen
+#Text=screen
+#Dark=screen

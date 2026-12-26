@@ -19,6 +19,7 @@
 #include <gadgets/button.h>
 #include <gadgets/checkbox.h>
 #include <gadgets/chooser.h>
+#include <gadgets/getfile.h>
 #include <gadgets/getfont.h>
 #include <gadgets/integer.h>
 #include <gadgets/layout.h>
@@ -33,12 +34,14 @@
 #include <proto/commodities.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/getfile.h>
 #include <proto/getfont.h>
 #include <proto/integer.h>
 #include <proto/intuition.h>
 #include <proto/label.h>
 #include <proto/layout.h>
 #include <proto/string.h>
+#include <proto/utility.h>
 #include <proto/window.h>
 #include <clib/alib_protos.h>
 
@@ -48,6 +51,7 @@
 #include "prefsfile.h"
 #include "save.h"
 #include "settings.h"
+#include "themefile.h"
 
 #define APPNAME      "BenchBarPrefs"        /**< name of the program */
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
@@ -67,6 +71,7 @@ struct Library *LayoutBase = NULL;          /**< layout.gadget */
 struct Library *ButtonBase = NULL;          /**< button.gadget */
 struct Library *CheckBoxBase = NULL;        /**< checkbox.gadget */
 struct Library *ChooserBase = NULL;         /**< chooser.gadget */
+struct Library *GetFileBase = NULL;         /**< getfile.gadget */
 struct Library *GetFontBase = NULL;         /**< getfont.gadget */
 struct Library *IntegerBase = NULL;         /**< integer.gadget */
 struct Library *StringBase = NULL;          /**< string.gadget */
@@ -87,6 +92,7 @@ static const struct {
     { &ButtonBase,   "gadgets/button.gadget", 44 },
     { &CheckBoxBase, "gadgets/checkbox.gadget", 44 },
     { &ChooserBase,  "gadgets/chooser.gadget", 45 },    /* CHOOSER_LabelArray */
+    { &GetFileBase,  "gadgets/getfile.gadget", 44 },
     { &GetFontBase,  "gadgets/getfont.gadget", 44 },
     { &IntegerBase,  "gadgets/integer.gadget", 44 },
     { &StringBase,   "gadgets/string.gadget", 44 },
@@ -102,6 +108,8 @@ enum GadgetId {
     ID_WIDTH,       /**< width of the buttons */
     ID_OWNFONT,     /**< own font */
     ID_FONT,        /**< choose the font */
+    ID_USETHEME,    /**< with a theme */
+    ID_THEME,       /**< choose the theme */
     ID_HINTS,       /**< hints */
     ID_QUICK,       /**< quick launch */
     ID_SYMBOLS,     /**< symbols of other programs */
@@ -133,6 +141,8 @@ static Object *bar_width;       /**< number: width of the bar in percent */
 static Object *bar_position;    /**< choice: place of a narrower bar */
 static Object *own_font;        /**< checkbox: own font */
 static Object *font;            /**< the font, disabled without own font */
+static Object *use_theme;       /**< checkbox: with a theme */
+static Object *theme;           /**< file of the theme, disabled without one */
 static Object *hints;           /**< checkbox: hints */
 static Object *quick;           /**< checkbox: quick launch */
 static Object *attention;       /**< checkbox: windows that need attention */
@@ -371,6 +381,31 @@ static Object *font_field(const char *setting)
 }
 
 /**
+ * @brief Make the gadget for choosing the theme.
+ * @param setting The setting: a name in THEME_DRAWER or a path.
+ * @return The gadget or NULL.
+ */
+static Object *theme_field(const char *setting)
+{
+    static char path[sizeof THEME_DRAWER + THEME_SIZE];
+
+    path[0] = 0;
+    if (!strchr(setting, ':') && !strchr(setting, '/')) strcpy(path, THEME_DRAWER);
+    strcat(path, setting);
+    return NewObject(GETFILE_GetClass(), NULL,
+        GA_ID, ID_THEME,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        GA_Disabled, !*setting,
+        GETFILE_TitleText, (ULONG)S(MSG_ASL_THEME),
+        GETFILE_FullFile, (ULONG)path,
+        GETFILE_FullFileExpand, FALSE,      /* keep ENVARC: */
+        GETFILE_RejectIcons, TRUE,
+        GETFILE_ReadOnly, TRUE,
+        TAG_DONE);
+}
+
+/**
  * @brief Make the contents of the window.
  * @param s The settings to show.
  * @return The root group or NULL.
@@ -394,6 +429,8 @@ static Object *build(const Settings *s)
     bar_position = chooser(ID_POSITION, positions, s->bar_position);
     own_font = checkbox(ID_OWNFONT, MSG_OWNFONT, *s->font != 0);
     font = font_field(s->font);
+    use_theme = checkbox(ID_USETHEME, MSG_THEME, *s->theme != 0);
+    theme = theme_field(s->theme);
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
     quick = checkbox(ID_QUICK, MSG_QUICK, s->quick != 0);
     symbols = checkbox(ID_SYMBOLS, MSG_SYMBOLS, s->symbols != 0);
@@ -441,6 +478,13 @@ static Object *build(const Settings *s)
                 LAYOUT_AddChild, (ULONG)own_font,
                 CHILD_WeightedWidth, 0,
                 LAYOUT_AddChild, (ULONG)font,
+                TAG_DONE),
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
+                LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
+                LAYOUT_AddChild, (ULONG)use_theme,
+                CHILD_WeightedWidth, 0,
+                LAYOUT_AddChild, (ULONG)theme,
                 TAG_DONE),
             CHILD_WeightedHeight, 0,
             /* two columns, else the window is too high for small screens */
@@ -561,6 +605,28 @@ static void get_font(char *out)
 }
 
 /**
+ * @brief Get the setting for the theme.
+ *
+ * Themes in the usual drawer are kept by their name.
+ *
+ * @param[out] out The setting, room for #THEME_SIZE characters; "" for none,
+ *                 also if only a drawer was chosen or the path is too long.
+ */
+static void get_theme(char *out)
+{
+    const char *path = (const char *)get(theme, GETFILE_FullFile);
+    int drawer = sizeof THEME_DRAWER - 1, len;
+
+    *out = 0;
+    if (!get(use_theme, CHECKBOX_Checked) || !path) return;
+    if (!Strnicmp((STRPTR)path, (STRPTR)THEME_DRAWER, drawer) && !strchr(path + drawer, '/'))
+        path += drawer;
+    len = strlen(path);
+    if (len >= THEME_SIZE || !len || path[len - 1] == ':' || path[len - 1] == '/') return;
+    strcpy(out, path);
+}
+
+/**
  * @brief Get the description of a key.
  * @param field Its gadget.
  * @param[out] key The description, room for #HOTKEY_SIZE characters.
@@ -604,6 +670,7 @@ static BOOL store(BOOL permanent)
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
     s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;
     get_font(s.font);
+    get_theme(s.theme);
     if (!get_key(menu_key, s.menu_key) || !get_key(window_key, s.window_key)) return FALSE;
     if (!(problem = save_settings(&s, permanent))) return TRUE;
     reason[0] = 0;
@@ -642,6 +709,14 @@ static BOOL handle(Object *window)
                 break;
             case ID_FONT:
                 gfRequestFont(font, win);
+                break;
+            case ID_USETHEME:
+                if (SetGadgetAttrs((struct Gadget *)theme, win, NULL,
+                                   GA_Disabled, !get(use_theme, CHECKBOX_Checked), TAG_DONE))
+                    RefreshGList((struct Gadget *)theme, win, NULL, 1);
+                break;
+            case ID_THEME:
+                gfRequestFile(theme, win);
                 break;
             case ID_RECENT:
                 SetGadgetAttrs((struct Gadget *)recent_count, win, NULL,

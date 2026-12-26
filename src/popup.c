@@ -21,14 +21,14 @@ struct Library *KeymapBase = NULL;  /**< V37 for MapRawKey(), or NULL; opened by
 static int typed;                   /**< character of the last key, see popup_char() */
 
 struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOOL activate,
-                          BOOL plain)
+                          int element)
 {
     struct Window *win = OpenWindowTags(NULL,
         WA_CustomScreen, (ULONG)c->screen,
         WA_Left, left,
         WA_Top, top,
         WA_Width, width,
-        WA_Height, rows * c->row_height + 2 * POPUP_BORDER,
+        WA_Height, rows * c->row_height + 2 * c->border,
         WA_Borderless, TRUE,
         WA_SmartRefresh, TRUE,
         WA_NoCareRefresh, TRUE,
@@ -38,7 +38,7 @@ struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOO
         WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY,
         TAG_DONE);
 
-    if (win) draw_popup_frame(c, win, plain);
+    if (win) draw_popup_frame(c, win, element);
     return win;
 }
 

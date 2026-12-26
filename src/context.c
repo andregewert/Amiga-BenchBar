@@ -55,22 +55,21 @@ static void set_hover(int i)
 
 BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextItem *items, int n)
 {
-    int i, w, width = 0, highest = bar->TopEdge - n * c->row_height - 2 * POPUP_BORDER;
+    int i, w, width = 0, highest = bar->TopEdge - n * c->row_height - 2 * c->border;
 
     canvas = c;
     for (i = 0; i < n; i++) {
         item[i] = items[i];
-        w = draw_popup_width(c, label(i), FALSE);
+        w = draw_popup_width(c, label(i), EL_CONTEXT, FALSE);
         if (w > width) width = w;
     }
-    width += 2 * POPUP_BORDER;
     if (width > c->screen->Width) width = c->screen->Width;
     if (x > c->screen->Width - width) x = c->screen->Width - width;
     if (top > highest) top = highest;
     count = n;
     hover = CONTEXT_NOTHING;
     ticks = 0;
-    win = popup_open(c, x, top, width, n, TRUE, TRUE);
+    win = popup_open(c, x, top, width, n, TRUE, EL_CONTEXT);
     if (!win) return FALSE;
     for (i = 0; i < n; i++) draw_item(i);
     return TRUE;
@@ -106,7 +105,7 @@ ULONG context_signal(void)
 static int item_at(int x, int y)
 {
     x -= win->LeftEdge;
-    y -= win->TopEdge + POPUP_BORDER;
+    y -= win->TopEdge + canvas->border;
     if (x < 0 || y < 0 || x >= win->Width || y >= count * canvas->row_height)
         return CONTEXT_NOTHING;
     return y / canvas->row_height;

@@ -39,6 +39,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
 | `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |
 | `src/prefsfile.c/.h` | Einstellungsdatei in `ENV:` lesen und überwachen |
+| `src/theme.c/.h` | portabel: Theme-Datei lesen, Fehlendes ergänzen (Reihenfolge der Elemente und Vererbung im Header) |
+| `src/themefile.c/.h` | Theme-Datei finden, lesen und überwachen |
+| `themes/*.theme` | mitgelieferte Themes; `Example.theme` beschreibt alle Schlüssel und entspricht dem Aussehen ohne Theme (Host-Test) |
 | `src/commodity.c/.h` | Commodity: Exchange, Rechtsklick auf die (nicht aktive) Leiste, Tasten für Startmenü und Fensterwechsel |
 | `prefs/main.c` | Voreinsteller `BenchBarPrefs`: ReAction-Fenster, eigener Katalog in `prefs/catalogs/` |
 | `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
@@ -69,7 +72,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `netinfo.c` und `netpics.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `netinfo.c` und `netpics.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -85,7 +88,10 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
   dividiert auf dem 68000 über die utility.library und öffnet sie im Startcode. Eine eigene Basis verdeckt
   das, und das Programm stürzt bei der ersten Multiplikation ab.
 - `filter_input()` in `commodity.c` läuft in der Task von input.device: kein DOS, kein Warten.
-- Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
+- Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping. Stifte, Rahmen, Textstil und
+  Abstände immer über das Element des Themes (`c->pen[EL_...]`), nie direkt aus `dri_Pens`. Ohne Theme muss
+  das Aussehen gleich bleiben.
+- Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
 - Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` und `tray/netstatus/catalogs/NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt

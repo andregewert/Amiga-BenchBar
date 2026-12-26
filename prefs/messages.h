@@ -40,7 +40,9 @@
 #define MSG_POSITION_LEFT            35
 #define MSG_POSITION_CENTER          36
 #define MSG_POSITION_RIGHT           37
-#define MSG_COUNT                    38
+#define MSG_THEME                    38
+#define MSG_ASL_THEME                39
+#define MSG_COUNT                    40
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -83,6 +85,8 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Left",
     "Centre",
     "Right",
+    "Us_e a theme",
+    "Choose the theme",
 };
 #endif
 

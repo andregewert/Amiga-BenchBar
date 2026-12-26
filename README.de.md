@@ -28,6 +28,7 @@ In Entwicklung.
 - Programme können melden, dass ein Fenster Aufmerksamkeit braucht; sein Knopf wird hervorgehoben
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
+- Themes für das Aussehen, drei liegen bei; eigene sind einfache Textdateien
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
 - Icons im Startmenü, auf dem Startknopf und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
@@ -47,7 +48,8 @@ In Entwicklung.
 
 Das Skript `Install` im Archiv kopiert BenchBar nach `SYS:WBStartup` oder in eine Schublade nach Wahl,
 BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:`, AppDbEditor nach `SYS:Tools` und die Einträge des Startmenüs nach
-`SYS:S/Applications`, auf Wunsch auch AppRun nach `C:` und NetStatus neben BenchBar. Vorhandene Einträge bleiben erhalten.
+`SYS:S/Applications`, auf Wunsch auch AppRun nach `C:` und NetStatus neben BenchBar.
+Die Themes kommen nach `ENVARC:BenchBar/Themes`. Vorhandene Einträge und Themes bleiben erhalten.
 
 ## Benutzung
 
@@ -87,6 +89,7 @@ Interval=250
 | `MenuIcons` | Icons im Startmenü | `yes` |
 | `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `20` |
 | `Font` | Schrift mit Höhe, z. B. `helvetica.font/13`; leer: die Schrift des Bildschirms | leer |
+| `Theme` | Aussehen: Name einer Datei in `ENVARC:BenchBar/Themes` oder ihr Pfad, siehe [Themes](#themes); leer: die Farben des Bildschirms | leer |
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
 | `ClockDate` | Datum in der Uhr | `no` |
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
@@ -97,6 +100,22 @@ Interval=250
 | `Attention` | Fenster hervorheben, für die ihr Programm Aufmerksamkeit verlangt | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
 | `RecentCount` | wie viele davon (1–10) | `5` |
+
+## Themes
+
+Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatten, Outline) und Abstände
+von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt. Ausgewählt wird es in
+BenchBarPrefs. Mitgeliefert werden `Classic95`, `Midnight` und `Lagoon`.
+
+Für ein eigenes Theme `Example.theme` in `ENVARC:BenchBar/Themes` kopieren: Darin sind alle Schlüssel
+beschrieben. Schon eine Zeile genügt, alles andere bleibt, wie es ohne Theme ist:
+
+```
+[Bar]
+Background=#8090A0
+```
+
+Jede gespeicherte Änderung der Datei ist sofort zu sehen.
 
 ## Startmenü und AppDb
 

@@ -23,14 +23,36 @@
 #include "locale.h"
 #include "settings.h"
 
-#define PADDING 6               /**< space left and right of a label */
-#define ICON_GAP 4              /**< space around an icon */
+#define ICON_GAP 4              /**< space between an icon and the text */
+#define EXTRA_HEIGHT 4          /**< least room above and below the font: effects, pressed buttons */
 struct Library *DiskfontBase = NULL;    /**< V36 for OpenDiskFont(), or NULL; opened by main.c */
 
-/** Half the height of an arrow in a menu; does not count the space around the text. */
-#define ARROW_SIZE(c) (((c)->row_height - 2) / 4)
-
 #define ROW_LEFT 64             /**< draw_arrow(): to the left, for the calendar */
+
+/**
+ * @brief Obtain a pen for a colour.
+ *
+ * The system prefers a pen that another program has already obtained if its
+ * colour is within the tolerance, and that of PRECISION_GUI is large enough to
+ * be seen. Hicolor and truecolor screens have pens to spare, so they get
+ * exactly the wanted colour. With a palette the icons need some, too.
+ *
+ * @param c The canvas.
+ * @param r Red with 32 bits.
+ * @param g Green with 32 bits.
+ * @param b Blue with 32 bits.
+ * @param precision The precision on screens with a palette (PRECISION_...).
+ * @return The pen, to be released, or -1. If no pen is free, it is the one with
+ *         the nearest colour.
+ */
+static LONG obtain_pen(Canvas *c, ULONG r, ULONG g, ULONG b, LONG precision)
+{
+    struct TagItem tags[] = { { OBP_Precision, 0 }, { TAG_DONE, 0 } };
+
+    if (GetBitMapAttr(c->screen->RastPort.BitMap, BMA_DEPTH) > 8) precision = PRECISION_EXACT;
+    tags[0].ti_Data = precision;
+    return ObtainBestPenA(c->screen->ViewPort.ColorMap, r, g, b, tags);
+}
 
 /**
  * @brief Get a pen for a colour.
@@ -42,12 +64,11 @@ struct Library *DiskfontBase = NULL;    /**< V36 for OpenDiskFont(), or NULL; op
 static LONG color_pen(Canvas *c, const ULONG *rgb)
 {
     struct ColorMap *cm = c->screen->ViewPort.ColorMap;
-    struct TagItem tags[] = { { OBP_Precision, PRECISION_GUI }, { TAG_DONE, 0 } };
     ULONG got[3];
     LONG pen;
     int i;
 
-    if ((pen = ObtainBestPenA(cm, rgb[0], rgb[1], rgb[2], tags)) < 0) return -1;
+    if ((pen = obtain_pen(c, rgb[0], rgb[1], rgb[2], PRECISION_GUI)) < 0) return -1;
     GetRGB32(cm, pen, 1, got);
     for (i = 0; i < 3; i++) {
         int d = (int)(got[i] >> 24) - (int)(rgb[i] >> 24);
@@ -84,6 +105,103 @@ static LONG mix_pen(Canvas *c, UWORD from, UWORD to, int percent)
     }
     /* the nearest colour may be one of the two themselves, or something else */
     return color_pen(c, mix);
+}
+
+/**
+ * @brief Keep a pen until draw_exit().
+ * @param c The canvas.
+ * @param pen The pen, or -1.
+ * @return The pen.
+ */
+static LONG hold(Canvas *c, LONG pen)
+{
+    if (pen >= 0) c->held[c->held_count++] = pen;
+    return pen;
+}
+
+/**
+ * @brief Get the pen for a colour of the theme.
+ * @param c The canvas.
+ * @param rgb The colour (0xRRGGBB) or #THEME_SCREEN.
+ * @param standard The pen for #THEME_SCREEN.
+ * @return The pen with the nearest colour.
+ */
+static LONG theme_pen(Canvas *c, long rgb, LONG standard)
+{
+    LONG pen;
+
+    if (rgb == THEME_SCREEN) return standard;
+    pen = hold(c, obtain_pen(c, (rgb >> 16 & 0xFF) * 0x01010101UL, (rgb >> 8 & 0xFF) * 0x01010101UL,
+                             (rgb & 0xFF) * 0x01010101UL, PRECISION_IMAGE));
+    return pen < 0 ? standard : pen;
+}
+
+/**
+ * @brief Find the pens of all elements.
+ * @param c The canvas with DrawInfo and theme.
+ */
+static void find_pens(Canvas *c)
+{
+    static const ULONG alert[3] = { 0xF5F5F5F5, 0xB4B4B4B4, 0x46464646 };   /* orange */
+    const UWORD *pens = c->dri->dri_Pens;
+    /* with the standard palette the tones of ReAction: 0xBDBDBD and 0x8A8A8A */
+    LONG bright = hold(c, mix_pen(c, pens[BACKGROUNDPEN], pens[SHINEPEN], 23));
+    LONG dim = hold(c, mix_pen(c, pens[BACKGROUNDPEN], pens[SHADOWPEN], 19));
+    LONG warning = hold(c, color_pen(c, alert));
+    int e, i;
+
+    for (e = 0; e < EL_COUNT; e++) {
+        const ThemeLook *look = &c->theme.look[e];
+        LONG *pen = c->pen[e], back, text;
+
+        pen[COL_BACK] = pens[BACKGROUNDPEN];
+        pen[COL_LIGHT] = pens[SHINEPEN];
+        pen[COL_DARK] = pens[SHADOWPEN];
+        pen[COL_TEXT] = pens[TEXTPEN];
+        switch (e) {
+        case EL_ACTIVE:
+            if (bright >= 0) pen[COL_BACK] = bright;
+            break;
+        case EL_HIDDEN:
+            pen[COL_DARK] = dim;
+            break;
+        case EL_ALERT:
+            pen[COL_BACK] = warning >= 0 ? warning : pens[FILLPEN];
+            if (warning < 0) pen[COL_TEXT] = pens[FILLTEXTPEN];
+            break;
+        case EL_SELECTED:
+            pen[COL_BACK] = pens[FILLPEN];
+            pen[COL_TEXT] = pens[FILLTEXTPEN];
+            break;
+        /* these pens belong together: the text is readable with any palette */
+        case EL_CONTEXT:
+        case EL_HINT:
+            pen[COL_BACK] = pens[BARBLOCKPEN];
+            pen[COL_DARK] = pens[BARTRIMPEN];
+            pen[COL_TEXT] = pens[BARDETAILPEN];
+            break;
+        case EL_CONTEXT_SELECTED:
+            pen[COL_BACK] = pens[BARDETAILPEN];
+            pen[COL_TEXT] = pens[BARBLOCKPEN];
+            break;
+        }
+        back = pen[COL_BACK];
+        text = pen[COL_TEXT];
+        pen[COL_EFFECT] = pens[SHADOWPEN];
+        for (i = 0; i < COL_COUNT; i++) pen[i] = theme_pen(c, look->color[i], pen[i]);
+        if (pen[COL_BACK] == pen[COL_TEXT]) {   /* too few colours */
+            pen[COL_BACK] = back;
+            pen[COL_TEXT] = text;
+        }
+        /* a dark shadow would hide a dark text */
+        if (pen[COL_EFFECT] == pen[COL_TEXT]) pen[COL_EFFECT] = pen[COL_LIGHT];
+        pen[PEN_LIGHT2] = pen[PEN_DARK2] = -1;
+        if (look->frame == FRAME_DOUBLE) {
+            pen[PEN_LIGHT2] = hold(c, mix_pen(c, pen[COL_BACK], pen[COL_LIGHT], 50));
+            pen[PEN_DARK2] = hold(c, mix_pen(c, pen[COL_BACK], pen[COL_DARK], 45));
+        }
+    }
+    c->dither = bright < 0 && c->theme.look[EL_ACTIVE].color[COL_BACK] == THEME_SCREEN;
 }
 
 /**
@@ -137,36 +255,41 @@ static void measure_font(Canvas *c)
     if (last >= 0) c->ink_height = last - c->ink_top + 1;
 }
 
-BOOL draw_init(Canvas *c, struct Screen *screen, const char *font)
+BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *theme)
 {
-    static const ULONG alert[3] = { 0xF5F5F5F5, 0xB4B4B4B4, 0x46464646 };   /* orange */
-    const UWORD *pens;
+    int least = ICON_SIZE + 2, size;
 
     memset(c, 0, sizeof *c);
-    c->light_pen = c->dim_pen = c->alert_pen = -1;
     c->screen = screen;
+    c->theme = *theme;
     if (!(c->dri = GetScreenDrawInfo(screen))) return FALSE;
-    pens = c->dri->dri_Pens;
     open_font(c, font);
+    size = c->font->tf_YSize;
 
     InitRastPort(&c->rp);
     SetFont(&c->rp, c->font);
     c->width = screen->Width;
-    c->height = c->font->tf_YSize + 13;
-    /* an icon fits into a button also when it moves with a pressed one */
-    if (c->height < ICON_SIZE + 10) c->height = ICON_SIZE + 10;
-    c->row_height = c->font->tf_YSize + 6;
-    if (c->row_height < ICON_SIZE + 4) c->row_height = ICON_SIZE + 4;
+    if (least < size + EXTRA_HEIGHT) least = size + EXTRA_HEIGHT;
+    /* an icon needs less space than a text; it fits also when it moves with a pressed button */
+    c->button_height = size + 2 * theme->bar_pad_y;
+    if (c->button_height < ICON_SIZE + 2 * theme->bar_pad_y - 3)
+        c->button_height = ICON_SIZE + 2 * theme->bar_pad_y - 3;
+    if (c->button_height < least) c->button_height = least;
+    c->height = c->button_height + 2 * theme->bar_margin + 1;
+    c->row_height = size + 2 * theme->menu_pad_y;
+    if (c->row_height < ICON_SIZE + 2 * theme->menu_pad_y - 2)
+        c->row_height = ICON_SIZE + 2 * theme->menu_pad_y - 2;
+    if (c->row_height < least) c->row_height = least;
+    c->border = POPUP_BORDER + theme->menu_margin;
+    /* the arrow does not grow with the space around the text */
+    c->arrow = (size + 4 < ICON_SIZE + 2 ? ICON_SIZE + 2 : size + 4) / 4;
 
     c->bitmap = AllocBitMap(c->width, c->height, GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH),
                             BMF_MINPLANES, screen->RastPort.BitMap);
     c->rp.BitMap = c->bitmap;
     if (!c->bitmap) return FALSE;
     measure_font(c);
-    /* with the standard palette the tones of ReAction: 0xBDBDBD and 0x8A8A8A */
-    c->light_pen = mix_pen(c, pens[BACKGROUNDPEN], pens[SHINEPEN], 23);
-    c->dim_pen = mix_pen(c, pens[BACKGROUNDPEN], pens[SHADOWPEN], 19);
-    c->alert_pen = color_pen(c, alert);
+    find_pens(c);
     return TRUE;
 }
 
@@ -176,59 +299,190 @@ void draw_exit(Canvas *c)
         WaitBlit();
         FreeBitMap(c->bitmap);
     }
-    if (c->light_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->light_pen);
-    if (c->dim_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->dim_pen);
-    if (c->alert_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->alert_pen);
+    while (c->held_count > 0)
+        ReleasePen(c->screen->ViewPort.ColorMap, c->held[--c->held_count]);
     if (c->own_font) CloseFont(c->font);
     if (c->dri) FreeScreenDrawInfo(c->screen, c->dri);
     c->bitmap = NULL;
-    c->light_pen = c->dim_pen = c->alert_pen = -1;
     c->own_font = FALSE;
     c->dri = NULL;
 }
 
 /**
- * @brief Fill a box and draw a bevelled frame of one pixel.
- * @param c The canvas, for the pens.
+ * @brief Draw the lines of a frame.
  * @param rp Where to draw.
  * @param b The box.
- * @param sunken Whether the box looks pressed.
- * @param fill Pen of the area.
+ * @param upper Pen of the left and the upper line, -1 for none.
+ * @param lower Pen of the right and the lower line, -1 for none.
+ * @param inset Distance from the edge of the box.
  */
-static void draw_box(Canvas *c, struct RastPort *rp, const Box *b, BOOL sunken, UWORD fill)
+static void draw_lines(struct RastPort *rp, const Box *b, LONG upper, LONG lower, int inset)
 {
-    const UWORD *pens = c->dri->dri_Pens;
-    int x2 = b->x + b->w - 1, y2 = b->y + b->h - 1;
+    int x = b->x + inset, y = b->y + inset, x2 = b->x + b->w - 1 - inset, y2 = b->y + b->h - 1 - inset;
 
-    SetAPen(rp, fill);
-    RectFill(rp, b->x, b->y, x2, y2);
-    SetAPen(rp, pens[sunken ? SHADOWPEN : SHINEPEN]);
-    Move(rp, b->x, y2);
-    Draw(rp, b->x, b->y);
-    Draw(rp, x2, b->y);
-    SetAPen(rp, pens[sunken ? SHINEPEN : SHADOWPEN]);
-    Move(rp, x2, b->y + 1);
-    Draw(rp, x2, y2);
-    Draw(rp, b->x + 1, y2);
+    if (upper >= 0) {
+        SetAPen(rp, upper);
+        Move(rp, x, y2);
+        Draw(rp, x, y);
+        Draw(rp, x2, y);
+    }
+    if (lower >= 0) {
+        SetAPen(rp, lower);
+        Move(rp, x2, y + 1);
+        Draw(rp, x2, y2);
+        Draw(rp, x + 1, y2);
+    }
+}
+
+/**
+ * @brief Draw the frame of an element.
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param b The box.
+ * @param e The element.
+ * @param sunken Whether it looks pressed.
+ */
+static void draw_frame(const Canvas *c, struct RastPort *rp, const Box *b, int e, BOOL sunken)
+{
+    const LONG *pen = c->pen[e];
+    LONG light = pen[COL_LIGHT], light2 = pen[PEN_LIGHT2];
+    LONG dark = pen[COL_DARK], dark2 = pen[PEN_DARK2];
+
+    switch (c->theme.look[e].frame) {
+    case FRAME_FLAT:
+        draw_lines(rp, b, dark, dark, 0);
+        break;
+    case FRAME_DOUBLE:
+        draw_lines(rp, b, sunken ? dark2 : light2, sunken ? light2 : dark2, 1);
+        /* fall through */
+    case FRAME_RAISED:
+        draw_lines(rp, b, sunken ? dark : light, sunken ? light : dark, 0);
+        break;
+    }
+}
+
+/**
+ * @brief Fill a box.
+ * @param rp Where to draw.
+ * @param b The box.
+ * @param pen The pen.
+ */
+static void fill_box(struct RastPort *rp, const Box *b, LONG pen)
+{
+    SetAPen(rp, pen);
+    RectFill(rp, b->x, b->y, b->x + b->w - 1, b->y + b->h - 1);
+}
+
+/**
+ * @brief Fill a box and draw its frame.
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param b The box.
+ * @param e The element.
+ * @param sunken Whether it looks pressed.
+ */
+static void draw_box(const Canvas *c, struct RastPort *rp, const Box *b, int e, BOOL sunken)
+{
+    fill_box(rp, b, c->pen[e][COL_BACK]);
+    draw_frame(c, rp, b, e, sunken);
+}
+
+/**
+ * @brief Space between the edge of an element and its icon.
+ * @param c The canvas.
+ * @param e The element.
+ * @return A bit less than beside a text.
+ */
+static int icon_space(const Canvas *c, int e)
+{
+    int pad = c->theme.look[e].pad_x;
+
+    return pad > 3 ? pad - 2 : 1;
 }
 
 /**
  * @brief Draw an icon at the left of a box and make the box smaller.
+ * @param c The canvas.
  * @param rp Where to draw.
  * @param b The box, afterwards the rest for the label.
  * @param app The application or #ICON_MOTIF.
- * @param back Pen of the area behind the icon.
+ * @param e The element.
  * @param offset Moves the icon right and down (pressed button).
  */
-static void draw_icon(struct RastPort *rp, Box *b, int app, UWORD back, int offset)
+static void draw_icon(const Canvas *c, struct RastPort *rp, Box *b, int app, int e, int offset)
 {
-    int used = ICON_GAP + ICON_SIZE;
+    int space = icon_space(c, e), used = space + ICON_SIZE;
 
     /* the bitmap of the bar has no clipping */
     if (b->w < used + 2) return;
-    icons_draw(rp, b->x + ICON_GAP + offset, b->y + (b->h - ICON_SIZE) / 2 + offset, app, back);
-    b->x += used - PADDING + ICON_GAP;
-    b->w -= used - PADDING + ICON_GAP;
+    icons_draw(rp, b->x + space + offset, b->y + (b->h - ICON_SIZE) / 2 + offset, app,
+               c->pen[e][COL_BACK]);
+    used += ICON_GAP - c->theme.look[e].pad_x;
+    b->x += used;
+    b->w -= used;
+}
+
+/**
+ * @brief Set the style of an element for texts.
+ *
+ * Bold and italic texts reach beyond the length that the system computes, and
+ * the effects do anyway.
+ *
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param e The element.
+ * @param[out] left How much more room is needed on the left side.
+ * @return The same for both sides together.
+ */
+static int set_style(const Canvas *c, struct RastPort *rp, int e, int *left)
+{
+    int style = c->theme.look[e].style, above = c->font->tf_Baseline;
+    int extra = 0, below = c->font->tf_YSize - above;
+
+    *left = 0;
+    SetSoftStyle(rp, (style & STYLE_BOLD ? FSF_BOLD : 0) | (style & STYLE_ITALIC ? FSF_ITALIC : 0),
+                 AskSoftStyle(rp));
+    if (style & STYLE_BOLD) extra++;
+    if (style & STYLE_ITALIC) {
+        *left = below / 2;
+        extra += *left + above / 2 + 1;
+    }
+    if (style & STYLE_OUTLINE) {
+        ++*left;
+        extra += 2;
+    } else if (style & STYLE_SHADOW) {
+        extra++;
+    }
+    return extra;
+}
+
+/**
+ * @brief Width of a text.
+ * @param c The canvas.
+ * @param e The element, for the style.
+ * @param text The text.
+ * @return The width with everything that belongs to the style.
+ */
+static int text_width(Canvas *c, int e, const char *text)
+{
+    int left, extra = set_style(c, &c->rp, e, &left);
+
+    return TextLength(&c->rp, text, strlen(text)) + extra;
+}
+
+/**
+ * @brief Width of a text in a menu, whether its row is selected or not.
+ * @param c The canvas.
+ * @param e #EL_MENU or #EL_CONTEXT.
+ * @param text The text.
+ * @return The width.
+ */
+static int row_text_width(Canvas *c, int e, const char *text)
+{
+    int width = text_width(c, e, text);
+    int other = text_width(c, e == EL_MENU ? EL_SELECTED : EL_CONTEXT_SELECTED, text);
+
+    return width > other ? width : other;
 }
 
 /**
@@ -237,21 +491,28 @@ static void draw_icon(struct RastPort *rp, Box *b, int app, UWORD back, int offs
  * @param rp Where to draw.
  * @param b The box.
  * @param text The text.
- * @param pen Its pen.
+ * @param e The element.
  * @param center Whether it is centred, else it starts at the left.
  * @param offset Moves the text right and down (pressed button).
  */
-static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char *text, UWORD pen,
+static void draw_label(const Canvas *c, struct RastPort *rp, const Box *b, const char *text, int e,
                        BOOL center, int offset)
 {
+    /* where the text is drawn for an effect */
+    static const signed char around[8][2] = {
+        { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 }
+    };
     struct TextFont *font = c->font;
     struct TextExtent te;
-    int room = b->w - 2 * PADDING, len = strlen(text), dots = 0, width, x;
+    int style = c->theme.look[e].style, pad = c->theme.look[e].pad_x;
+    int left, room = b->w - 2 * pad - set_style(c, rp, e, &left);
+    int len = strlen(text), dots = 0, width, x, y, i;
     int top = (b->h - c->ink_height) / 2 - c->ink_top, most = b->h - font->tf_YSize;
 
     /* centre the capitals, but keep all lines of the font inside: there is no clipping */
+    if (style & (STYLE_SHADOW | STYLE_OUTLINE)) most -= 1 + offset;
     if (top > most) top = most;
-    if (top < 0) top = 0;
+    if (top < (style & STYLE_OUTLINE ? 1 : 0)) top = style & STYLE_OUTLINE ? 1 : 0;
     if (room <= 0) return;
     width = TextLength(rp, text, len);
     if (width > room) {
@@ -260,44 +521,54 @@ static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char 
         len = TextFit(rp, text, len, &te, NULL, 1, room - dots, font->tf_YSize);
         width = room;
     }
-    x = b->x + PADDING + (center ? (room - width) / 2 : 0) + offset;
-    SetAPen(rp, pen);
+    x = b->x + pad + left + (center ? (room - width) / 2 : 0) + offset;
+    y = b->y + top + font->tf_Baseline + offset;
     SetDrMd(rp, JAM1);
-    Move(rp, x, b->y + top + font->tf_Baseline + offset);
-    Text(rp, text, len);
-    if (dots) Text(rp, "...", 3);
+    /* the shadow is the last place of the outline, the text itself comes after both */
+    i = style & STYLE_OUTLINE ? 0 : style & STYLE_SHADOW ? 7 : 8;
+    SetAPen(rp, c->pen[e][i < 8 ? COL_EFFECT : COL_TEXT]);
+    for (; i <= 8; i++) {
+        if (i == 8) SetAPen(rp, c->pen[e][COL_TEXT]);
+        Move(rp, x + (i < 8 ? around[i][0] : 0), y + (i < 8 ? around[i][1] : 0));
+        Text(rp, text, len);
+        if (dots) Text(rp, "...", 3);
+    }
 }
 
 /**
  * @brief Width of a button that only has an icon.
  * @param c The canvas.
+ * @param e The element.
  * @return The width: about square, but with room for the icon.
  */
-static int icon_button_width(const Canvas *c)
+static int icon_button_width(const Canvas *c, int e)
 {
-    int width = ICON_SIZE + 2 * ICON_GAP;
+    int width = ICON_SIZE + 2 * icon_space(c, e);
 
-    return width < c->height ? c->height : width;
+    return width < c->button_height + 5 ? c->button_height + 5 : width;
 }
 
 int draw_start_width(Canvas *c, int content)
 {
-    const char *start = S(MSG_START);
-    int width = TextLength(&c->rp, start, strlen(start));
+    int pad = c->theme.look[EL_START].pad_x, width = text_width(c, EL_START, S(MSG_START));
 
-    if (content == CONTENT_ICONS) return icon_button_width(c);
-    return content == CONTENT_BOTH ? 2 * ICON_GAP + ICON_SIZE + width + PADDING + 2 : width + 4 * PADDING;
+    if (content == CONTENT_ICONS) return icon_button_width(c, EL_START);
+    if (content == CONTENT_TEXT) return width + 4 * pad;
+    return icon_space(c, EL_START) + ICON_SIZE + ICON_GAP + width + pad + 2;
 }
 
 int draw_button_width(const Canvas *c, int chars, int content)
 {
-    if (content == CONTENT_ICONS) return icon_button_width(c);
-    return chars * c->font->tf_XSize + (content == CONTENT_BOTH ? ICON_SIZE : 0);
+    if (content == CONTENT_ICONS) return icon_button_width(c, EL_BUTTON);
+    /* with the usual space this is the width without a theme */
+    return chars * c->font->tf_XSize + (content == CONTENT_BOTH ? ICON_SIZE : 0) +
+           2 * (c->theme.look[EL_BUTTON].pad_x - 6);
 }
 
 int draw_clock_width(Canvas *c, const char *text)
 {
-    int width = 2 * PADDING, digit = 0, w;
+    int left, digit = 0, w;
+    int width = 2 * c->theme.look[EL_CLOCK].pad_x + set_style(c, &c->rp, EL_CLOCK, &left);
     char d;
 
     for (d = '0'; d <= '9'; d++) {
@@ -307,24 +578,6 @@ int draw_clock_width(Canvas *c, const char *text)
     for (; *text; text++)
         width += *text >= '0' && *text <= '9' ? digit : TextLength(&c->rp, text, 1);
     return width;
-}
-
-/**
- * @brief Draw the frame of a hidden window's button: flat, it is not there.
- * @param c The canvas.
- * @param b The button.
- */
-static void draw_flat(Canvas *c, const Box *b)
-{
-    int x2 = b->x + b->w - 1, y2 = b->y + b->h - 1;
-
-    if (c->dim_pen < 0) return;
-    SetAPen(&c->rp, c->dim_pen);
-    Move(&c->rp, b->x, b->y);
-    Draw(&c->rp, x2, b->y);
-    Draw(&c->rp, x2, y2);
-    Draw(&c->rp, b->x, y2);
-    Draw(&c->rp, b->x, b->y);
 }
 
 /**
@@ -341,7 +594,7 @@ static void draw_dither(Canvas *c, const Box *b)
 
     SetAfPt(&c->rp, (UWORD *)dots, 1);
     SetDrMd(&c->rp, JAM1);
-    SetAPen(&c->rp, c->dri->dri_Pens[SHINEPEN]);
+    SetAPen(&c->rp, c->pen[EL_ACTIVE][COL_LIGHT]);
     RectFill(&c->rp, b->x + 1, b->y + 1, b->x + b->w - 2, b->y + b->h - 2);
     SetAfPt(&c->rp, NULL, 0);
 }
@@ -353,13 +606,12 @@ static void draw_dither(Canvas *c, const Box *b)
  * @param content What it shows, enum ButtonContent.
  * @param app The application or #ICON_MOTIF.
  * @param text The text.
- * @param pen Pen of the text.
- * @param back Pen of the area behind the icon.
+ * @param e The element.
  * @param center Whether a text without an icon is centred.
  * @param down Whether the button is pressed.
  */
-static void draw_content(Canvas *c, const Box *b, int content, int app, const char *text, UWORD pen,
-                         UWORD back, BOOL center, BOOL down)
+static void draw_content(Canvas *c, const Box *b, int content, int app, const char *text, int e,
+                         BOOL center, BOOL down)
 {
     Box rest = *b;
 
@@ -367,23 +619,46 @@ static void draw_content(Canvas *c, const Box *b, int content, int app, const ch
         /* the bitmap has no clipping */
         if (b->w > ICON_SIZE + 2)
             icons_draw(&c->rp, b->x + (b->w - ICON_SIZE) / 2 + down,
-                       b->y + (b->h - ICON_SIZE) / 2 + down, app, back);
+                       b->y + (b->h - ICON_SIZE) / 2 + down, app, c->pen[e][COL_BACK]);
         return;
     }
-    if (content == CONTENT_BOTH) draw_icon(&c->rp, &rest, app, back, down);
-    draw_label(c, &c->rp, &rest, text, pen, center && content == CONTENT_TEXT, down);
+    if (content == CONTENT_BOTH) draw_icon(c, &c->rp, &rest, app, e, down);
+    draw_label(c, &c->rp, &rest, text, e, center && content == CONTENT_TEXT, down);
+}
+
+/**
+ * @brief Draw the button of a window.
+ * @param c The canvas.
+ * @param b The button.
+ * @param entry The window.
+ * @param s What the bar shows.
+ * @param down Whether the button is pressed.
+ */
+static void draw_window_button(Canvas *c, const Box *b, const WinEntry *entry, const BarState *s,
+                               BOOL down)
+{
+    BOOL active = entry->id == s->current && !entry->hidden;
+    BOOL flat = entry->hidden && !down;
+    int frame = active ? EL_ACTIVE : flat ? EL_HIDDEN : EL_BUTTON, e = frame;
+
+    if (entry->urgent && s->flash && !active) e = EL_ALERT;
+    fill_box(&c->rp, b, c->pen[e][COL_BACK]);
+    draw_frame(c, &c->rp, b, flat ? frame : e, down || active);
+    if (active && c->dither) draw_dither(c, b);
+    draw_content(c, b, s->content, entry->app >= 0 ? entry->app : ICON_MOTIF(MOTIF_WINDOW),
+                 entry->title, e, FALSE, down);
 }
 
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
-    const UWORD *pens = c->dri->dri_Pens;
+    const LONG *pen = c->pen[EL_BAR];
     BOOL down = s->menu || s->pressed == LAYOUT_START;
     int i;
 
     /* the bar with a bright line at its upper edge */
-    SetAPen(&c->rp, pens[BACKGROUNDPEN]);
+    SetAPen(&c->rp, pen[COL_BACK]);
     RectFill(&c->rp, 0, 0, c->width - 1, c->height - 1);
-    SetAPen(&c->rp, pens[SHINEPEN]);
+    SetAPen(&c->rp, pen[COL_LIGHT]);
     Move(&c->rp, 0, 0);
     Draw(&c->rp, c->width - 1, 0);
     /* it ends before the edge of the screen */
@@ -392,116 +667,81 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
         Draw(&c->rp, 0, c->height - 1);
     }
     if (win->LeftEdge + c->width < c->screen->Width) {
-        SetAPen(&c->rp, pens[SHADOWPEN]);
+        SetAPen(&c->rp, pen[COL_DARK]);
         Move(&c->rp, c->width - 1, 1);
         Draw(&c->rp, c->width - 1, c->height - 1);
     }
 
-    draw_box(c, &c->rp, &l->start, down, pens[BACKGROUNDPEN]);
-    draw_content(c, &l->start, s->content, ICON_MOTIF(MOTIF_START), S(MSG_START), pens[TEXTPEN],
-                 pens[BACKGROUNDPEN], TRUE, down);
+    draw_box(c, &c->rp, &l->start, EL_START, down);
+    draw_content(c, &l->start, s->content, ICON_MOTIF(MOTIF_START), S(MSG_START), EL_START, TRUE,
+                 down);
 
-    /* flat buttons, only a pressed one has a frame; a groove at the end */
+    /* no frames, only a pressed one has one; a groove at the end */
     for (i = 0; i < l->quick_count; i++) {
         const Box *b = &l->quick[i];
 
         down = s->pressed == LAYOUT_QUICK - i;
-        if (down) draw_box(c, &c->rp, b, TRUE, pens[BACKGROUNDPEN]);
+        if (down) draw_box(c, &c->rp, b, EL_BAR, TRUE);
         icons_draw(&c->rp, b->x + (b->w - ICON_SIZE) / 2 + down,
-                   b->y + (b->h - ICON_SIZE) / 2 + down, s->quick[i], pens[BACKGROUNDPEN]);
+                   b->y + (b->h - ICON_SIZE) / 2 + down, s->quick[i], pen[COL_BACK]);
     }
     if (i > 0) {
         const Box *b = &l->quick[i - 1];
         int x = b->x + b->w + 2;
 
-        SetAPen(&c->rp, pens[SHADOWPEN]);
+        SetAPen(&c->rp, pen[COL_DARK]);
         RectFill(&c->rp, x, b->y + 1, x, b->y + b->h - 2);
-        SetAPen(&c->rp, pens[SHINEPEN]);
+        SetAPen(&c->rp, pen[COL_LIGHT]);
         RectFill(&c->rp, x + 1, b->y + 1, x + 1, b->y + b->h - 2);
     }
 
-    for (i = 0; i < l->count; i++) {
-        const WinEntry *e = &s->windows.entry[i];
-        BOOL active = e->id == s->current && !e->hidden;
-        BOOL alert = e->urgent && s->flash && !active;
-        UWORD back = pens[BACKGROUNDPEN], text = pens[TEXTPEN];
-        Box b = l->button[i];
+    for (i = 0; i < l->count; i++)
+        draw_window_button(c, &l->button[i], &s->windows.entry[i], s, s->pressed == i);
 
-        down = s->pressed == i;
-        if (active && c->light_pen >= 0) back = c->light_pen;
-        if (alert && c->alert_pen >= 0) {
-            back = c->alert_pen;
-        } else if (alert) {
-            back = pens[FILLPEN];
-            text = pens[FILLTEXTPEN];
-        }
-        if (alert && e->hidden && !down) {
-            SetAPen(&c->rp, back);
-            RectFill(&c->rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
-        }
-        if (e->hidden && !down) draw_flat(c, &b);
-        else draw_box(c, &c->rp, &b, down || active, back);
-        if (active && c->light_pen < 0) draw_dither(c, &b);
-        draw_content(c, &b, s->content, e->app >= 0 ? e->app : ICON_MOTIF(MOTIF_WINDOW), e->title,
-                     text, back, FALSE, down);
-    }
     /* symbols and clock share an area */
-    if (l->area.w > 0) draw_box(c, &c->rp, &l->area, TRUE, pens[BACKGROUNDPEN]);
+    if (l->area.w > 0) draw_box(c, &c->rp, &l->area, EL_CLOCK, TRUE);
     for (i = 0; i < l->tray_count; i++) {
         const Symbol *symbol = s->tray->symbol[i];
         const Box *b = &l->tray[i];
         int x = b->x + (b->w - ICON_SIZE) / 2, y = b->y + (b->h - ICON_SIZE) / 2;
+        UWORD back = c->pen[EL_CLOCK][COL_BACK];
 
         down = s->pressed == LAYOUT_TRAY - i;
-        if (symbol->has_pixels)
-            icons_draw_pixels(&c->rp, x + down, y + down, symbol->pixels, pens[BACKGROUNDPEN]);
-        else
-            icons_draw(&c->rp, x + down, y + down, ICON_MOTIF(MOTIF_WINDOW), pens[BACKGROUNDPEN]);
+        if (symbol->has_pixels) icons_draw_pixels(&c->rp, x + down, y + down, symbol->pixels, back);
+        else icons_draw(&c->rp, x + down, y + down, ICON_MOTIF(MOTIF_WINDOW), back);
     }
-    if (l->clock.w > 0) {
-        draw_label(c, &c->rp, &l->clock, s->clock, pens[TEXTPEN], TRUE, 0);
-    }
+    if (l->clock.w > 0) draw_label(c, &c->rp, &l->clock, s->clock, EL_CLOCK, TRUE, 0);
     BltBitMapRastPort(c->bitmap, 0, 0, win->RPort, 0, 0, c->width, c->height, 0xC0);
 }
 
-int draw_popup_width(Canvas *c, const char *text, BOOL icon)
+int draw_popup_width(Canvas *c, const char *text, int element, BOOL icon)
 {
     /* the arrow is about as wide as half a row */
-    return TextLength(&c->rp, text, strlen(text)) + 4 * PADDING + 2 * ARROW_SIZE(c) +
-           (icon ? ICON_SIZE + ICON_GAP : 0);
+    return row_text_width(c, element, text) + 4 * c->theme.look[element].pad_x + 2 * c->arrow +
+           (icon ? ICON_SIZE + ICON_GAP : 0) + 2 * c->border;
 }
 
 int draw_tip_width(Canvas *c, const char *text)
 {
-    return TextLength(&c->rp, text, strlen(text)) + 2 * (PADDING + POPUP_BORDER);
+    return text_width(c, EL_HINT, text) + 2 * (c->theme.look[EL_HINT].pad_x + c->border);
 }
 
 void draw_tip(Canvas *c, struct Window *win, const char *text)
 {
     Box b;
 
-    b.x = POPUP_BORDER;
-    b.y = POPUP_BORDER;
-    b.w = win->Width - 2 * POPUP_BORDER;
-    b.h = win->Height - 2 * POPUP_BORDER;
-    draw_label(c, win->RPort, &b, text, c->dri->dri_Pens[BARDETAILPEN], FALSE, 0);
+    b.x = b.y = c->border;
+    b.w = win->Width - 2 * c->border;
+    b.h = win->Height - 2 * c->border;
+    draw_label(c, win->RPort, &b, text, EL_HINT, FALSE, 0);
 }
 
-void draw_popup_frame(Canvas *c, struct Window *win, BOOL plain)
+void draw_popup_frame(Canvas *c, struct Window *win, int element)
 {
-    const UWORD *pens = c->dri->dri_Pens;
-    struct RastPort *rp = win->RPort;
     Box b = { 0, 0, win->Width, win->Height };
 
-    SetFont(rp, c->font);
-    if (!plain) {
-        draw_box(c, rp, &b, FALSE, pens[BACKGROUNDPEN]);
-        return;
-    }
-    SetAPen(rp, pens[BARTRIMPEN]);
-    RectFill(rp, 0, 0, b.w - 1, b.h - 1);
-    SetAPen(rp, pens[BARBLOCKPEN]);
-    RectFill(rp, 1, 1, b.w - 2, b.h - 2);
+    SetFont(win->RPort, c->font);
+    draw_box(c, win->RPort, &b, element, FALSE);
 }
 
 /**
@@ -536,71 +776,65 @@ static void draw_arrow(struct RastPort *rp, int x, int y, int size, int flags)
 void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,
                     int flags)
 {
-    const UWORD *pens = c->dri->dri_Pens;
     struct RastPort *rp = win->RPort;
     BOOL active = (flags & ROW_ACTIVE) && !(flags & ROW_DISABLED);
-    UWORD pen = pens[active ? FILLTEXTPEN : TEXTPEN], back = pens[active ? FILLPEN : BACKGROUNDPEN];
-    int size = ARROW_SIZE(c);
+    int e = flags & ROW_PLAIN ? EL_CONTEXT : EL_MENU, pad = c->theme.look[e].pad_x;
     Box b;
 
-    if (flags & ROW_PLAIN) {    /* the chosen one is inverted, as in Intuition's menus */
-        pen = pens[active ? BARBLOCKPEN : BARDETAILPEN];
-        back = pens[active ? BARDETAILPEN : BARBLOCKPEN];
-    }
-    b.x = POPUP_BORDER;
-    b.y = POPUP_BORDER + row * c->row_height;
-    b.w = win->Width - 2 * POPUP_BORDER;
+    b.x = c->border;
+    b.y = c->border + row * c->row_height;
+    b.w = win->Width - 2 * c->border;
     b.h = c->row_height;
     if (flags & ROW_SEPARATOR) {
-        SetAPen(rp, pens[SHADOWPEN]);
+        SetAPen(rp, c->pen[e][COL_DARK]);
         RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y);
-        SetAPen(rp, pens[SHINEPEN]);
+        SetAPen(rp, c->pen[e][COL_LIGHT]);
         RectFill(rp, b.x, b.y + 1, b.x + b.w - 1, b.y + 1);
         b.y += 2;
         b.h -= 2;
     }
-    SetAPen(rp, back);
-    RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
-    if (app != NO_ICON) draw_icon(rp, &b, app, back, 0);
+    if (active) e = flags & ROW_PLAIN ? EL_CONTEXT_SELECTED : EL_SELECTED;
+    fill_box(rp, &b, c->pen[e][COL_BACK]);
+    if (app != NO_ICON) draw_icon(c, rp, &b, app, e, 0);
     if (flags & ROW_SUBMENU) {
-        SetAPen(rp, pen);
-        draw_arrow(rp, b.x + b.w - PADDING - size, b.y + b.h / 2, size, ROW_SUBMENU);
-        b.w -= 2 * size + PADDING;
+        SetAPen(rp, c->pen[e][COL_TEXT]);
+        draw_arrow(rp, b.x + b.w - pad - c->arrow, b.y + b.h / 2, c->arrow, ROW_SUBMENU);
+        b.w -= 2 * c->arrow + pad;
     } else if (flags & (ROW_UP | ROW_DOWN)) {
-        SetAPen(rp, pen);
-        draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, size, flags);
+        SetAPen(rp, c->pen[e][COL_TEXT]);
+        draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, c->arrow, flags);
     }
-    draw_label(c, rp, &b, text, pen, FALSE, 0);
+    draw_label(c, rp, &b, text, e, FALSE, 0);
     if (flags & ROW_DISABLED) {
         /* every fourth dot in the background colour, like Intuition's menus */
         static const UWORD ghost[2] = { 0x8888, 0x2222 };
 
         SetAfPt(rp, (UWORD *)ghost, 1);
         SetDrMd(rp, JAM1);
-        SetAPen(rp, back);
-        RectFill(rp, POPUP_BORDER, b.y, win->Width - POPUP_BORDER - 1, b.y + b.h - 1);
+        SetAPen(rp, c->pen[e][COL_BACK]);
+        RectFill(rp, c->border, b.y, win->Width - c->border - 1, b.y + b.h - 1);
         SetAfPt(rp, NULL, 0);
     }
 }
 
 int draw_calendar_width(Canvas *c, const char *const *weekdays, const char *const *months)
 {
-    int cell = TextLength(&c->rp, "88", 2), name = 0, i, w;
+    int pad = c->theme.look[EL_MENU].pad_x, cell = row_text_width(c, EL_MENU, "88"), name = 0, i, w;
 
     for (i = 0; i < 7; i++) {
-        w = TextLength(&c->rp, weekdays[i], strlen(weekdays[i]));
+        w = row_text_width(c, EL_MENU, weekdays[i]);
         if (w > cell) cell = w;
     }
     for (i = 0; i < 12; i++) {
-        w = TextLength(&c->rp, months[i], strlen(months[i]));
+        w = row_text_width(c, EL_MENU, months[i]);
         if (w > name) name = w;
     }
-    cell += 2 * PADDING;
+    cell += 2 * pad;
     /* the name has the five cells between the arrows */
-    name += TextLength(&c->rp, " 8888", 5) + 2 * PADDING;
+    name += row_text_width(c, EL_MENU, " 8888") + 2 * pad;
     if (5 * cell < name) cell = (name + 4) / 5;
-    w = 7 * cell + 2 * POPUP_BORDER;
-    return w > c->width ? c->width : w;
+    w = 7 * cell + 2 * c->border;
+    return w > c->screen->Width ? c->screen->Width : w;
 }
 
 /**
@@ -613,10 +847,10 @@ int draw_calendar_width(Canvas *c, const char *const *weekdays, const char *cons
  */
 static void calendar_cell(const Canvas *c, const struct Window *win, int column, int row, Box *b)
 {
-    b->w = (win->Width - 2 * POPUP_BORDER) / 7;
+    b->w = (win->Width - 2 * c->border) / 7;
     b->h = c->row_height;
-    b->x = POPUP_BORDER + column * b->w;
-    b->y = POPUP_BORDER + row * b->h;
+    b->x = c->border + column * b->w;
+    b->y = c->border + row * b->h;
 }
 
 CalendarPart draw_calendar_hit(const Canvas *c, const struct Window *win, int x, int y)
@@ -631,7 +865,6 @@ CalendarPart draw_calendar_hit(const Canvas *c, const struct Window *win, int x,
 
 void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v)
 {
-    const UWORD *pens = c->dri->dri_Pens;
     struct RastPort *rp = win->RPort;
     int i;
 
@@ -642,18 +875,17 @@ void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v)
             int cells;          /* its width in cells */
         } parts[3] = { { CAL_PREVIOUS, 0, 1 }, { CAL_TITLE, 1, 5 }, { CAL_NEXT, 6, 1 } };
         BOOL active = v->hover == parts[i].part;
-        UWORD pen = pens[active ? FILLTEXTPEN : TEXTPEN];
+        int e = active ? EL_SELECTED : EL_MENU;
         Box b;
 
         calendar_cell(c, win, parts[i].column, 0, &b);
         b.w *= parts[i].cells;
-        SetAPen(rp, pens[active ? FILLPEN : BACKGROUNDPEN]);
-        RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+        fill_box(rp, &b, c->pen[e][COL_BACK]);
         if (parts[i].part == CAL_TITLE) {
-            draw_label(c, rp, &b, v->title, pen, TRUE, 0);
+            draw_label(c, rp, &b, v->title, e, TRUE, 0);
         } else {
-            SetAPen(rp, pen);
-            draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, ARROW_SIZE(c),
+            SetAPen(rp, c->pen[e][COL_TEXT]);
+            draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, c->arrow,
                        parts[i].part == CAL_NEXT ? ROW_SUBMENU : ROW_LEFT);
         }
     }
@@ -661,7 +893,6 @@ void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v)
 
 void draw_calendar(Canvas *c, struct Window *win, const CalendarView *v)
 {
-    const UWORD *pens = c->dri->dri_Pens;
     struct RastPort *rp = win->RPort;
     int i;
     Box b;
@@ -674,8 +905,7 @@ void draw_calendar(Canvas *c, struct Window *win, const CalendarView *v)
         char digits[3];
 
         calendar_cell(c, win, i % 7, 1 + i / 7, &b);
-        SetAPen(rp, pens[mark ? FILLPEN : BACKGROUNDPEN]);
-        RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+        fill_box(rp, &b, c->pen[mark ? EL_SELECTED : EL_MENU][COL_BACK]);
         if (i < 7) {
             text = v->weekday[i];
         } else if (day >= 1 && day <= v->days) {
@@ -686,12 +916,12 @@ void draw_calendar(Canvas *c, struct Window *win, const CalendarView *v)
             *d = 0;
             text = digits;
         }
-        draw_label(c, rp, &b, text, pens[mark ? FILLTEXTPEN : TEXTPEN], TRUE, 0);
+        draw_label(c, rp, &b, text, mark ? EL_SELECTED : EL_MENU, TRUE, 0);
     }
     /* a line below the weekdays */
     calendar_cell(c, win, 0, 1, &b);
-    SetAPen(rp, pens[SHADOWPEN]);
+    SetAPen(rp, c->pen[EL_MENU][COL_DARK]);
     RectFill(rp, b.x, b.y + b.h - 2, b.x + 7 * b.w - 1, b.y + b.h - 2);
-    SetAPen(rp, pens[SHINEPEN]);
+    SetAPen(rp, c->pen[EL_MENU][COL_LIGHT]);
     RectFill(rp, b.x, b.y + b.h - 1, b.x + 7 * b.w - 1, b.y + b.h - 1);
 }

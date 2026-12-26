@@ -1,0 +1,280 @@
+/**
+ * @file theme.c
+ * @brief A theme: colours, frames, text styles and spaces (portable).
+ */
+#include <string.h>
+
+#include "theme.h"
+
+#define UNSET (-1)      /**< a value the file does not have */
+
+/** The sections, in the order of enum ThemeElement. */
+static const char *const sections[EL_SECTIONS] = {
+    "Bar", "StartButton", "WindowButton", "ActiveButton", "HiddenButton", "AlertButton", "Clock",
+    "Menu", "MenuSelected", "ContextMenu", "Hint"
+};
+
+/** The element that has what another one lacks, or UNSET. */
+static const signed char parents[EL_SECTIONS] = {
+    UNSET, EL_BAR, EL_BAR, EL_BUTTON, EL_BUTTON, EL_BUTTON, EL_BAR, EL_BAR, EL_MENU, UNSET, UNSET
+};
+
+/** The frames without a theme, UNSET: that of the parent. */
+static const signed char frames[EL_SECTIONS] = {
+    FRAME_RAISED, FRAME_RAISED, FRAME_RAISED, UNSET, FRAME_FLAT, UNSET, FRAME_RAISED,
+    FRAME_RAISED, FRAME_NONE, FRAME_FLAT, FRAME_FLAT
+};
+
+/** The keys for the colours, in the order of enum ThemeColor. */
+static const char *const color_keys[COL_COUNT] = {
+    "Background", "Light", "Dark", "Text", "Effect"
+};
+
+/** The words for enum ThemeFrame. */
+static const char *const frame_words[FRAME_COUNT] = { "none", "flat", "raised", "double" };
+
+/** The words for STYLE_..., in the order of their bits. */
+static const char *const style_words[] = { "bold", "italic", "shadow", "outline" };
+
+/**
+ * @brief Test for a space or tab, or the CR of a foreign text file.
+ * @param c The character.
+ * @return Non-zero if it is one.
+ */
+static int blank(char c)
+{
+    return c == ' ' || c == '\t' || c == '\r';
+}
+
+/**
+ * @brief Convert a letter to lower case (ASCII).
+ * @param c The character.
+ * @return The converted character.
+ */
+static int lower(char c)
+{
+    return c >= 'A' && c <= 'Z' ? c + 32 : c;
+}
+
+/**
+ * @brief Compare a part of the text with a word, without case (ASCII).
+ * @param from Start of the part.
+ * @param to Its end.
+ * @param word The word.
+ * @return Non-zero if they are equal.
+ */
+static int same(const char *from, const char *to, const char *word)
+{
+    for (; from < to && *word; from++, word++) {
+        if (lower(*from) != lower(*word)) return 0;
+    }
+    return from == to && !*word;
+}
+
+/**
+ * @brief Read a colour.
+ * @param from Start of the value.
+ * @param to Its end.
+ * @param[out] value The colour; stays if the value is not "#RRGGBB" or "screen".
+ */
+static void read_color(const char *from, const char *to, long *value)
+{
+    long n = 0;
+
+    if (same(from, to, "screen")) *value = THEME_SCREEN;
+    if (to - from != 7 || *from != '#') return;
+    while (++from < to) {
+        int c = lower(*from);
+
+        if (c >= '0' && c <= '9') c -= '0';
+        else if (c >= 'a' && c <= 'f') c -= 'a' - 10;
+        else return;
+        n = n << 4 | c;
+    }
+    *value = n;
+}
+
+/**
+ * @brief Read a space and limit it.
+ * @param from Start of the value.
+ * @param to Its end.
+ * @param[out] value The number; stays if it is none.
+ */
+static void read_space(const char *from, const char *to, int *value)
+{
+    int n = 0;
+
+    if (from == to) return;
+    for (; from < to; from++) {
+        if (*from < '0' || *from > '9') return;
+        if (n <= THEME_SPACE_MAX) n = n * 10 + *from - '0';
+    }
+    *value = n > THEME_SPACE_MAX ? THEME_SPACE_MAX : n;
+}
+
+/**
+ * @brief Read the styles of a text, unknown ones are ignored.
+ * @param from Start of the value.
+ * @param to Its end.
+ * @return STYLE_...
+ */
+static int read_style(const char *from, const char *to)
+{
+    const char *end;
+    int style = 0, i;
+
+    for (; from < to; from = end + 1) {
+        for (end = from; end < to && !blank(*end) && *end != ','; end++) ;
+        for (i = 0; i < 4; i++) {
+            if (same(from, end, style_words[i])) style |= 1 << i;
+        }
+    }
+    return style;
+}
+
+/**
+ * @brief Take over a line with a key and a value.
+ * @param t The theme.
+ * @param e The element of the section.
+ * @param key Start of the key.
+ * @param key_end Its end.
+ * @param from Start of the value.
+ * @param to Its end.
+ */
+static void read_key(Theme *t, int e, const char *key, const char *key_end, const char *from,
+                     const char *to)
+{
+    ThemeLook *look = &t->look[e];
+    int i;
+
+    for (i = 0; i < COL_COUNT; i++) {
+        if (same(key, key_end, color_keys[i])) read_color(from, to, &look->color[i]);
+    }
+    if (same(key, key_end, "Frame")) {
+        for (i = 0; i < FRAME_COUNT; i++) {
+            if (same(from, to, frame_words[i])) look->frame = i;
+        }
+    }
+    if (same(key, key_end, "Style")) look->style = read_style(from, to);
+    if (same(key, key_end, "PaddingX")) read_space(from, to, &look->pad_x);
+    if (e == EL_BAR) {
+        if (same(key, key_end, "PaddingY")) read_space(from, to, &t->bar_pad_y);
+        if (same(key, key_end, "Margin")) read_space(from, to, &t->bar_margin);
+        if (same(key, key_end, "Spacing")) read_space(from, to, &t->bar_spacing);
+    } else if (e == EL_MENU) {
+        if (same(key, key_end, "PaddingY")) read_space(from, to, &t->menu_pad_y);
+        if (same(key, key_end, "Margin")) read_space(from, to, &t->menu_margin);
+    }
+}
+
+/**
+ * @brief Read the lines of the file.
+ * @param text The text.
+ * @param t The theme.
+ */
+static void read_lines(const char *text, Theme *t)
+{
+    const char *next, *end, *equals, *key_end, *value;
+    int e = UNSET, i;
+
+    for (; *text; text = *next ? next + 1 : next) {
+        for (next = text; *next && *next != '\n'; next++) ;
+        for (end = next; end > text && blank(end[-1]); end--) ;
+        while (text < end && blank(*text)) text++;
+        if (text == end || *text == '#' || *text == ';') continue;
+        if (*text == '[') {
+            e = UNSET;
+            for (i = 0; i < EL_SECTIONS; i++) {
+                if (end[-1] == ']' && same(text + 1, end - 1, sections[i])) e = i;
+            }
+            continue;
+        }
+        for (equals = text; equals < end && *equals != '='; equals++) ;
+        if (e == UNSET || equals == end) continue;
+        for (key_end = equals; key_end > text && blank(key_end[-1]); key_end--) ;
+        for (value = equals + 1; value < end && blank(*value); value++) ;
+        read_key(t, e, text, key_end, value, end);
+    }
+}
+
+/**
+ * @brief Mix a colour with black or white.
+ * @param rgb The colour.
+ * @param other Each component of the other one, 0 or 255.
+ * @param percent Share of the other one.
+ * @return The mixture.
+ */
+static long mix(long rgb, int other, int percent)
+{
+    long result = 0;
+    int shift;
+
+    for (shift = 16; shift >= 0; shift -= 8) {
+        int x = (int)(rgb >> shift) & 0xFF;
+
+        result |= (long)((x * (100 - percent) + other * percent) / 100) << shift;
+    }
+    return result;
+}
+
+/**
+ * @brief Fill in what an element lacks.
+ * @param t The theme; the elements before this one are complete.
+ * @param e The element.
+ */
+static void complete(Theme *t, int e)
+{
+    ThemeLook *look = &t->look[e];
+    const ThemeLook *parent = parents[e] == UNSET ? NULL : &t->look[parents[e]];
+    int own = look->color[COL_BACK] != THEME_SCREEN, i;
+
+    if (own) {
+        if (look->color[COL_LIGHT] == THEME_SCREEN)
+            look->color[COL_LIGHT] = mix(look->color[COL_BACK], 255, 45);
+        if (look->color[COL_DARK] == THEME_SCREEN)
+            look->color[COL_DARK] = mix(look->color[COL_BACK], 0, 55);
+    }
+    if (parent) {
+        for (i = 0; i < COL_COUNT; i++) {
+            if (e == EL_SELECTED && (i == COL_BACK || i == COL_TEXT)) continue;
+            /* the parent's text might not be readable on the warning colour */
+            if (e == EL_ALERT && (i == COL_BACK || (i == COL_TEXT && !own))) continue;
+            if (look->color[i] == THEME_SCREEN) look->color[i] = parent->color[i];
+        }
+    }
+    if (look->frame == UNSET) look->frame = frames[e] == UNSET ? parent->frame : frames[e];
+    if (look->style == UNSET) look->style = parent ? parent->style : 0;
+    if (look->pad_x == UNSET) look->pad_x = parent ? parent->pad_x : t->look[EL_MENU].pad_x;
+}
+
+void theme_parse(const char *text, Theme *t)
+{
+    ThemeLook *context = &t->look[EL_CONTEXT], *chosen = &t->look[EL_CONTEXT_SELECTED];
+    int e, i, both;
+
+    memset(t, 0, sizeof *t);
+    t->bar_margin = t->bar_spacing = 2;
+    t->bar_pad_y = 4;
+    t->menu_pad_y = 3;
+    for (e = 0; e < EL_COUNT; e++) {
+        for (i = 0; i < COL_COUNT; i++) t->look[e].color[i] = THEME_SCREEN;
+        t->look[e].frame = t->look[e].style = t->look[e].pad_x = UNSET;
+    }
+    read_lines(text, t);
+    if (t->look[EL_BAR].pad_x == UNSET) t->look[EL_BAR].pad_x = 6;
+    both = context->color[COL_BACK] != THEME_SCREEN &&
+           t->look[EL_SELECTED].color[COL_BACK] != THEME_SCREEN;
+    for (e = 0; e < EL_SECTIONS; e++) complete(t, e);
+    if (both) {
+        *chosen = t->look[EL_SELECTED];
+    } else {
+        *chosen = *context;
+        chosen->color[COL_BACK] = context->color[COL_TEXT];
+        chosen->color[COL_TEXT] = context->color[COL_BACK];
+    }
+    /* not before: an effect that is given counts more than an edge that is not */
+    for (e = 0; e < EL_COUNT; e++) {
+        if (t->look[e].color[COL_EFFECT] == THEME_SCREEN)
+            t->look[e].color[COL_EFFECT] = t->look[e].color[COL_DARK];
+    }
+}

@@ -11,7 +11,7 @@
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
  * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
- * BarWidth (percent), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
+ * Theme (a name or path, may be empty), BarWidth (percent), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
  * ButtonIcons of older files is read as ButtonContent: yes is both, no is text.
  */
 #ifndef SETTINGS_H
@@ -21,6 +21,8 @@
 #define INTERVAL_MAX     5000   /**< longest interval (ms) */
 #define BUTTON_WIDTH_MIN 4      /**< narrowest window button (characters) */
 #define BUTTON_WIDTH_MAX 80     /**< widest window button (characters) */
+
+#define THEME_SIZE       128    /**< size of the name of the theme with NUL */
 
 #define BAR_WIDTH_MIN    20     /**< narrowest bar (percent of the screen) */
 #define BAR_WIDTH_MAX    100    /**< widest bar (percent of the screen) */
@@ -71,6 +73,7 @@ typedef struct Settings {
     char menu_key[HOTKEY_SIZE];   /**< key for the start menu, description for
                                          commodities.library, "" for none */
     char window_key[HOTKEY_SIZE];   /**< key for the next window, the same way */
+    char theme[THEME_SIZE]; /**< name or path of the theme, "" for none, see themefile_read() */
     char font[FONT_SIZE];           /**< font, "" for that of the screen; see settings_font() */
 } Settings;
 

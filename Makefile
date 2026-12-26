@@ -20,8 +20,8 @@ CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter 
 LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
-CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs tray
-AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile recentfile commodity wbnotify server rexx
+CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs tray theme
+AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile themefile recentfile commodity wbnotify server rexx
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale appdb_client))
 
 # the same for AppDb
@@ -52,10 +52,12 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard tray/netstatus/catalogs/*.ct))),$(O)/Catalogs/$(l)/NetStatus.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
+THEMES   := $(wildcard themes/*.theme)
 
 all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/NetStatus $(O)/SymbolTest $(O)/Symbol.rexx $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
-     $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
+     $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES)) \
+     $(patsubst themes/%,$(O)/Themes/%,$(THEMES))
 
 # the built-in strings; messages.h is in git, so building needs no Python as
 # long as the .cd is not changed
@@ -110,6 +112,10 @@ $(O)/Applications/AppDbEditor.desktop: appdb/editor/AppDbEditor.desktop
 	cp $< $@
 
 $(O)/Applications/%: appdb/examples/%
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+$(O)/Themes/%: themes/%
 	@mkdir -p $(dir $@)
 	cp $< $@
 
@@ -213,7 +219,7 @@ $(O)/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benchbar.h
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
 LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/* tray/*/*.[ch] tray/*/test/*.c tray/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
-           appdb/catalogs/* appdb/examples/* appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
+           appdb/catalogs/* appdb/examples/* themes/* appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules

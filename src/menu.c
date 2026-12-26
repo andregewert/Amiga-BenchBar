@@ -156,24 +156,23 @@ static BOOL open_popup(Popup *p, int count, int left, int other, int top, int bo
 {
     int i, w, width = 0, height, room = canvas->screen->Width - left;
 
-    menuview_init(&p->view, count, (bottom - 2 * POPUP_BORDER) / canvas->row_height);
+    menuview_init(&p->view, count, (bottom - 2 * canvas->border) / canvas->row_height);
     if (p->view.rows < (count < 3 ? count : 3)) return FALSE;
     for (i = 0; i < count; i++) {
-        w = draw_popup_width(canvas, label(p, i), icon_of(p, i) != NO_ICON);
+        w = draw_popup_width(canvas, label(p, i), EL_MENU, icon_of(p, i) != NO_ICON);
         if (w > width) width = w;
     }
-    width += 2 * POPUP_BORDER;
     if (width > room && other > room) {
         if (width > other) width = other;
         left = other - width;
     } else if (width > room) {
         width = room;
     }
-    height = p->view.rows * canvas->row_height + 2 * POPUP_BORDER;
+    height = p->view.rows * canvas->row_height + 2 * canvas->border;
     if (top > bottom - height) top = bottom - height;
 
     p->hover = ITEM_NONE;
-    p->win = popup_open(canvas, left, top, width, p->view.rows, activate, FALSE);
+    p->win = popup_open(canvas, left, top, width, p->view.rows, activate, EL_MENU);
     if (!p->win) return FALSE;
     draw_rows(p);
     return TRUE;
@@ -210,8 +209,8 @@ static void open_sub(int item)
     if (item < first || item >= first + ncats) return;
     for (row = 0; row < root.view.rows && menuview_item(&root.view, row) != item; row++) ;
     n = startmenu_apps(apps, cats[item - first], sub_app, MAX_APPS);
-    if (open_popup(&sub, n, root.win->LeftEdge + root.win->Width - POPUP_BORDER,
-                   root.win->LeftEdge + POPUP_BORDER,
+    if (open_popup(&sub, n, root.win->LeftEdge + root.win->Width - canvas->border,
+                   root.win->LeftEdge + canvas->border,
                    root.win->TopEdge + row * canvas->row_height,
                    root.win->TopEdge + root.win->Height, FALSE))
         sub_cat = item;
@@ -301,8 +300,8 @@ static BOOL item_at(const Popup *p, int x, int y, int *item)
     x -= p->win->LeftEdge;
     y -= p->win->TopEdge;
     if (x < 0 || y < 0 || x >= p->win->Width || y >= p->win->Height) return FALSE;
-    *item = y < POPUP_BORDER ? ITEM_NONE
-                             : menuview_item(&p->view, (y - POPUP_BORDER) / canvas->row_height);
+    *item = y < canvas->border ? ITEM_NONE
+                             : menuview_item(&p->view, (y - canvas->border) / canvas->row_height);
     return TRUE;
 }
 

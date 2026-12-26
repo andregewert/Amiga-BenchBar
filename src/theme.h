@@ -1,0 +1,102 @@
+/**
+ * @file theme.h
+ * @brief A theme: colours, frames, text styles and spaces (portable).
+ *
+ * The file has sections with one "Key=Value" per line, in ISO-8859-1. Lines
+ * that are empty or start with '#' or ';' are comments. Case does not matter.
+ * Unknown sections and keys and unusable values are ignored. The file
+ * themes/Example.theme describes all keys for the user.
+ *
+ * What a theme leaves out comes from another element (see theme_parse()) or
+ * stays as it is without a theme. The colours for that depend on the screen,
+ * so they are not in here: they are #THEME_SCREEN.
+ */
+#ifndef THEME_H
+#define THEME_H
+
+#define THEME_SCREEN (-1L)  /**< a colour: that of the screen for this purpose */
+#define THEME_SPACE_MAX 24  /**< largest space */
+
+/** What can have its own look. An element comes after the one it takes its values from. */
+enum ThemeElement {
+    EL_BAR,             /**< the bar */
+    EL_START,           /**< the start button */
+    EL_BUTTON,          /**< the button of a window */
+    EL_ACTIVE,          /**< the button of the active window */
+    EL_HIDDEN,          /**< the button of a hidden window */
+    EL_ALERT,           /**< the button of a window that needs attention */
+    EL_CLOCK,           /**< clock and symbols */
+    EL_MENU,            /**< start menu and calendar */
+    EL_SELECTED,        /**< the row under the mouse, the present day */
+    EL_CONTEXT,         /**< context menus */
+    EL_HINT,            /**< hints */
+    EL_SECTIONS,        /**< number of elements with a section in the file */
+    EL_CONTEXT_SELECTED = EL_SECTIONS,  /**< the row under the mouse in a context menu */
+    EL_COUNT            /**< number of all elements */
+};
+
+/** The colours of an element. */
+enum ThemeColor {
+    COL_BACK,           /**< the area */
+    COL_LIGHT,          /**< the light edge */
+    COL_DARK,           /**< the dark edge */
+    COL_TEXT,           /**< the text */
+    COL_EFFECT,         /**< shadow or outline of the text */
+    COL_COUNT           /**< their number */
+};
+
+/** The frames, in the order of the words in theme.c. */
+enum ThemeFrame {
+    FRAME_NONE,         /**< none */
+    FRAME_FLAT,         /**< one line in the dark colour */
+    FRAME_RAISED,       /**< a light and a dark line */
+    FRAME_DOUBLE,       /**< the same with a second line inside */
+    FRAME_COUNT         /**< their number */
+};
+
+/** @name Styles of a text */
+/** @{ */
+#define STYLE_BOLD    1 /**< bold */
+#define STYLE_ITALIC  2 /**< italic */
+#define STYLE_SHADOW  4 /**< with a shadow to the lower right */
+#define STYLE_OUTLINE 8 /**< with an outline */
+/** @} */
+
+/** The look of an element. */
+typedef struct ThemeLook {
+    long color[COL_COUNT];  /**< the colours (0xRRGGBB) or #THEME_SCREEN */
+    int frame;              /**< enum ThemeFrame */
+    int style;              /**< STYLE_... */
+    int pad_x;              /**< space beside the text */
+} ThemeLook;
+
+/** A theme. */
+typedef struct Theme {
+    ThemeLook look[EL_COUNT];   /**< the elements */
+    int bar_margin;             /**< space around the buttons */
+    int bar_spacing;            /**< space between two window buttons */
+    int bar_pad_y;              /**< space above and below the text of a button */
+    int menu_margin;            /**< space between frame and rows of a menu */
+    int menu_pad_y;             /**< space above and below the text of a row */
+} Theme;
+
+/**
+ * @brief Read a theme.
+ *
+ * Start button, window buttons, clock and menu take what they lack from the
+ * bar, the other buttons from the window button, context menus and hints
+ * their space from the menu. Exceptions: selected rows and buttons that need
+ * attention keep the colours of the screen, else they could not be told from
+ * the others. Edges and effects that are missing are made from the area, if
+ * the section has a colour for that.
+ *
+ * Context menus show the selected row like the start menu if the theme has
+ * colours for both, else inverted.
+ *
+ * @param text The text of the file; "" gives the look without a theme.
+ * @param[out] t The theme. All its bytes are set, so themes can be compared
+ *               with memcmp().
+ */
+void theme_parse(const char *text, Theme *t);
+
+#endif

@@ -40,6 +40,7 @@ def main():
         for f in sorted(os.listdir(d)):
             if f.endswith('.desktop'):
                 copy(os.path.join(d, f), os.path.join(PKG, 'Applications', f))
+    copytree(b('themes'), os.path.join(PKG, 'Themes'))
     copy(b('package', NAME + '.readme'), os.path.join(PKG, NAME + '.readme'))
     copy(b('package', 'Install'), os.path.join(PKG, 'Install'))
     copy(b('LICENSE'), os.path.join(PKG, 'LICENSE'))
@@ -48,7 +49,7 @@ def main():
 
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
-    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'tray', 'test', 'tools', 'catalogs', 'package'):
+    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'tray', 'test', 'themes', 'tools', 'catalogs', 'package'):
         copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
@@ -68,7 +69,7 @@ def main():
              ('LICENSE', 'license', WBPROJECT, mv),
              ('Docs/README.md', 'readme', WBPROJECT, mv),
              ('Docs/README.de.md', 'readme', WBPROJECT, mv)]
-    for d in ['Applications', 'Catalogs', 'Docs', 'Icons', 'Source'] + ['Catalogs/' + l for l in languages]:
+    for d in ['Applications', 'Catalogs', 'Docs', 'Icons', 'Source', 'Themes'] + ['Catalogs/' + l for l in languages]:
         icons.append((d, 'drawer', WBDRAWER, {}))
     # the drawer is called like the program, whose icon is BenchBar.info
     package_icons(PKG, NAME, icons, DRAWER_ICON)

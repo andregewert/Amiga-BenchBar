@@ -69,6 +69,8 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * @param[out] l The result.
  * @param width Width of the bar.
  * @param height Height of the bar.
+ * @param margin Space around the buttons.
+ * @param spacing Space between two window buttons.
  * @param start_width Width of the start button.
  * @param button_width Wanted width of a window button.
  * @param clock_width Width of the clock, 0 for none.
@@ -76,8 +78,8 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * @param quick Wanted number of quick launch buttons.
  * @param count Number of windows.
  */
-void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
-                    int clock_width, int tray, int quick, int count);
+void layout_compute(Layout *l, int width, int height, int margin, int spacing, int start_width,
+                    int button_width, int clock_width, int tray, int quick, int count);
 
 /**
  * @brief Find the button at a position.

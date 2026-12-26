@@ -57,6 +57,7 @@
 #include "locale.h"
 #include "menu.h"
 #include "prefsfile.h"
+#include "themefile.h"
 #include "recentfile.h"
 #include "rexx.h"
 #include "server.h"
@@ -120,6 +121,8 @@ static BOOL connected;              /**< whether AppDb tells us about changes */
 static int appdb_tries;             /**< remaining attempts to reach AppDb */
 static Canvas canvas;               /**< drawing */
 static char font[FONT_SIZE];        /**< its font as in the settings */
+static Theme theme;                 /**< the look of the settings */
+static BOOL restyle;                /**< whether the bar does not have it yet */
 static Layout layout;               /**< geometry of the buttons */
 static BarState bar;                /**< what the bar shows */
 static int held = LAYOUT_NONE;      /**< button on which the mouse button went down */
@@ -206,6 +209,7 @@ static void set_quick(void)
 static void read_settings(void)
 {
     prefsfile_read(&settings);
+    if (themefile_read(settings.theme, &theme)) restyle = TRUE;
     if (shell_interval) settings.interval = shell_interval;
     /* who switches the list off does not want it to be kept, either */
     if (!settings.recent && recent.count) {
@@ -316,7 +320,7 @@ static LONG open_bar(void)
 {
     /* the lock is released once the window keeps the screen open */
     if (!(screen = LockPubScreen((STRPTR)"Workbench"))) return MSG_ERR_SCREEN;
-    if (draw_init(&canvas, screen, settings.font)) win = open_window(&canvas);
+    if (draw_init(&canvas, screen, settings.font, &theme)) win = open_window(&canvas);
     if (!win) draw_exit(&canvas);
     UnlockPubScreen(NULL, screen);
     if (!win) {
@@ -324,6 +328,7 @@ static LONG open_bar(void)
         return MSG_ERR_WINDOW;
     }
     strcpy(font, settings.font);
+    restyle = FALSE;
     icons_screen(screen);
     server_reload();
     bar.pressed = LAYOUT_NONE;
@@ -334,31 +339,32 @@ static LONG open_bar(void)
 }
 
 /**
- * @brief Test whether the settings ask for another font, width or place.
+ * @brief Test whether the settings ask for another font, look, width or place.
  * @return TRUE if the bar needs a new window.
  */
 static BOOL needs_window(void)
 {
     int left, width;
 
-    if (strcmp(font, settings.font)) return TRUE;
+    if (restyle || strcmp(font, settings.font)) return TRUE;
     width = place_bar(&canvas, &left);
     return width != canvas.width || left != win->LeftEdge;
 }
 
 /**
- * @brief Open the bar again with the font, the width and the place of the settings.
+ * @brief Open the bar again with font, look, width and place of the settings.
  *
  * It gets a new window. The menus have to be closed. The old window stays if
  * that fails; hidden windows stay hidden.
  */
 static void renew_bar(void)
 {
+    static Canvas c;    /* large */
     struct Window *fresh = NULL;
-    Canvas c;
 
     strcpy(font, settings.font);
-    if (draw_init(&c, screen, font)) fresh = open_window(&c);
+    restyle = FALSE;
+    if (draw_init(&c, screen, font, &theme)) fresh = open_window(&c);
     if (!fresh) {
         draw_exit(&c);
         return;
@@ -448,6 +454,8 @@ static BOOL setup(void)
     server_open(attention);
     rexx_open(program_attention);
     prefsfile_open();               /* first watch, then read: no change is missed */
+    themefile_open();
+    theme_parse("", &theme);        /* in case the file cannot be read now */
     read_settings();
     apps_bit = AllocSignal(-1);
     wbnotify_init();
@@ -466,6 +474,7 @@ static void cleanup(void)
     server_close();
     icons_exit();
     prefsfile_close();
+    themefile_close();
     commodity_close();
     system_exit();
     wbnotify_exit();
@@ -500,7 +509,7 @@ static void redraw(void)
         bar.clock = clock_text();
         clock_width = draw_clock_width(&canvas, bar.clock);
     }
-    layout_compute(&layout, canvas.width, canvas.height,
+    layout_compute(&layout, canvas.width, canvas.height, theme.bar_margin, theme.bar_spacing,
                    draw_start_width(&canvas, settings.button_content),
                    draw_button_width(&canvas, settings.button_width, settings.button_content),
                    clock_width, settings.symbols ? bar.tray->count : 0, bar.quick_count,
@@ -1543,7 +1552,7 @@ static void run(void)
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
                      wbnotify_signal() | menu_signals() | context_signal() | calwin_signal() | appsig |
                      (restart_ask ? 1UL << restart_ask->UserPort->mp_SigBit : 0) |
-                     prefsfile_signal() | commodity_signals() | server_signal() |
+                     prefsfile_signal() | themefile_signal() | commodity_signals() | server_signal() |
                      rexx_signal() | SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
@@ -1557,7 +1566,7 @@ static void run(void)
         if (server_events()) symbols_changed();
         if (rexx_events()) symbols_changed();
         if (got & appsig) get_apps();
-        if (got & prefsfile_signal()) settings_changed();
+        if (got & (prefsfile_signal() | themefile_signal())) settings_changed();
         if ((got & commodity_signals()) && !handle_commodity()) break;
         if (timer_running && CheckIO((struct IORequest *)timer)) {
             WaitIO((struct IORequest *)timer);

@@ -8,7 +8,8 @@
 ; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs, AppDbEditor
 ; to SYS:Tools, AppRun to C: if wanted, NetStatus beside BenchBar if wanted,
 ; and the desktop files to SYS:S/Applications. Desktop files that are there
-; already are kept: the user may have changed them.
+; already are kept: the user may have changed them. The same applies to the
+; themes in ENVARC:BenchBar/Themes.
 ;
 ; Languages: English is built in. Every translation is a drawer in Catalogs/;
 ; for a new one add its name to #langs and a choice to the question below.
@@ -108,6 +109,16 @@
         (P_COPYFILE (tackon "Applications" @each-name) "SYS:S/Applications"
             (select #l "Copying the entries of the start menu"
                        "Die Einträge des Startmenüs werden kopiert"))))
+
+; the themes
+(if (= (exists "ENVARC:BenchBar") 0)
+    (makedir "ENVARC:BenchBar"))
+(if (= (exists "ENVARC:BenchBar/Themes") 0)
+    (makedir "ENVARC:BenchBar/Themes"))
+(foreach "Themes" "#?.theme"
+    (if (= (exists (tackon "ENVARC:BenchBar/Themes" @each-name)) 0)
+        (P_COPYFILE (tackon "Themes" @each-name) "ENVARC:BenchBar/Themes"
+            (select #l "Copying the themes" "Die Themes werden kopiert"))))
 
 ; catalogs: English is built in, the system language is preselected
 (set #langs
