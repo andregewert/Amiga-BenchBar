@@ -34,7 +34,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu
 - **AppRun**: Shell command that lists and starts the programs
-- **NetStatus**: symbol beside the clock that shows whether there is a network connection
+- **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
+  which order they appear. **NetStatus** shows whether there is a network connection
 
 ## Requirements
 
@@ -47,7 +48,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 
 The script `Install` in the archive copies BenchBar to `SYS:WBStartup` or a drawer of your choice,
 BenchBarPrefs to `SYS:Prefs`, AppDb to `C:`, AppDbEditor to `SYS:Tools` and the entries of the start menu to
-`SYS:S/Applications`, and if wanted AppRun to `C:` and NetStatus beside BenchBar.
+`SYS:S/Applications`, the applets to `SYS:Tools/Applets`, and if wanted AppRun to `C:`.
 The themes go to `ENVARC:BenchBar/Themes`. Existing entries and themes are kept.
 
 ## Usage
@@ -94,7 +95,8 @@ Interval=250
 | `WindowKey` | key that activates the next visible window, with Shift the previous one; written as `MenuKey` | `ctrl tab` |
 | `Hints` | hints when the mouse rests on a window button or the clock | `yes` |
 | `QuickLaunch` | quick launch area beside the start button | `theme` (`yes`) |
-| `Symbols` | symbols of other programs beside the clock | `yes` |
+| `Symbols` | symbols of other programs beside the clock; without them the bar starts no applets, either | `yes` |
+| `Applets` | applets that start with the bar, in the order of their symbols, separated by commas; a `-` before the name: do not start it, but keep its place | empty |
 | `Attention` | highlight windows whose program reports that they need attention | `yes` |
 | `RecentApps` | recently used programs at the top of the start menu; `no` also deletes the stored list | `yes` |
 | `RecentCount` | how many of them (1–10) | `5` |
@@ -196,14 +198,23 @@ LAUNCH 'Clock'
 
 Your own programs use AppDb with `appdb/include/appdb.h` and `appdb/client/appdb_client.c`.
 
-## NetStatus
+## Applets
+
+Applets are in the drawer `Applets` beside BenchBar or in `SYS:Tools/Applets`. On the page "Applets" of
+BenchBarPrefs a check mark switches them on; "Move up" and "Move down" change the order, the first one is
+at the left. Applets that are switched on start and end with the bar. Symbols of other programs follow
+them, sorted by name.
+
+An applet of your own is a program with a symbol (`api/benchbar.h`) that is called like its file.
+
+### NetStatus
 
 NetStatus shows beside the clock whether there is a network connection. The hint names the interface
 and its address, the context menu offers "Check now" and "Quit". "Connected" means that an interface
 is active and has an address; whether the Internet can be reached is not checked.
 
-Start it from the Shell, the Workbench or `SYS:WBStartup`, before or after BenchBar. Options are
-tooltypes of the icon or arguments in the Shell:
+It also runs without BenchBarPrefs, started from the Shell or the Workbench. Options are tooltypes of
+its icon or arguments in the Shell, which have priority:
 
 | Option | Meaning | Default |
 |---|---|---|

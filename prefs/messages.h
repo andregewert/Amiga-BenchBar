@@ -50,7 +50,12 @@
 #define MSG_OWN_VALUE                45
 #define MSG_THEME_NONE               46
 #define MSG_THEME_FILE               47
-#define MSG_COUNT                    48
+#define MSG_PAGE_APPLETS             48
+#define MSG_NOTFOUND                 49
+#define MSG_NOAPPLETS                50
+#define MSG_UP                       51
+#define MSG_DOWN                     52
+#define MSG_COUNT                    53
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -82,7 +87,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Hide _automatically",
     "F_ont ",
     "Choose the font",
-    "S_ymbols beside the clock",
+    "Allow applets",
     "Hi_ghlight windows that need attention",
     "Show on the _buttons ",
     "Icons and text",
@@ -103,6 +108,11 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Own value",
     "None",
     "From a file",
+    "Applets",
+    "not found",
+    "No applets found",
+    "Mo_ve up",
+    "Mov_e down",
 };
 #endif
 

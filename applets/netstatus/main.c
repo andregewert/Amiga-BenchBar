@@ -5,6 +5,10 @@
  * "Connected" means that a network interface is up and has an address.
  * Whether anything can be reached through it is not tested.
  *
+ * Usually BenchBar starts it as one of its applets, see src/applets.h. That is
+ * a start from the Shell, so the tooltypes of the icon are read in every case;
+ * arguments replace them.
+ *
  * Arguments in the Shell and tooltypes:
  * - CLICK: AmigaDOS command for a click on the symbol; without it a click
  *   looks at the network at once
@@ -100,20 +104,30 @@ static BOOL read_args(void)
 }
 
 /**
- * @brief Read the tooltypes after a start from the Workbench.
- * @param msg The message of the Workbench.
+ * @brief Read the tooltypes of the program's icon, if it has one.
+ * @param msg The message of the Workbench, NULL after a start from the Shell.
  */
 static void read_tooltypes(const struct WBStartup *msg)
 {
+    char path[256];
+    const char *name = path;
     struct DiskObject *icon;
     const char *value;
     LONG number;
-    BPTR old;
+    BPTR old, drawer;
 
-    if (!msg || msg->sm_NumArgs < 1 || !(IconBase = OpenLibrary((STRPTR)"icon.library", 36)))
-        return;
-    old = CurrentDir(msg->sm_ArgList[0].wa_Lock);
-    if ((icon = GetDiskObject((STRPTR)msg->sm_ArgList[0].wa_Name))) {
+    if (msg) {
+        if (msg->sm_NumArgs < 1) return;
+        drawer = msg->sm_ArgList[0].wa_Lock;
+        name = (const char *)msg->sm_ArgList[0].wa_Name;
+    } else {
+        /* a resident program has no drawer */
+        if (!(drawer = GetProgramDir()) || !GetProgramName((STRPTR)path, sizeof path)) return;
+        name = (const char *)FilePart((STRPTR)path);
+    }
+    if (!(IconBase = OpenLibrary((STRPTR)"icon.library", 36))) return;
+    old = CurrentDir(drawer);
+    if ((icon = GetDiskObject((STRPTR)name))) {
         if ((value = (const char *)FindToolType((APTR)icon->do_ToolTypes, (STRPTR)"CLICK")))
             set_click(value);
         if ((value = (const char *)FindToolType((APTR)icon->do_ToolTypes, (STRPTR)"INTERVAL")) &&
@@ -299,8 +313,8 @@ int main(int argc, char **argv)
 {
     LONG result = BAR_NOMEM;
 
+    read_tooltypes(argc ? NULL : (const struct WBStartup *)argv);
     if (argc > 0 && !read_args()) return RETURN_ERROR;
-    if (!argc) read_tooltypes((const struct WBStartup *)argv);
     locale_open();
     if (open_timer()) result = run();
     bar_close(symbol);

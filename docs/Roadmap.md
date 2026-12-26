@@ -12,8 +12,8 @@ Wissen steht dann im Code.
   Leiste ist immer offen und zeigte ein veraltetes Bild, sobald sich dahinter etwas ändert; neu
   aufnehmen ginge nur, wenn sie sich kurz versteckt. Das wurde ausprobiert und verworfen: Fenster hinter der
   Leiste machen es unzuverlässig.
-- **Weitere Programme für den Infobereich:** z. B. Lautstärke oder freier Speicher. Vorbild ist
-  `tray/netstatus/`.
+- **Weitere Applets:** z. B. Lautstärke oder freier Speicher. Vorbild ist
+  `applets/netstatus/`.
 - **Theme-Editor:** eigenes Programm mit Farbwahl und Vorschau. Erst sinnvoll, wenn sich die Schlüssel der
   Themes nicht mehr ändern; bis dahin genügt ein Texteditor, die Leiste zeigt jede Änderung sofort.
 - **Fensterknöpfe gruppieren:** Bei Platzmangel teilen sich mehrere Fenster eines Programms einen

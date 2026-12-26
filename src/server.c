@@ -24,6 +24,7 @@
 /** The sizes in tray.h, which has no Amiga headers, have to be those of the interface. */
 typedef char sizes_match[BAR_SYMBOL_SIZE == MOTIF_SIZE && BAR_MENU_MAX == SYMBOL_ITEMS &&
                          BAR_NAME_SIZE == sizeof ((Symbol *)0)->name &&
+                         BAR_NAME_SIZE == APPLET_NAME_SIZE &&
                          BAR_HINT_SIZE == sizeof ((Symbol *)0)->hint &&
                          BAR_LABEL_SIZE == sizeof ((SymbolItem *)0)->label ? 1 : -1];
 
@@ -332,6 +333,11 @@ BOOL server_check(void)
 const Tray *server_tray(void)
 {
     return &tray;
+}
+
+void server_order(const AppletList *order)
+{
+    tray_order(&tray, order);
 }
 
 BOOL server_click(int i, const Box *box)

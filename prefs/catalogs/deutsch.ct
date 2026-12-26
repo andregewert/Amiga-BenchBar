@@ -90,7 +90,7 @@ MSG_ASL_FONT
 Schrift auswählen
 ;
 MSG_SYMBOLS
-Symb_ole neben der Uhr
+Applets erlauben
 ;
 MSG_ATTENTION
 _Fenster hervorheben, die sich melden
@@ -155,3 +155,18 @@ Ohne
 ;
 MSG_THEME_FILE
 Aus Datei
+;
+MSG_PAGE_APPLETS
+Applets
+;
+MSG_NOTFOUND
+nicht gefunden
+;
+MSG_NOAPPLETS
+Keine Applets gefunden
+;
+MSG_UP
+Nach oben
+;
+MSG_DOWN
+Nach unten

@@ -4,7 +4,7 @@
  *
  * A ReAction window. "Use" writes the settings file in ENV:, "Save" also the
  * one in ENVARC:. BenchBar watches the file, so both programs do not have to
- * know each other. Three pages with tabs keep the window low enough for small
+ * know each other. Four pages with tabs keep the window low enough for small
  * screens. A second start brings the open window to the front.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -24,6 +24,7 @@
 #include <gadgets/getfont.h>
 #include <gadgets/integer.h>
 #include <gadgets/layout.h>
+#include <gadgets/listbrowser.h>
 #include <gadgets/string.h>
 #include <images/bevel.h>
 #include <images/label.h>
@@ -42,6 +43,7 @@
 #include <proto/intuition.h>
 #include <proto/label.h>
 #include <proto/layout.h>
+#include <proto/listbrowser.h>
 #include <proto/string.h>
 #include <proto/utility.h>
 #include <proto/window.h>
@@ -49,6 +51,7 @@
 
 #include <string.h>
 
+#include "finder.h"
 #include "locale.h"
 #include "prefsfile.h"
 #include "save.h"
@@ -62,7 +65,7 @@
 #define PAGE_TOPBOT  6      /**< space above and below inside a page */
 #define ROW_SPACING  4      /**< space between the rows of a page */
 #define AREA_SPACING 6      /**< space between window border, pages and buttons */
-#define PAGES        3      /**< number of pages */
+#define PAGES        4      /**< number of pages */
 #define KEY_ESC      27     /**< character of Esc */
 
 /** What the choice for the font offers. */
@@ -85,6 +88,7 @@ struct Library *ClickTabBase = NULL;        /**< clicktab.gadget */
 struct Library *GetFileBase = NULL;         /**< getfile.gadget */
 struct Library *GetFontBase = NULL;         /**< getfont.gadget */
 struct Library *IntegerBase = NULL;         /**< integer.gadget */
+struct Library *ListBrowserBase = NULL;     /**< listbrowser.gadget */
 struct Library *StringBase = NULL;          /**< string.gadget */
 struct Library *CxBase = NULL;              /**< commodities.library or NULL */
 struct Library *LabelBase = NULL;           /**< label.image */
@@ -107,6 +111,7 @@ static const struct {
     { &GetFileBase,  "gadgets/getfile.gadget", 44 },
     { &GetFontBase,  "gadgets/getfont.gadget", 44 },
     { &IntegerBase,  "gadgets/integer.gadget", 44 },
+    { &ListBrowserBase, "gadgets/listbrowser.gadget", 44 },
     { &StringBase,   "gadgets/string.gadget", 44 },
     { &LabelBase,    "images/label.image", 44 }
 };
@@ -126,6 +131,9 @@ enum GadgetId {
     ID_HINTS,       /**< hints */
     ID_QUICK,       /**< quick launch */
     ID_SYMBOLS,     /**< symbols of other programs */
+    ID_APPLETS,     /**< list of the applets */
+    ID_UP,          /**< move the applet up */
+    ID_DOWN,        /**< move the applet down */
     ID_ATTENTION,   /**< windows that need attention */
     ID_CONTENT,     /**< what the buttons show */
     ID_BARWIDTH,    /**< width of the bar */
@@ -165,6 +173,12 @@ static Object *hints;           /**< checkbox: hints */
 static Object *quick;           /**< choice: quick launch */
 static Object *attention;       /**< checkbox: windows that need attention */
 static Object *symbols;         /**< checkbox: symbols of other programs */
+static Object *applet_list;     /**< list of the applets, with checkboxes */
+static Object *up;              /**< button: move the applet up, disabled if that is not possible */
+static Object *down;            /**< button: the same downwards */
+static struct List nodes;       /**< the lines of the list; they point to the names in #applets */
+static AppletList applets;      /**< the applets as the list shows them */
+static AppletList files;        /**< those that are there */
 static Object *menu_icons;      /**< choice: icons in the menu */
 static Object *recent;          /**< checkbox: recent applications in the menu */
 static Object *recent_count;    /**< number: how many, disabled without them */
@@ -432,12 +446,106 @@ static void free_tabs(void)
 }
 
 /**
+ * @brief Collect the applets.
+ *
+ * First those of the setting in their order, then the others that are there.
+ * One without a file is only kept while it is switched on.
+ *
+ * @param setting The setting.
+ */
+static void collect_applets(const char *setting)
+{
+    AppletList chosen;
+    int i;
+
+    find_applets(&files);
+    applets_read(setting, &chosen);
+    applets.count = 0;
+    for (i = 0; i < chosen.count; i++) {
+        const Applet *a = &chosen.applet[i];
+
+        if (a->on || applets_find(&files, a->name) >= 0) applets_add(&applets, a->name, a->on);
+    }
+    for (i = 0; i < files.count; i++) applets_add(&applets, files.applet[i].name, 0);
+}
+
+/** @brief Free the lines of the list, which must not have them any more. */
+static void free_nodes(void)
+{
+    if (nodes.lh_Head) FreeListBrowserList(&nodes);
+    NewList(&nodes);
+}
+
+/** @brief Make the lines of the list for the #applets. */
+static void make_nodes(void)
+{
+    struct Node *n;
+    int i;
+
+    free_nodes();
+    for (i = 0; i < applets.count; i++) {
+        const Applet *a = &applets.applet[i];
+        BOOL there = applets_find(&files, a->name) >= 0;
+
+        n = AllocListBrowserNode(2,
+            LBNA_CheckBox, TRUE,
+            LBNA_Checked, a->on,
+            LBNA_Column, 0, LBNCA_Text, (ULONG)a->name,
+            LBNA_Column, 1, LBNCA_Text, (ULONG)(there ? "" : S(MSG_NOTFOUND)),
+            TAG_DONE);
+        if (n) AddTail(&nodes, n);
+    }
+    if (applets.count) return;
+    n = AllocListBrowserNode(2,
+        LBNA_Column, 0, LBNCA_Text, (ULONG)S(MSG_NOAPPLETS),
+        LBNA_Column, 1, LBNCA_Text, (ULONG)"",
+        TAG_DONE);
+    if (n) AddTail(&nodes, n);
+}
+
+/** @brief Take over which applets are checked; the gadget changes that itself. */
+static void read_checks(void)
+{
+    struct Node *n;
+    int i = 0;
+
+    for (n = nodes.lh_Head; n->ln_Succ && i < applets.count; n = n->ln_Succ, i++) {
+        ULONG on = 0;
+
+        GetListBrowserNodeAttrs(n, LBNA_Checked, (ULONG)&on, TAG_DONE);
+        applets.applet[i].on = on != 0;
+    }
+}
+
+/**
+ * @brief Make the list of the applets.
+ * @return The gadget or NULL; see free_nodes().
+ */
+static Object *applet_field(void)
+{
+    static struct ColumnInfo columns[] = {
+        { 65, NULL, 0 }, { 35, NULL, 0 }, { -1, (STRPTR)~0, ~0UL }
+    };
+
+    return NewObject(LISTBROWSER_GetClass(), NULL,
+        GA_ID, ID_APPLETS,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        LISTBROWSER_ColumnInfo, (ULONG)columns,
+        LISTBROWSER_Labels, (ULONG)&nodes,
+        LISTBROWSER_ShowSelected, TRUE,
+        LISTBROWSER_Selected, -1,
+        LISTBROWSER_MinVisible, 5,
+        TAG_DONE);
+}
+
+/**
  * @brief Make the gadget with the tabs, which shows the #pages.
  * @return The gadget or NULL; see free_tabs().
  */
 static Object *tab_gadget(void)
 {
-    static const LONG names[PAGES] = { MSG_PAGE_LOOK, MSG_GROUP_BAR, MSG_GROUP_MENU };
+    static const LONG names[PAGES] = { MSG_PAGE_LOOK, MSG_GROUP_BAR, MSG_GROUP_MENU, MSG_PAGE_APPLETS };
     struct Node *node;
     LONG i;
 
@@ -574,6 +682,13 @@ static Object *build(const Settings *s)
     quick = theme_switch(ID_QUICK, s->quick);
     symbols = checkbox(ID_SYMBOLS, MSG_SYMBOLS, s->symbols != 0);
     attention = checkbox(ID_ATTENTION, MSG_ATTENTION, s->attention != 0);
+    collect_applets(s->applets);
+    make_nodes();
+    applet_list = applet_field();
+    up = button(ID_UP, MSG_UP);
+    if (up) SetAttrs(up, GA_Disabled, TRUE, TAG_DONE);
+    down = button(ID_DOWN, MSG_DOWN);
+    if (down) SetAttrs(down, GA_Disabled, TRUE, TAG_DONE);
     menu_icons = theme_switch(ID_MENUICONS, s->menu_icons);
     recent = checkbox(ID_RECENT, MSG_RECENT, s->recent != 0);
     recent_count = integer(ID_COUNT, s->recent_count, RECENT_COUNT_MIN, RECENT_COUNT_MAX, 1);
@@ -602,7 +717,6 @@ static Object *build(const Settings *s)
             ROW(auto_hide),
             ROW(hints),
             ROW(attention),
-            ROW(symbols),
             ROW(halves(clock_on, clock_date)),
             LABELLED_ROW(window_key, MSG_WINDOWKEY),
             LABELLED_ROW(halves(interval, filler()), MSG_INTERVAL),
@@ -613,6 +727,18 @@ static Object *build(const Settings *s)
             LABELLED_ROW(halves(recent_count, filler()), MSG_RECENTCOUNT),
             LABELLED_ROW(menu_key, MSG_MENUKEY),
             LAYOUT_AddChild, (ULONG)filler(),
+            TAG_DONE),
+        PAGE_Add, (ULONG)NewObject(LAYOUT_GetClass(), NULL, PAGE_GROUP,
+            ROW(symbols),
+            LAYOUT_AddChild, (ULONG)applet_list,
+            ROW(NewObject(LAYOUT_GetClass(), NULL,
+                LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
+                LAYOUT_AddChild, (ULONG)up,
+                CHILD_WeightedWidth, 0,
+                LAYOUT_AddChild, (ULONG)down,
+                CHILD_WeightedWidth, 0,
+                LAYOUT_AddChild, (ULONG)filler(),
+                TAG_DONE)),
             TAG_DONE),
         TAG_DONE);
     if (!pages) return NULL;
@@ -694,6 +820,39 @@ static void disable(Object *o, BOOL disabled)
     /* some classes, like getfont.gadget, only report that they have to be redrawn */
     if (SetPageGadgetAttrs((struct Gadget *)o, pages, win, NULL, GA_Disabled, disabled, TAG_DONE))
         RefreshPageGadget((struct Gadget *)o, pages, win, NULL);
+}
+
+/** @brief Enable the buttons that can move the selected applet. */
+static void update_buttons(void)
+{
+    LONG i = get(applet_list, LISTBROWSER_Selected);
+
+    if (i >= applets.count) i = -1;     /* the line that says that there are none */
+    disable(up, i < 1);
+    disable(down, i < 0 || i == applets.count - 1);
+}
+
+/**
+ * @brief Move the selected applet.
+ * @param step -1 for up, 1 for down.
+ */
+static void move_applet(int step)
+{
+    LONG i = get(applet_list, LISTBROWSER_Selected);
+
+    if (i < 0 || i >= applets.count) return;
+    read_checks();
+    /* the lines must not change while the gadget has them */
+    SetPageGadgetAttrs((struct Gadget *)applet_list, pages, win, NULL, LISTBROWSER_Labels, ~0UL, TAG_DONE);
+    i = applets_move(&applets, i, step);
+    make_nodes();
+    if (SetPageGadgetAttrs((struct Gadget *)applet_list, pages, win, NULL,
+                           LISTBROWSER_Labels, (ULONG)&nodes,
+                           LISTBROWSER_Selected, i,
+                           LISTBROWSER_MakeVisible, i,
+                           TAG_DONE))
+        RefreshPageGadget((struct Gadget *)applet_list, pages, win, NULL);
+    update_buttons();
 }
 
 /**
@@ -790,6 +949,8 @@ static BOOL store(BOOL permanent)
     s.recent_count = get(recent_count, INTEGER_Number);
     s.clock = get(clock_on, CHECKBOX_Checked) != 0;
     s.clock_date = get(clock_date, CHECKBOX_Checked) != 0;
+    read_checks();
+    applets_write(&applets, s.applets);
     get_font(s.font);
     get_theme(s.theme);
     if (!get_key(menu_key, s.menu_key) || !get_key(window_key, s.window_key)) return FALSE;
@@ -841,6 +1002,9 @@ static BOOL handle(Object *window)
             case ID_THEME:
                 gfRequestFile(theme, win);
                 break;
+            case ID_APPLETS: update_buttons(); break;
+            case ID_UP: move_applet(-1); break;
+            case ID_DOWN: move_applet(1); break;
             case ID_RECENT:
                 disable(recent_count, !get(recent, CHECKBOX_Checked));
                 break;
@@ -868,6 +1032,7 @@ static BOOL run(void)
     prefsfile_read(&s);
     if (!(root = build(&s))) {
         free_tabs();
+        free_nodes();
         return FALSE;
     }
     window = NewObject(WINDOW_GetClass(), NULL,
@@ -884,6 +1049,7 @@ static BOOL run(void)
     if (!window) {
         DisposeObject(root);
         free_tabs();
+        free_nodes();
         return FALSE;
     }
     if ((win = (struct Window *)DoMethod(window, WM_OPEN))) {
@@ -900,6 +1066,7 @@ static BOOL run(void)
     }
     DisposeObject(window);
     free_tabs();
+    free_nodes();
     return got != 0;
 }
 

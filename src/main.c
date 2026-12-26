@@ -45,6 +45,7 @@
 #include <string.h>
 
 #include "appdb.h"
+#include "applets.h"
 #include "appmatch.h"
 #include "benchbar.h"
 #include "backdrop.h"
@@ -100,6 +101,7 @@ static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION
 
 static Settings chosen;             /**< the user's settings as in the file */
 static Settings settings;           /**< the same with the suggestions of the theme */
+static AppletList applets;          /**< the applets as last carried out */
 static LONG shell_interval;         /**< argument INTERVAL, 0 if it was not given */
 
 static struct MsgPort port;         /**< public port, finds a running bar */
@@ -423,6 +425,7 @@ static void close_bar(void)
 
 static LONG attention(const void *window, BOOL on);
 static LONG program_attention(const char *name, BOOL on);
+static void end_applets(const AppletList *wanted);
 
 /**
  * @brief Open libraries, timer, notifications and the bar.
@@ -478,6 +481,7 @@ static void cleanup(void)
 {
     close_bar();
     rexx_close();
+    end_applets(NULL);
     server_close();
     icons_exit();
     prefsfile_close();
@@ -1126,8 +1130,9 @@ static void tick(void)
  * @param own Its path in the drawer of the bar.
  * @param installed Its path after the installation.
  * @param args Its arguments, at most 250 characters.
+ * @return FALSE if it could not be started.
  */
-static void start_tool(const char *own, const char *installed, const char *args)
+static BOOL run_tool(const char *own, const char *installed, const char *args)
 {
     const char *names[2];
     char command[512];
@@ -1147,9 +1152,74 @@ static void start_tool(const char *own, const char *installed, const char *args)
         if (!ok) continue;
         strcat(command, "\" ");
         strcat(command, args);
-        if (system_command(command)) return;
+        if (system_command(command)) return TRUE;
     }
-    DisplayBeep(screen);
+    return FALSE;
+}
+
+/**
+ * @brief The same as run_tool(), with a flash of the screen if it fails.
+ * @param own See there.
+ * @param installed See there.
+ * @param args See there.
+ */
+static void start_tool(const char *own, const char *installed, const char *args)
+{
+    if (!run_tool(own, installed, args)) DisplayBeep(screen);
+}
+
+/**
+ * @brief End the applets that the bar shall not start any more.
+ *
+ * They end because their symbol is removed, see api/benchbar.h.
+ *
+ * @param wanted The new list, NULL to end all that are switched on.
+ */
+static void end_applets(const AppletList *wanted)
+{
+    int i, k;
+
+    for (i = 0; i < applets.count; i++) {
+        const Applet *a = &applets.applet[i];
+
+        if (!a->on) continue;
+        k = wanted ? applets_find(wanted, a->name) : -1;
+        if (k >= 0 && wanted->applet[k].on) continue;
+        if ((k = tray_applet(server_tray(), a->name)) >= 0) server_remove(k);
+    }
+}
+
+/**
+ * @brief Carry out the setting for the applets: end, start and sort them.
+ *
+ * Also starts those that the user has ended meanwhile. One that is just
+ * starting has no symbol yet and may be started twice; the second one finds
+ * the symbol of the first and ends.
+ */
+static void update_applets(void)
+{
+    AppletList wanted;
+    int i;
+
+    applets_read(settings.applets, &wanted);
+    end_applets(&wanted);
+    applets = wanted;
+    server_order(&applets);
+    symbols_changed();
+    /* without symbols they would be of no use */
+    for (i = 0; settings.symbols && i < applets.count; i++) {
+        const Applet *a = &applets.applet[i];
+        char own[sizeof APPLETS_OWN + APPLET_NAME_SIZE];
+        char installed[sizeof APPLETS_DRAWER + APPLET_NAME_SIZE];
+
+        if (!a->on || tray_applet(server_tray(), a->name) >= 0) continue;
+        strcpy(own, APPLETS_OWN);
+        strcat(own, a->name);
+        strcpy(installed, APPLETS_DRAWER);
+        strcat(installed, a->name);
+        /* no complaint about one that is missing: this happens at every start */
+        run_tool(own, installed, "");
+    }
 }
 
 /** @brief Open the settings. */
@@ -1555,6 +1625,7 @@ static void run(void)
 
     update(TRUE);
     connect_appdb();
+    update_applets();
     start_timer();
     while (!(got & SIGBREAKF_CTRL_C)) {
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
@@ -1576,6 +1647,7 @@ static void run(void)
         if (got & appsig) get_apps();
         if (got & themefile_signal()) restyle = TRUE;   /* perhaps only a picture is another one */
         if (got & (prefsfile_signal() | themefile_signal())) settings_changed();
+        if (got & prefsfile_signal()) update_applets();
         if ((got & commodity_signals()) && !handle_commodity()) break;
         if (timer_running && CheckIO((struct IORequest *)timer)) {
             WaitIO((struct IORequest *)timer);

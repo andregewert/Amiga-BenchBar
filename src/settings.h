@@ -11,7 +11,7 @@
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
  * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
- * Theme (a name or path, may be empty), BarWidth (percent), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
+ * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
  *
  * ButtonContent, BarWidth, BarPosition, MenuIcons, ButtonWidth, QuickLaunch and
  * Font may also have the value "theme", which is their default: the theme
@@ -21,6 +21,8 @@
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
+
+#include "applets.h"
 
 #define SETTING_THEME    (-1)   /**< a number or choice: as the theme suggests */
 #define FONT_THEME       "theme"    /**< Settings.font: as the theme suggests */
@@ -81,6 +83,7 @@ typedef struct Settings {
     char menu_key[HOTKEY_SIZE];   /**< key for the start menu, description for
                                          commodities.library, "" for none */
     char window_key[HOTKEY_SIZE];   /**< key for the next window, the same way */
+    char applets[APPLETS_SIZE];     /**< applets that the bar starts, and their order, see applets.h */
     char theme[THEME_SIZE]; /**< name or path of the theme, "" for none, see themefile_read() */
     char font[FONT_SIZE];           /**< font, "" for that of the screen, #FONT_THEME; see settings_font() (T) */
 } Settings;

@@ -58,6 +58,12 @@ BOOL server_check(void);
 const Tray *server_tray(void);
 
 /**
+ * @brief Set the order of the symbols.
+ * @param order The names that come first, copied, see tray_order().
+ */
+void server_order(const AppletList *order);
+
+/**
  * @brief Tell the program that its symbol was clicked, or carry out the
  *        command of a script's symbol.
  * @param i Place of the symbol.

@@ -35,7 +35,8 @@ In Entwicklung.
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs
 - **AppRun**: Shell-Befehl zum Auflisten und Starten der Programme
-- **NetStatus**: Symbol neben der Uhr, das zeigt, ob eine Netzwerkverbindung besteht
+- **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
+  sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht
 
 ## Voraussetzungen
 
@@ -48,7 +49,7 @@ In Entwicklung.
 
 Das Skript `Install` im Archiv kopiert BenchBar nach `SYS:WBStartup` oder in eine Schublade nach Wahl,
 BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:`, AppDbEditor nach `SYS:Tools` und die Einträge des Startmenüs nach
-`SYS:S/Applications`, auf Wunsch auch AppRun nach `C:` und NetStatus neben BenchBar.
+`SYS:S/Applications`, die Applets nach `SYS:Tools/Applets`, auf Wunsch auch AppRun nach `C:`.
 Die Themes kommen nach `ENVARC:BenchBar/Themes`. Vorhandene Einträge und Themes bleiben erhalten.
 
 ## Benutzung
@@ -96,7 +97,8 @@ Interval=250
 | `WindowKey` | Taste, die das nächste sichtbare Fenster aktiviert, mit Shift das vorige; Schreibweise wie `MenuKey` | `ctrl tab` |
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
 | `QuickLaunch` | Schnellstart neben dem Startknopf | `theme` (`yes`) |
-| `Symbols` | Symbole anderer Programme neben der Uhr | `yes` |
+| `Symbols` | Symbole anderer Programme neben der Uhr; ohne sie startet die Leiste auch keine Applets | `yes` |
+| `Applets` | Applets, die mit der Leiste starten, in der Reihenfolge ihrer Symbole, durch Kommas getrennt; ein `-` vor dem Namen: nicht starten, aber den Platz merken | leer |
 | `Attention` | Fenster hervorheben, für die ihr Programm Aufmerksamkeit verlangt | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
 | `RecentCount` | wie viele davon (1–10) | `5` |
@@ -200,15 +202,24 @@ LAUNCH 'Clock'
 
 Eigene Programme benutzen AppDb über `appdb/include/appdb.h` und `appdb/client/appdb_client.c`.
 
-## NetStatus
+## Applets
+
+Applets liegen in der Schublade `Applets` neben BenchBar oder in `SYS:Tools/Applets`. Auf der Seite
+„Applets“ von BenchBarPrefs schaltet ein Häkchen sie ein; „Nach oben“ und „Nach unten“ ändern die
+Reihenfolge, das oberste steht ganz links. Eingeschaltete Applets starten und enden mit der Leiste.
+Symbole anderer Programme folgen dahinter, nach Namen sortiert.
+
+Ein eigenes Applet ist ein Programm mit einem Symbol (`api/benchbar.h`), das so heißt wie seine Datei.
+
+### NetStatus
 
 NetStatus zeigt neben der Uhr, ob eine Netzwerkverbindung besteht. Der Hilfetext nennt die
 Schnittstelle und ihre Adresse, das Kontextmenü bietet „Neu abfragen“ und „Beenden“. „Verbunden“
 heißt, dass eine Schnittstelle aktiv ist und eine Adresse hat; ob das Internet erreichbar ist, wird
 nicht geprüft.
 
-Start aus der Shell, von der Workbench oder in `SYS:WBStartup`, vor oder nach BenchBar. Optionen sind
-Tooltypes des Icons oder Argumente in der Shell:
+Es läuft auch ohne Eintrag in BenchBarPrefs, gestartet aus der Shell oder von der Workbench. Optionen
+sind Tooltypes seines Icons oder Argumente in der Shell, die Vorrang haben:
 
 | Option | Bedeutung | Vorgabe |
 |---|---|---|

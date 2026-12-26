@@ -39,6 +39,17 @@
  * - After #BAR_GONE_REMOVED the user does not want to see the symbol any more.
  *   A program that is only useful with its symbol should end.
  *
+ * Applets: BenchBar can start such a program itself, if its file is in the
+ * drawer Applets beside BenchBar or in SYS:Tools/Applets. The user chooses in
+ * BenchBarPrefs which ones are started and in which order they are shown. For
+ * this
+ * - the symbol has the name of the file, shorter than #BAR_NAME_SIZE and
+ *   without a comma;
+ * - the program is started like from the Shell, without arguments. If it has
+ *   tooltypes, it should read them nevertheless;
+ * - it ends after #BAR_GONE_REMOVED, which it also gets when it is switched
+ *   off or BenchBar ends, and if bar_open() fails with #BAR_EXISTS.
+ *
  * Scripts use the ARexx port BENCHBAR instead, see src/rexx.h.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -160,7 +171,7 @@ struct BarSymbol;
  * then, too, and the symbol appears once they are switched on.
  *
  * @param name Name of the symbol, not empty. It has to be unique, and the
- *             symbols are sorted by it.
+ *             symbols are sorted by it, after those of the applets.
  * @param tags The attributes, may be NULL.
  * @param[out] result Why it failed (enum BarResult), may be NULL.
  * @return The symbol, for bar_close(), or NULL.

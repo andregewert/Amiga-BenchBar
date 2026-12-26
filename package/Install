@@ -1,13 +1,13 @@
 ;
 ; $VER: Install_BenchBar 0.1 (25.12.2026)
 ; Installer script for BenchBar, BenchBarPrefs, AppDb, AppDbEditor, AppRun and
-; NetStatus
+; the applets
 ; Copyright (c) 2026 André Gewert, MIT License
 ;
 ; BenchBar goes to SYS:WBStartup or a drawer of the user's choice, AppDb to
 ; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs, AppDbEditor
-; to SYS:Tools, AppRun to C: if wanted, NetStatus beside BenchBar if wanted,
-; and the desktop files to SYS:S/Applications. Desktop files that are there
+; to SYS:Tools, the applets to SYS:Tools/Applets, AppRun to C: if wanted, and
+; the desktop files to SYS:S/Applications. Desktop files that are there
 ; already are kept: the user may have changed them. The same applies to the
 ; themes in ENVARC:BenchBar/Themes.
 ;
@@ -91,15 +91,17 @@
         (default 1))
     (P_COPYFILE "AppRun" "C:" (select #l "Copying AppRun to C:" "AppRun wird nach C: kopiert")))
 
-(if (askbool
-        (prompt (select #l
-            "Should NetStatus be installed beside BenchBar? It shows next to the clock whether there is a network connection."
-            "Soll NetStatus neben BenchBar installiert werden? Es zeigt neben der Uhr, ob eine Netzwerkverbindung besteht."))
-        (help @askbool-help)
-        (default 1))
+; the applets; their icons may have tooltypes of the user, so they are kept
+(if (= (exists "SYS:Tools/Applets") 0)
     (
-        (P_COPYFILE "NetStatus" #dest (select #l "Copying NetStatus" "NetStatus wird kopiert"))
-        (P_ICON "NetStatus" #dest)))
+        (makedir "SYS:Tools/Applets")
+        (P_ICON "Applets" "SYS:Tools")))
+(foreach "Applets" "~(#?.info)"
+    (
+        (P_COPYFILE (tackon "Applets" @each-name) "SYS:Tools/Applets"
+            (select #l "Copying the applets" "Die Applets werden kopiert"))
+        (if (= (exists (tackon "SYS:Tools/Applets" (cat @each-name ".info"))) 0)
+            (P_ICON (tackon "Applets" @each-name) "SYS:Tools/Applets"))))
 
 ; the entries of the start menu
 (if (= (exists "SYS:S/Applications") 0)
@@ -155,5 +157,5 @@
 
 (exit
     (select #l
-        "BenchBar has been installed. Start it with a double click, or reboot if it is in WBStartup. If an older version is running, end it before."
-        "BenchBar ist installiert. Starten Sie es mit einem Doppelklick, oder starten Sie den Rechner neu, wenn es in WBStartup liegt. Eine laufende ältere Version bitte vorher beenden."))
+        "BenchBar has been installed. Start it with a double click, or reboot if it is in WBStartup. If an older version is running, end it before. Applets like NetStatus are switched on in BenchBarPrefs."
+        "BenchBar ist installiert. Starten Sie es mit einem Doppelklick, oder starten Sie den Rechner neu, wenn es in WBStartup liegt. Eine laufende ältere Version bitte vorher beenden. Applets wie NetStatus schalten Sie in BenchBarPrefs ein."))

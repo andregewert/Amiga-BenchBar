@@ -9,6 +9,7 @@
 #ifndef TRAY_H
 #define TRAY_H
 
+#include "applets.h"
 #include "image.h"
 #include "layout.h"
 #include "motifs.h"
@@ -57,7 +58,8 @@ typedef struct Symbol {
 /** All symbols. */
 typedef struct Tray {
     int count;                          /**< their number */
-    Symbol *symbol[TRAY_MAX];           /**< the symbols, sorted by name */
+    Symbol *symbol[TRAY_MAX];           /**< the symbols, sorted */
+    AppletList order;                   /**< those that come first, see tray_order() */
 } Tray;
 
 /**
@@ -67,6 +69,14 @@ typedef struct Tray {
  * @return Its place, #TRAY_FULL or #TRAY_EXISTS.
  */
 int tray_add(Tray *t, Symbol *s);
+
+/**
+ * @brief Set the order of the symbols.
+ * @param t The symbols; they are sorted anew.
+ * @param order The names that come first, copied. All others follow, sorted by
+ *              their names.
+ */
+void tray_order(Tray *t, const AppletList *order);
 
 /**
  * @brief Find a symbol.
@@ -83,6 +93,14 @@ int tray_find(const Tray *t, unsigned long number);
  * @return Its place or -1.
  */
 int tray_named(const Tray *t, const char *name);
+
+/**
+ * @brief Find the symbol of an applet.
+ * @param t The symbols.
+ * @param name Name of the applet; its case does not matter.
+ * @return Its place or -1.
+ */
+int tray_applet(const Tray *t, const char *name);
 
 /**
  * @brief Remove a symbol.

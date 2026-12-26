@@ -20,7 +20,8 @@ NAME = 'BenchBar'
 DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
-PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun', 'NetStatus')
+PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
+APPLETS = ('NetStatus',)
 
 
 def main():
@@ -30,10 +31,12 @@ def main():
 
     for name in PROGRAMS:
         copy(b('bin', name), os.path.join(PKG, name))
+    for name in APPLETS:
+        copy(b('bin', 'Applets', name), os.path.join(PKG, 'Applets', name))
     # not all of bin/: it may hold files of a test on the Amiga
     languages = sorted(f[:-3] for f in os.listdir(b('catalogs')) if f.endswith('.ct'))
     for lang in languages:
-        for name in PROGRAMS:
+        for name in PROGRAMS + APPLETS:
             copy(b('bin', 'Catalogs', lang, name + '.catalog'),
                  os.path.join(PKG, 'Catalogs', lang, name + '.catalog'))
     for d in (b('appdb', 'examples'), b('appdb', 'editor'), b('prefs')):
@@ -49,7 +52,7 @@ def main():
 
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
-    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'tray', 'test', 'themes', 'tools', 'catalogs', 'package'):
+    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package'):
         copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
@@ -62,14 +65,14 @@ def main():
              ('BenchBar', 'benchbar', WBTOOL, dict(stack=32768, tooltypes=('DONOTWAIT',))),
              ('AppDb', 'appdb', WBTOOL, dict(stack=16384, tooltypes=('DONOTWAIT',))),
              ('AppDbEditor', 'editor', WBTOOL, dict(stack=32768)),
-             ('NetStatus', 'netstatus', WBTOOL,
+             ('Applets/NetStatus', 'netstatus', WBTOOL,
               dict(stack=16384, tooltypes=('DONOTWAIT', '(CLICK=SYS:Utilities/Clock)', '(INTERVAL=5)'))),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),
              ('Docs/README.md', 'readme', WBPROJECT, mv),
              ('Docs/README.de.md', 'readme', WBPROJECT, mv)]
-    for d in ['Applications', 'Catalogs', 'Docs', 'Icons', 'Source', 'Themes'] + ['Catalogs/' + l for l in languages]:
+    for d in ['Applets', 'Applications', 'Catalogs', 'Docs', 'Icons', 'Source', 'Themes'] + ['Catalogs/' + l for l in languages]:
         icons.append((d, 'drawer', WBDRAWER, {}))
     # the drawer is called like the program, whose icon is BenchBar.info
     package_icons(PKG, NAME, icons, DRAWER_ICON)

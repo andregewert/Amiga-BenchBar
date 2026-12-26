@@ -47,7 +47,8 @@ static const Key keys[] = {
     { "Attention",   offsetof(Settings, attention), 0, 0, NULL, 0 },
     { "BarWidth",    offsetof(Settings, bar_width), BAR_WIDTH_MIN, BAR_WIDTH_MAX, NULL, 1 },
     { "BarPosition", offsetof(Settings, bar_position), CHOICE, POSITION_COUNT, position_words, 1 },
-    { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL, 0 }
+    { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL, 0 },
+    { "Applets",     offsetof(Settings, applets), TEXT, APPLETS_SIZE, NULL, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -72,6 +73,7 @@ void settings_defaults(Settings *s)
     strcpy(s->window_key, "ctrl tab");
     strcpy(s->font, FONT_THEME);
     s->theme[0] = 0;
+    s->applets[0] = 0;
 }
 
 /**

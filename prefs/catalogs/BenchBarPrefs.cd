@@ -94,7 +94,7 @@ MSG_ASL_FONT (//)
 Choose the font
 ;
 MSG_SYMBOLS (//)
-S_ymbols beside the clock
+Allow applets
 ;
 MSG_ATTENTION (//)
 Hi_ghlight windows that need attention
@@ -159,3 +159,19 @@ None
 ;
 MSG_THEME_FILE (//)
 From a file
+;
+MSG_PAGE_APPLETS (//)
+Applets
+;
+; the applet is in the settings, but its file is missing
+MSG_NOTFOUND (//)
+not found
+;
+MSG_NOAPPLETS (//)
+No applets found
+;
+MSG_UP (//)
+Mo_ve up
+;
+MSG_DOWN (//)
+Mov_e down

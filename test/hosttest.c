@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "applets.h"
 #include "appmatch.h"
 #include "calendar.h"
 #include "image.h"
@@ -243,6 +244,54 @@ static void test_tray(void)
     CHECK(!symbol_push(&s[0], &e));
     for (i = 0; i < SYMBOL_EVENTS; i++) CHECK(symbol_pop(&s[0], &e) && e.value == (unsigned)i);
     CHECK(!symbol_pop(&s[0], &e));
+}
+
+/** @brief The setting for the applets, and the order of their symbols. */
+static void test_applets(void)
+{
+    static Symbol s[4];
+    static Tray t;
+    static const char *const names[4] = { "Alpha", "Clock", "NetStatus", "Zulu" };
+    AppletList l;
+    char text[APPLETS_SIZE], name[APPLET_NAME_SIZE + 1];
+    int i;
+
+    applets_read(" NetStatus , -Clock,, - ,netstatus,Two Words,"
+                 "ThisNameIsFarTooLongForTheNameOfASymbol", &l);
+    CHECK(l.count == 3 && l.applet[0].on && !l.applet[1].on && l.applet[2].on);
+    applets_write(&l, text);
+    CHECK(!strcmp(text, "NetStatus,-Clock,Two Words"));
+    CHECK(applets_find(&l, "CLOCK") == 1 && applets_find(&l, "Clock2") == -1);
+    CHECK(applets_same("\xDChr", "\xFChr") && !applets_same("a\xD7", "a\xF7"));
+    CHECK(applets_move(&l, 0, -1) == 0 && applets_move(&l, 2, 1) == 2);
+    CHECK(applets_move(&l, 2, -1) == 1 && !strcmp(l.applet[2].name, "Clock") && !l.applet[2].on);
+    CHECK(!applets_add(&l, "a,b", 1) && !applets_add(&l, "-a", 1) && !applets_add(&l, "", 1) &&
+          !applets_add(&l, "a ", 1) && !applets_add(&l, "clock", 1) && l.count == 3);
+    applets_read("", &l);
+    CHECK(!l.count);
+    applets_write(&l, text);
+    CHECK(!*text);
+
+    /* the longest setting just fits */
+    for (i = 0; i <= APPLET_MAX; i++) {
+        memset(name, 'a' + i, APPLET_NAME_SIZE);
+        name[APPLET_NAME_SIZE - 1] = 0;
+        CHECK(applets_add(&l, name, 0) == (i < APPLET_MAX));
+    }
+    applets_write(&l, text);
+    CHECK(strlen(text) == APPLETS_SIZE - 1);
+    applets_read(text, &l);
+    CHECK(l.count == APPLET_MAX && !l.applet[APPLET_MAX - 1].on);
+
+    for (i = 0; i < 4; i++) strcpy(s[i].name, names[i]);
+    applets_read("Zulu,Missing,-Clock", &l);
+    tray_order(&t, &l);
+    for (i = 0; i < 4; i++) CHECK(tray_add(&t, &s[i]) >= 0);
+    CHECK(t.symbol[0] == &s[3] && t.symbol[1] == &s[1] && t.symbol[2] == &s[0] && t.symbol[3] == &s[2]);
+    CHECK(tray_applet(&t, "zulu") == 0 && tray_applet(&t, "Missing") == -1);
+    applets_read("NetStatus,Alpha", &l);
+    tray_order(&t, &l);
+    CHECK(t.count == 4 && t.symbol[0] == &s[2] && t.symbol[1] == &s[0] && t.symbol[2] == &s[1] && t.symbol[3] == &s[3]);
 }
 
 /** @brief Categories of the start menu. */
@@ -591,6 +640,8 @@ static void test_settings(void)
     CHECK(!strcmp(s.menu_key, "alt f1"));
     settings_parse("MenuKey=1234567890123456789012345678901234567890123456789012345678901234", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
+    settings_parse("applets = NetStatus,-Two Words", &s);
+    CHECK(!strcmp(s.applets, "NetStatus,-Two Words"));
     settings_parse("MenuKey=", &s);
     CHECK(!s.menu_key[0]);
     settings_parse("# AlwaysOnTop=yes\n; x\n\n alwaysontop = No \r\nINTERVAL=1000\n"
@@ -625,7 +676,7 @@ static void test_settings(void)
                         "AlwaysOnTop=yes\nButtonContent=theme\nButtonWidth=theme\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
                         "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=theme\nAutoHide=no\nFont=theme\nSymbols=yes\nAttention=yes\n"
-                        "BarWidth=theme\nBarPosition=theme\nTheme=\n"));
+                        "BarWidth=theme\nBarPosition=theme\nTheme=\nApplets=\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -781,6 +832,7 @@ int main(void)
     test_next();
     test_layout();
     test_tray();
+    test_applets();
     test_startmenu();
     test_menuview();
     test_recent();
