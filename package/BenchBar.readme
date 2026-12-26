@@ -54,7 +54,8 @@ Recommended: screennotify.library 1.0 by Stefan Becker (Aminet,
 ScreenNotify). Without it a running BenchBar keeps the Workbench screen
 open, for example when the screen mode is changed.
 
-More in Docs/README.md. The sources are included.
+More in Docs/README.md. Developer/ has the interfaces for programs and
+ARexx scripts, with a guide and examples. The sources are included.
 
 History
 -------
@@ -115,7 +116,8 @@ Empfohlen: screennotify.library 1.0 von Stefan Becker (Aminet,
 ScreenNotify). Ohne sie hält ein laufendes BenchBar den
 Workbench-Bildschirm offen, zum Beispiel beim Ändern des Bildschirmmodus.
 
-Mehr in Docs/README.de.md. Die Quellen liegen bei.
+Mehr in Docs/README.de.md. In Developer/ liegen die Schnittstellen für
+Programme und ARexx-Skripte mit Guide und Beispielen. Die Quellen liegen bei.
 
 Versionsgeschichte
 ------------------

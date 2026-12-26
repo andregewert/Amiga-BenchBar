@@ -4,7 +4,14 @@
  *        windows that need attention.
  *
  * A program compiles benchbar_client.c along and calls its functions. They
- * hide the messages that are described further below.
+ * hide the messages that are described further below. With bebbo's gcc, for
+ * example, for the program SymbolTest:
+ *
+ * @code
+ * m68k-amigaos-gcc -noixemul -IC -o SymbolTest Examples/SymbolTest.c C/benchbar_client.c
+ * @endcode
+ *
+ * The use of a symbol:
  *
  * @code
  * static const struct BarMenuItem menu[] = { { 1, "Quit", FALSE }, { 0, NULL, FALSE } };
@@ -50,7 +57,7 @@
  * - it ends after #BAR_GONE_REMOVED, which it also gets when it is switched
  *   off or BenchBar ends, and if bar_open() fails with #BAR_EXISTS.
  *
- * Scripts use the ARexx port BENCHBAR instead, see src/rexx.h.
+ * Scripts use the ARexx port BENCHBAR instead, see benchbar_rexx.h.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.

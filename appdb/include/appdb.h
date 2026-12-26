@@ -3,8 +3,8 @@
  * @brief Interface of AppDb, the database of installed applications.
  *
  * AppDb is a commodity that reads the desktop files of the applications
- * drawer and watches it. Programs link appdb/client/appdb_client.c and use
- * the functions below; dos.library has to be open (DOSBase).
+ * drawer and watches it. Programs compile appdb_client.c along and use the
+ * functions below; dos.library has to be open (DOSBase).
  *
  * @code
  * const AppList *apps = appdb_get(1UL << sigbit);   // NULL: AppDb is not running

@@ -2,17 +2,7 @@
  * @file rexx.h
  * @brief ARexx port of AppDb, for scripts.
  *
- * The port is called APPDB. Commands (upper or lower case):
- * - LIST: the names of all applications in RESULT, one per line. The names
- *   are those of the desktop files without ".desktop".
- * - LIST stem: sets stem.COUNT and, from 0 on, stem.n.ID, stem.n.NAME,
- *   stem.n.COMMENT, stem.n.PROGRAM and stem.n.CATEGORIES.
- * - LAUNCH id: starts an application.
- * - RESCAN: reads the drawer again; the reply comes when this is done.
- * - QUIT: ends AppDb.
- *
- * RC is 0, 5 if there is no such application, or 10 for all other errors.
- * Programs should use the faster interface of appdb.h.
+ * The commands are described in appdb_rexx.h.
  */
 #ifndef REXX_H
 #define REXX_H
@@ -20,8 +10,6 @@
 #include <exec/types.h>
 
 #include "applist.h"
-
-#define REXX_PORT "APPDB"   /**< name of the port */
 
 /** What a script wants. */
 typedef enum RexxCommand {

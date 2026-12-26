@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "desktop.h"
+#include "appdb_rexx.h"
 #include "rexx.h"
 
 #define MAX_COMMAND 256     /**< longest command */
@@ -33,9 +34,9 @@ BOOL rexx_open(void)
     BOOL free;
 
     if (!(port = CreateMsgPort())) return FALSE;
-    port->mp_Node.ln_Name = (char *)REXX_PORT;
+    port->mp_Node.ln_Name = (char *)APPDB_REXX_PORT;
     Forbid();
-    if ((free = !FindPort((STRPTR)REXX_PORT))) AddPort(port);
+    if ((free = !FindPort((STRPTR)APPDB_REXX_PORT))) AddPort(port);
     Permit();
     if (!free) {
         DeleteMsgPort(port);

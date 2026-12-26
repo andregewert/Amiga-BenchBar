@@ -50,6 +50,9 @@ PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o finder.o settings.o applets.o p
 HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h api/*.h applets/*/*.h) $(DEVKIT)/src/natsort.h \
            src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h applets/sysmeter/messages.h
 
+# the public interfaces, described in BenchBar.guide
+DEVHEADERS := api/benchbar.h api/benchbar_rexx.h appdb/include/appdb.h appdb/include/applist.h appdb/include/appdb_rexx.h
+
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
 CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDb.catalog) \
@@ -341,6 +344,12 @@ $(eval $(call DOXYGEN_DOCS,docs-clocks,PolarClock and BinaryClock,0.1,applets/cl
 $(eval $(call DOXYGEN_DOCS,docs-sysmeter,SysMeter,0.1,applets/sysmeter applets/common,$(B)/docs-sysmeter))
 $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h src/applets.h,$(B)/docs-prefs))
 
+# reference for developers, for the archive (its files are together in one
+# drawer there, so the paths are left out)
+$(eval $(call DOXYGEN_GUIDE,guide-all,BenchBar,0.1 (25.12.2026),$(DEVHEADERS),$(B)/BenchBar.guide))
+guide: guide-all
+	@sed -i 's|appdb/include/||g; s|api/benchbar|benchbar|g' $(B)/BenchBar.guide
+
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
 icons:
 	python3 tools/icons.py
@@ -355,10 +364,10 @@ patterns:
 	python3 tools/patterns.py themes/Patterns
 
 # Aminet archive dist/BenchBar.lha and dist/BenchBar.readme (tools/mkdist.py)
-dist: all
+dist: all guide
 	python3 tools/mkdist.py
 
 clean:
 	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest test/clockstest test/metertest
 
-.PHONY: all clean check icons motifs patterns dist
+.PHONY: all clean check icons motifs patterns guide dist

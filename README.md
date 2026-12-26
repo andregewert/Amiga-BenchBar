@@ -22,8 +22,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
 - Symbols of other programs beside the clock, with hint and context menu; Shift and right click
-  removes one. For programmers: `api/benchbar.h`, example in `api/example/`; scripts
-  use the ARexx port (see below)
+  removes one. For programmers and scripts: see "For developers"
 - Programs can report that a window needs attention, its button is highlighted then
 - Hides itself automatically if wanted
 - Font of your choice, or that of the screen
@@ -206,7 +205,7 @@ BenchBarPrefs a check mark switches them on; "Move up" and "Move down" change th
 at the left. Applets that are switched on start and end with the bar. Symbols of other programs follow
 them, sorted by name.
 
-An applet of your own is a program with a symbol (`api/benchbar.h`) that is called like its file.
+An applet of your own is a program with a symbol (`benchbar.h`, see "For developers") that is called like its file.
 
 All applets that come along also run without BenchBarPrefs, started from the Shell or the Workbench.
 Options are tooltypes of the icon or arguments in the Shell, which have priority:
@@ -280,6 +279,19 @@ ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
 'SYMBOL REMOVE "Backup"'
 'ATTENTION Shell'
 ```
+
+## For developers
+
+The drawer `Developer` of the archive has everything for programs, applets and scripts of your own:
+
+| File | Contents |
+|---|---|
+| `BenchBar.guide` | description of all interfaces of BenchBar and AppDb, with the ARexx ports |
+| `C/` | headers and the client modules `benchbar_client.c` and `appdb_client.c`, to be compiled along |
+| `Examples/` | `SymbolTest` (symbol with a menu, for the Shell) with its source and `Symbol.rexx` |
+
+In the repository these files are in `api/`, `appdb/include/` and `appdb/client/`; `make guide` makes the
+guide (needs Doxygen).
 
 ## Known behaviour
 

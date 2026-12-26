@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "benchbar.h"
+#include "benchbar_rexx.h"
 #include "rexx.h"
 #include "server.h"
 #include "system.h"
@@ -35,9 +36,9 @@ void rexx_open(LONG (*attention)(const char *program, BOOL on))
 
     report_program = attention;
     if (!(port = CreateMsgPort())) return;
-    port->mp_Node.ln_Name = (char *)REXX_PORT;
+    port->mp_Node.ln_Name = (char *)BAR_REXX_PORT;
     Forbid();
-    if ((free = !FindPort((STRPTR)REXX_PORT))) AddPort(port);
+    if ((free = !FindPort((STRPTR)BAR_REXX_PORT))) AddPort(port);
     Permit();
     if (!free) {
         DeleteMsgPort(port);

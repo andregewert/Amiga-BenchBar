@@ -23,8 +23,7 @@ In Entwicklung.
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Symbole anderer Programme neben der Uhr, mit Hilfetext und Kontextmenü; Shift und Rechtsklick
-  entfernt eines. Für Programmierer: `api/benchbar.h`, Beispiel in `api/example/`;
-  Skripte benutzen den ARexx-Port (siehe unten)
+  entfernt eines. Für Programmierer und Skripte: siehe „Für Entwickler“
 - Programme können melden, dass ein Fenster Aufmerksamkeit braucht; sein Knopf wird hervorgehoben
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
@@ -201,7 +200,7 @@ END
 LAUNCH 'Clock'
 ```
 
-Eigene Programme benutzen AppDb über `appdb/include/appdb.h` und `appdb/client/appdb_client.c`.
+Eigene Programme benutzen AppDb über `appdb.h` (siehe „Für Entwickler“).
 
 ## Applets
 
@@ -210,7 +209,7 @@ Applets liegen in der Schublade `Applets` neben BenchBar oder in `SYS:Tools/Appl
 Reihenfolge, das oberste steht ganz links. Eingeschaltete Applets starten und enden mit der Leiste.
 Symbole anderer Programme folgen dahinter, nach Namen sortiert.
 
-Ein eigenes Applet ist ein Programm mit einem Symbol (`api/benchbar.h`), das so heißt wie seine Datei.
+Ein eigenes Applet ist ein Programm mit einem Symbol (`benchbar.h`, siehe „Für Entwickler“), das so heißt wie seine Datei.
 
 Alle mitgelieferten Applets laufen auch ohne Eintrag in BenchBarPrefs, gestartet aus der Shell oder von der
 Workbench. Optionen sind Tooltypes des Icons oder Argumente in der Shell, die Vorrang haben:
@@ -285,6 +284,19 @@ ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
 'SYMBOL REMOVE "Backup"'
 'ATTENTION Shell'
 ```
+
+## Für Entwickler
+
+Die Schublade `Developer` des Archivs enthält alles für eigene Programme, Applets und Skripte:
+
+| Datei | Inhalt |
+|---|---|
+| `BenchBar.guide` | Beschreibung aller Schnittstellen von BenchBar und AppDb, auch der ARexx-Ports (englisch) |
+| `C/` | Header und die Client-Module `benchbar_client.c` und `appdb_client.c` zum Mitübersetzen |
+| `Examples/` | `SymbolTest` (Symbol mit Menü, für die Shell) mit Quelltext und `Symbol.rexx` |
+
+Im Repository liegen diese Dateien in `api/`, `appdb/include/` und `appdb/client/`; `make guide` erzeugt den
+Guide (braucht Doxygen).
 
 ## Bekanntes Verhalten
 

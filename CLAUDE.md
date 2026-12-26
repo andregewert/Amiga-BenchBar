@@ -57,7 +57,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/desktop.c/.h` | portabel: Parser der Desktop-Dateien, `Exec` → AmigaDOS-Befehlszeile |
 | `appdb/src/packlist.c/.h` | portabel: Liste sortieren und in einen Speicherblock packen |
 | `appdb/src/scan.c`, `launch.c`, `main.c` | Verzeichnis lesen, Programme starten (eigener Prozess), Commodity |
-| `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle im Header |
+| `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle in `appdb_rexx.h` |
 | `appdb/src/deskfile.c/.h` | portabel: einzelne Schlüssel einer Desktop-Datei ändern, alles andere darin bleibt (auch im Editor) |
 | `appdb/src/deskio.c/.h` | Desktop-Datei als Text lesen und sicher schreiben (auch im Editor) |
 | `appdb/src/quick.c/.h` | Schnellstart ändern (`appdb_quick()`): schreibt die Plätze in die Desktop-Dateien |
@@ -65,7 +65,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten; Suche nach Name und Kategorie (portabel); eigener Katalog |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
-| `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nur nach `bin/Applets/`, nicht ins Archiv; ebenso `Symbol.rexx` für den ARexx-Port |
+| `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |
+| `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nach `bin/Applets/` und im Archiv nach `Developer/Examples`; ebenso `Symbol.rexx` für den ARexx-Port |
 | `applets/common/applet.c/.h` | Gerüst aller Applets: Start, Optionen, Symbol, Menü, Zeitgeber; das Applet beschreibt sich in `struct AppletProgram`; `colour.c` portabel (Farben in Optionen) |
 | `applets/clocks/` | Applets `PolarClock` und `BinaryClock` aus denselben Quellen (`main.c` je Uhr einmal übersetzt), gemeinsamer Katalog `BenchBarClocks`; `faces.c` portabel (Bilder) |
 | `applets/sysmeter/` | Applet `SysMeter`: CPU-Last und Speicher; `meter.c` portabel (Bild, Text), `cpuload.c` misst mit Stichproben in einem Software-Interrupt (Verfahren und Annahme über exec im Header). `test/CpuTest.c` prüft das auf dem Amiga (`bin/CpuTest`, nicht im Archiv) |
@@ -74,7 +75,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/applets.c/.h` | portabel: Einstellung `Applets` (welche die Leiste startet, ihre Reihenfolge); im Header die Schubladen und wie ein Applet endet. Gestartet und beendet in `update_applets()` in `main.c` |
 | `prefs/finder.c/.h` | sucht die vorhandenen Applets |
 | `src/server.c/.h` | Port der Schnittstelle: Nachrichten beantworten, Programme erkennen, die ohne Abmeldung geendet haben |
-| `src/rexx.c/.h` | ARexx-Port `BENCHBAR` der Leiste, Befehle im Header; Symbole von Skripten haben keine Task (`client == NULL`) |
+| `src/rexx.c/.h` | ARexx-Port `BENCHBAR` der Leiste, Befehle in `api/benchbar_rexx.h`; Symbole von Skripten haben keine Task (`client == NULL`) |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |
 | `test/hosttest.c`, `appdb/test/*.c` | Host-Tests (ASan/UBSan) der portablen Module |
@@ -109,6 +110,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Namen, die der Anwender sieht, mit `natsort.h` aus dem Devkit sortieren, nicht mit eigenen Vergleichen.
 - Applets (`applets/`) benutzen von der Leiste nur `api/`, nichts aus `src/`. Ihr Symbol heißt wie ihre Datei, die
   in `bin/Applets/` landet; ein neues auch in `APPLETS` und seinen Katalog in `CATALOGS` in `tools/mkdist.py` eintragen. Sie starten wie aus der Shell und lesen trotzdem ihre Tooltypes.
+- Neue öffentliche Header in `DEVHEADERS` (Makefile, für `make guide` → `BenchBar.guide`) und `DEVELOPER`
+  (`tools/mkdist.py`, Schublade `Developer` des Archivs) eintragen; ihre Kommentare lesen Anwender der Schnittstelle.
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.

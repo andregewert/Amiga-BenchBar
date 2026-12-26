@@ -5,7 +5,8 @@
 #
 # Creates dist/BenchBar/ with the programs, their catalogs and desktop files
 # laid out as in bin/ (BenchBar runs from the archive), the installer, the
-# documentation (README*.md converted to ISO-8859-1), the sources, which
+# documentation (README*.md converted to ISO-8859-1), the drawer Developer
+# with the public interfaces (reference: build/BenchBar.guide), the sources, which
 # build without git, and icons: classic ones next to the files and a
 # complete set of every style in Icons/<Style>/. Then packs it with lha. The
 # common parts come from amiga-devkit/tools/distlib.py. Run "make dist".
@@ -23,6 +24,10 @@ PKG = os.path.join(DIST, NAME)
 PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
 APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter')
 CATALOGS = PROGRAMS + ('NetStatus', 'BenchBarClocks', 'SysMeter')
+# Developer/: what other programs and scripts need, file in the repository
+DEVELOPER = (('C', ('api/benchbar.h', 'api/benchbar_rexx.h', 'api/benchbar_client.c', 'appdb/include/appdb.h',
+                    'appdb/include/applist.h', 'appdb/include/appdb_rexx.h', 'appdb/client/appdb_client.c')),
+             ('Examples', ('api/example/SymbolTest.c', 'api/example/Symbol.rexx')))
 # the values of face_colours in applets/clocks/faces.c, switched off
 CLOCK_TOOLTYPES = ('DONOTWAIT', '(CLICK=SYS:Prefs/Time)', '(HOURCOLOR=#FFD040)', '(MINUTECOLOR=#60D0FF)',
                    '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)')
@@ -54,6 +59,12 @@ def main():
     for name in ('README.md', 'README.de.md'):
         latin1_copy(b(name), os.path.join(PKG, 'Docs', name))
 
+    copy(b('build', 'BenchBar.guide'), os.path.join(PKG, 'Developer', 'BenchBar.guide'))   # make guide
+    copy(b('bin', 'Applets', 'SymbolTest'), os.path.join(PKG, 'Developer', 'Examples', 'SymbolTest'))
+    for d, files in DEVELOPER:
+        for f in files:
+            copy(b(f), os.path.join(PKG, 'Developer', d, os.path.basename(f)))
+
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
     for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package'):
@@ -83,8 +94,12 @@ def main():
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),
              ('Docs/README.md', 'readme', WBPROJECT, mv),
-             ('Docs/README.de.md', 'readme', WBPROJECT, mv)]
-    for d in ['Applets', 'Applications', 'Catalogs', 'Docs', 'Icons', 'Source', 'Themes'] + ['Catalogs/' + l for l in languages]:
+             ('Docs/README.de.md', 'readme', WBPROJECT, mv),
+             ('Developer/BenchBar.guide', 'readme', WBPROJECT, mv)]
+    icons += [('Developer/%s/%s' % (d, os.path.basename(f)), 'readme', WBPROJECT, mv)
+              for d, files in DEVELOPER for f in files]
+    for d in ['Applets', 'Applications', 'Catalogs', 'Developer', 'Developer/C', 'Developer/Examples', 'Docs', 'Icons',
+              'Source', 'Themes'] + ['Catalogs/' + l for l in languages]:
         icons.append((d, 'drawer', WBDRAWER, {}))
     # the drawer is called like the program, whose icon is BenchBar.info
     package_icons(PKG, NAME, icons, DRAWER_ICON)
