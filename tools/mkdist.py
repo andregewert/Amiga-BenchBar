@@ -20,7 +20,7 @@ NAME = 'BenchBar'
 DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
-PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor')
+PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
 
 
 def main():

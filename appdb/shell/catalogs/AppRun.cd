@@ -1,0 +1,20 @@
+; AppRun.cd - catalog description of AppRun (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. Keep the
+; format specifiers and their order in translations.
+;
+MSG_NOTRUNNING (//)
+AppDb is not running.
+;
+MSG_NOTFOUND (//)
+There is no application "%s".
+;
+; labels of AppRun LIST FULL
+MSG_PROGRAM (//)
+Program:
+;
+MSG_CATEGORIES (//)
+Categories:
+;
+MSG_COMMENT (//)
+Comment:

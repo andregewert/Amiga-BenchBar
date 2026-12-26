@@ -28,6 +28,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu
+- **AppRun**: Shell command that lists and starts the programs
 
 ## Requirements
 
@@ -40,7 +41,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 
 The script `Install` in the archive copies BenchBar to `SYS:WBStartup` or a drawer of your choice,
 BenchBarPrefs to `SYS:Prefs`, AppDb to `C:`, AppDbEditor to `SYS:Tools` and the entries of the start menu to
-`SYS:S/Applications`. Existing entries are kept.
+`SYS:S/Applications`, and AppRun to `C:` if wanted. Existing entries are kept.
 
 ## Usage
 
@@ -133,6 +134,19 @@ in `C:`. Exchange can end it.
 | `AppDb RESCAN` | read the files again, if the file system does not report changes |
 | `AppDb CHECK` | list wrong files |
 | `AppDb QUIT` | quit |
+
+**AppRun** starts programs from the Shell and from scripts:
+
+| Command | Effect |
+|---|---|
+| `AppRun <name>` | starts a program; `<name>` is the name of the file without `.desktop` or the displayed name, with spaces in `"` |
+| `AppRun LIST` | lists all programs, one per line: name of the file and displayed name |
+| `AppRun LIST CATEGORY Graphics` | only one category, named as in the files |
+| `AppRun LIST FULL` | with program file, categories and comment |
+| `AppRun RESCAN` | read the files again |
+
+AppDb is started if necessary, but not with `NOSTART`. Return codes: 0 for success, 5 if there is no
+such program, 10 for other errors.
 
 Scripts reach AppDb through the ARexx port `APPDB` with `LIST [stem]`, `LAUNCH <name>`, `RESCAN` and
 `QUIT`. `<name>` is the name of the file without `.desktop`:

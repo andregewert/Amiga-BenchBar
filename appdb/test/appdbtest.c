@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "desktop.h"
+#include "lookup.h"
 #include "packlist.h"
 
 static int failed;  /**< number of failed checks */
@@ -204,6 +205,25 @@ static void test_quick(void)
     free(block);
 }
 
+/** @brief Applications by name and category (AppRun). */
+static void test_lookup(void)
+{
+    static const AppEntry e[3] = {
+        { .id = "Calc", .name = "Rechner", .categories = "Utility;Office;" },
+        { .id = "Clock", .name = "\334hr" },
+        { .id = "Rechner", .name = "Calc", .categories = "Game" }
+    };
+    AppList l = { 3, e }, none = { 0, NULL };
+
+    CHECK(lookup_name(&l, "calc") == &e[0] && lookup_name(&l, "RECHNER") == &e[2]);
+    CHECK(lookup_name(&l, "\374HR") == &e[1]);
+    CHECK(!lookup_name(&l, "Cal") && !lookup_name(&l, "") && !lookup_name(&none, "Calc"));
+    CHECK(lookup_category(&e[0], "utility") && lookup_category(&e[0], "OFFICE"));
+    CHECK(!lookup_category(&e[0], "Util") && !lookup_category(&e[0], "") &&
+          !lookup_category(&e[0], "Utility;Office"));
+    CHECK(!lookup_category(&e[1], "Utility") && lookup_category(&e[2], "Game"));
+}
+
 /**
  * @brief Parse the example files.
  * @param count Number of files.
@@ -241,6 +261,7 @@ int main(int argc, char **argv)
     test_exec();
     test_pack();
     test_quick();
+    test_lookup();
     test_examples(argc - 1, argv + 1);
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;

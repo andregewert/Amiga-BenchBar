@@ -31,7 +31,8 @@ of Windows 95/98. English and German.
 The start menu gets its entries from AppDb, a small commodity that comes
 along. It reads .desktop files, modelled on the freedesktop.org standard,
 from SYS:S/Applications. Entries for programs of AmigaOS 3.2 are included.
-Other programs and ARexx scripts can use AppDb, too.
+Other programs and ARexx scripts can use AppDb, too, and the Shell command
+AppRun lists and starts the applications.
 
 Installation: start the script Install. To try BenchBar without installing
 it, copy the files of Applications/ to SYS:S/Applications and start it from
@@ -79,7 +80,8 @@ Die Einträge des Startmenüs liefert AppDb, ein kleines Commodity, das
 beiliegt. Es liest .desktop-Dateien nach dem Vorbild des Standards von
 freedesktop.org aus SYS:S/Applications. Einträge für Programme von
 AmigaOS 3.2 liegen bei. Auch andere Programme und ARexx-Skripte können
-AppDb benutzen.
+AppDb benutzen, und der Shell-Befehl AppRun listet die Programme auf und
+startet sie.
 
 Installation: das Skript Install starten. Zum Ausprobieren ohne
 Installation die Dateien aus Applications/ nach SYS:S/Applications kopieren

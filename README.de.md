@@ -29,6 +29,7 @@ In Entwicklung.
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs
+- **AppRun**: Shell-Befehl zum Auflisten und Starten der Programme
 
 ## Voraussetzungen
 
@@ -41,7 +42,7 @@ In Entwicklung.
 
 Das Skript `Install` im Archiv kopiert BenchBar nach `SYS:WBStartup` oder in eine Schublade nach Wahl,
 BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:`, AppDbEditor nach `SYS:Tools` und die Einträge des Startmenüs nach
-`SYS:S/Applications`. Vorhandene Einträge bleiben erhalten.
+`SYS:S/Applications`, auf Wunsch auch AppRun nach `C:`. Vorhandene Einträge bleiben erhalten.
 
 ## Benutzung
 
@@ -136,6 +137,19 @@ Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.
 | `AppDb RESCAN` | Dateien neu einlesen, falls das Dateisystem Änderungen nicht meldet |
 | `AppDb CHECK` | fehlerhafte Dateien auflisten |
 | `AppDb QUIT` | beenden |
+
+**AppRun** startet Programme aus der Shell und aus Skripten:
+
+| Befehl | Wirkung |
+|---|---|
+| `AppRun <Name>` | startet ein Programm; `<Name>` ist der Name der Datei ohne `.desktop` oder der angezeigte Name, mit Leerzeichen in `"` |
+| `AppRun LIST` | alle Programme auflisten, je Zeile Dateiname und angezeigter Name |
+| `AppRun LIST CATEGORY Graphics` | nur eine Kategorie, benannt wie in den Dateien |
+| `AppRun LIST FULL` | auch Programmdatei, Kategorien und Kommentar |
+| `AppRun RESCAN` | Dateien neu einlesen |
+
+AppDb wird bei Bedarf gestartet, mit `NOSTART` nicht. Rückgabecodes: 0 bei Erfolg, 5 wenn es kein
+solches Programm gibt, 10 bei anderen Fehlern.
 
 Skripte erreichen AppDb über den ARexx-Port `APPDB` mit `LIST [Stem]`, `LAUNCH <Name>`, `RESCAN` und
 `QUIT`. `<Name>` ist der Name der Datei ohne `.desktop`:

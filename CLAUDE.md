@@ -54,6 +54,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/deskio.c/.h` | Desktop-Datei als Text lesen und sicher schreiben (auch im Editor) |
 | `appdb/src/quick.c/.h` | Schnellstart ändern (`appdb_quick()`): schreibt die Plätze in die Desktop-Dateien |
 | `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
+| `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten; Suche nach Name und Kategorie (portabel); eigener Katalog |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |
@@ -61,7 +62,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `desktop.c`, `packlist.c` und `deskfile.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `desktop.c`, `packlist.c`, `deskfile.c` und `lookup.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -73,7 +74,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
   Einstellungen). Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
 - `filter_input()` in `commodity.c` läuft in der Task von input.device: kein DOS, kein Warten.
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` und `appdb/editor/catalogs/AppDbEditor.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` und `appdb/shell/catalogs/AppRun.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten).
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle

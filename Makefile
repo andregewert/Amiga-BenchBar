@@ -32,20 +32,24 @@ DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) locale ap
 # the editor of AppDb's desktop files
 EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o deskio.o desktop.o locale.o)
 
+# the Shell command
+SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o desktop.o locale.o appdb_client.o)
+
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o settings.o prefsfile.o locale.o)
 
-HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/include/*.h) \
-           src/messages.h appdb/src/messages.h appdb/editor/messages.h prefs/messages.h
+HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h) \
+           src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
 CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDb.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard appdb/editor/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppDbEditor.catalog) \
+            $(foreach l,$(basename $(notdir $(wildcard appdb/shell/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppRun.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppDbEditor $(O)/BenchBarPrefs $(CATALOGS) \
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
 
@@ -58,6 +62,9 @@ appdb/src/messages.h: appdb/catalogs/AppDb.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 appdb/editor/messages.h: appdb/editor/catalogs/AppDbEditor.cd $(CATCOMP)
+	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
+
+appdb/shell/messages.h: appdb/shell/catalogs/AppRun.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 prefs/messages.h: prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
@@ -74,6 +81,10 @@ $(O)/Catalogs/%/AppDb.catalog: appdb/catalogs/%.ct appdb/catalogs/AppDb.cd $(CAT
 $(O)/Catalogs/%/AppDbEditor.catalog: appdb/editor/catalogs/%.ct appdb/editor/catalogs/AppDbEditor.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
 	python3 $(CATCOMP) catalog appdb/editor/catalogs/AppDbEditor.cd $< $@
+
+$(O)/Catalogs/%/AppRun.catalog: appdb/shell/catalogs/%.ct appdb/shell/catalogs/AppRun.cd $(CATCOMP)
+	@mkdir -p $(dir $@)
+	python3 $(CATCOMP) catalog appdb/shell/catalogs/AppRun.cd $< $@
 
 $(O)/Catalogs/%/BenchBarPrefs.catalog: prefs/catalogs/%.ct prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
@@ -94,8 +105,9 @@ $(O)/Applications/%: appdb/examples/%
 # common/ and the client are compiled for each program, with its own messages.h
 BARCC   = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Isrc -DCATALOG_NAME='"BenchBar.catalog"' -c $< -o $@
 DBCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/src -DCATALOG_NAME='"AppDb.catalog"' -c $< -o $@
-# editor/ before src/, and prefs/ before src/: each has its own messages.h
+# editor/, shell/ and prefs/ before src/: each has its own messages.h
 EDCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/editor -Iappdb/src -DCATALOG_NAME='"AppDbEditor.catalog"' -c $< -o $@
+SHCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/shell -Iappdb/src -DCATALOG_NAME='"AppRun.catalog"' -c $< -o $@
 PFCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iprefs -Isrc -DCATALOG_NAME='"BenchBarPrefs.catalog"' -c $< -o $@
 
 $(B)/bar/%.o: src/%.c $(HEADERS)
@@ -117,6 +129,15 @@ $(B)/editor/desk%.o: appdb/src/desk%.c $(HEADERS)
 	$(EDCC)
 $(B)/editor/%.o: common/%.c $(HEADERS)
 	$(EDCC)
+
+$(B)/shell/%.o: appdb/shell/%.c $(HEADERS)
+	$(SHCC)
+$(B)/shell/desktop.o: appdb/src/desktop.c $(HEADERS)
+	$(SHCC)
+$(B)/shell/%.o: common/%.c $(HEADERS)
+	$(SHCC)
+$(B)/shell/%.o: appdb/client/%.c $(HEADERS)
+	$(SHCC)
 
 $(B)/prefs/%.o: prefs/%.c $(HEADERS)
 	$(PFCC)
@@ -140,6 +161,11 @@ $(O)/AppDbEditor: $(EDOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/AppDbEditor.debug $(EDOBJS)
 	$(STRIP) -o $@ $(B)/AppDbEditor.debug
 
+$(O)/AppRun: $(SHOBJS)
+	@mkdir -p $(O)
+	$(CC) $(LDFLAGS) -o $(B)/AppRun.debug $(SHOBJS)
+	$(STRIP) -o $@ $(B)/AppRun.debug
+
 $(O)/BenchBarPrefs: $(PFOBJS)
 	@mkdir -p $(O)
 	$(CC) $(LDFLAGS) -o $(B)/BenchBarPrefs.debug $(PFOBJS)
@@ -147,7 +173,7 @@ $(O)/BenchBarPrefs: $(PFOBJS)
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
 LATIN1  := $(wildcard src/*.[ch] common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
-           appdb/catalogs/* appdb/examples/* appdb/editor/*.desktop appdb/editor/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
+           appdb/catalogs/* appdb/examples/* appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules
@@ -155,9 +181,9 @@ test/hosttest: test/hosttest.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADE
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Iappdb/include -o $@ test/hosttest.c \
 		$(addprefix src/,$(addsuffix .c,$(CORE)))
 
-test/appdbtest: appdb/test/appdbtest.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE))) $(HEADERS)
-	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/include -o $@ \
-		appdb/test/appdbtest.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE)))
+test/appdbtest: appdb/test/appdbtest.c appdb/shell/lookup.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE))) $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/shell -Iappdb/include -o $@ \
+		appdb/test/appdbtest.c appdb/shell/lookup.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE)))
 
 test/deskfiletest: appdb/test/deskfiletest.c appdb/src/deskfile.c appdb/src/desktop.c $(HEADERS)
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/include -o $@ \
@@ -173,6 +199,7 @@ include $(DEVKIT)/make/docs.mk
 $(eval $(call DOXYGEN_DOCS,docs,BenchBar,0.1,src common test,$(B)/docs))
 $(eval $(call DOXYGEN_DOCS,docs-appdb,AppDb,0.1,appdb/include appdb/client appdb/src appdb/test,$(B)/docs-appdb))
 $(eval $(call DOXYGEN_DOCS,docs-editor,AppDbEditor,0.1,appdb/editor,$(B)/docs-editor))
+$(eval $(call DOXYGEN_DOCS,docs-apprun,AppRun,0.1,appdb/shell,$(B)/docs-apprun))
 $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h,$(B)/docs-prefs))
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png

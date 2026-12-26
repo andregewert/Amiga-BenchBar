@@ -1,11 +1,11 @@
 ;
 ; $VER: Install_BenchBar 0.1 (25.12.2026)
-; Installer script for BenchBar, BenchBarPrefs, AppDb and AppDbEditor
+; Installer script for BenchBar, BenchBarPrefs, AppDb, AppDbEditor and AppRun
 ; Copyright (c) 2026 André Gewert, MIT License
 ;
 ; BenchBar goes to SYS:WBStartup or a drawer of the user's choice, AppDb to
 ; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs, AppDbEditor
-; to SYS:Tools and the desktop files to SYS:S/Applications. Desktop files that are there already
+; to SYS:Tools, AppRun to C: if wanted, and the desktop files to SYS:S/Applications. Desktop files that are there already
 ; are kept: the user may have changed them.
 ;
 ; Languages: English is built in. Every translation is a drawer in Catalogs/;
@@ -80,6 +80,13 @@
 (P_COPYFILE "AppDbEditor" "SYS:Tools"
     (select #l "Copying AppDbEditor to SYS:Tools" "AppDbEditor wird nach SYS:Tools kopiert"))
 (P_ICON "AppDbEditor" "SYS:Tools")
+(if (askbool
+        (prompt (select #l
+            "Should the Shell command AppRun go to C:? It lists and starts the programs of the start menu."
+            "Soll der Shell-Befehl AppRun nach C: kopiert werden? Er listet die Programme des Startmenüs auf und startet sie."))
+        (help @askbool-help)
+        (default 1))
+    (P_COPYFILE "AppRun" "C:" (select #l "Copying AppRun to C:" "AppRun wird nach C: kopiert")))
 
 ; the entries of the start menu
 (if (= (exists "SYS:S/Applications") 0)

@@ -1,0 +1,18 @@
+## version $VER: AppRun.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_NOTRUNNING
+AppDb läuft nicht.
+;
+MSG_NOTFOUND
+Es gibt kein Programm "%s".
+;
+MSG_PROGRAM
+Programm:
+;
+MSG_CATEGORIES
+Kategorien:
+;
+MSG_COMMENT
+Kommentar:

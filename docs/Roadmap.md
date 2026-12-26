@@ -1,7 +1,6 @@
 # BenchBar – Plan für die nächsten Funktionen
 
-Stand: 25.12.2026. Noch nichts davon ist umgesetzt. Zuerst wird der jetzige Funktionsumfang
-ausführlich getestet; Fehler daraus haben Vorrang.
+Stand: 26.12.2026.
 
 Der Plan hält Ziele, Vorschläge und offene Fragen fest, keine fertigen Entwürfe. Vorschläge sind
 erst entschieden, wenn der Punkt begonnen wird. Umgesetzte Punkte werden hier gelöscht, ihr
@@ -11,28 +10,13 @@ Wissen steht dann im Code.
 
 | Schritt | Punkt | Aufwand | Hängt ab von |
 |---|---|---|---|
-| 1 | Shell-Befehl für AppDb | klein | – |
-| 2 | Icons für Kategorien und feste Einträge | klein bis mittel | – |
-| 3 | Schnittstelle der Leiste für andere Programme | mittel | – |
-| 4 | Fenster, die Aufmerksamkeit brauchen („Urgent“) | mittel | 3 (nur für Meldungen von Programmen) |
-| 5 | Infobereich („System-Tray“) | mittel bis groß | 3 |
-| 6 | Darstellung anpassen (Themes) | mittel bis groß | 2, 4, 5: vorher steht nicht fest, was alles darzustellen ist |
+| 1 | Icons für Kategorien und feste Einträge | klein bis mittel | – |
+| 2 | Schnittstelle der Leiste für andere Programme | mittel | – |
+| 3 | Fenster, die Aufmerksamkeit brauchen („Urgent“) | mittel | 2 (nur für Meldungen von Programmen) |
+| 4 | Infobereich („System-Tray“) | mittel bis groß | 2 |
+| 5 | Darstellung anpassen (Themes) | mittel bis groß | 1, 3, 4: vorher steht nicht fest, was alles darzustellen ist |
 
-## 1. Shell-Befehl für AppDb
-
-**Ziel:** Programme aus der Shell und aus Skripten abfragen und starten.
-
-- Eigenes kleines Programm in `appdb/`, auf Grundlage von `appdb/client/appdb_client.c`. Es hängt
-  wie AppDb nicht von BenchBar ab.
-- Funktionen: auflisten (auch nach Kategorie gefiltert), ein Programm starten, neu einlesen.
-- Argumente über `ReadArgs()`, Ausgabe zeilenweise und damit leicht weiterzuverarbeiten,
-  Rückgabecodes `RETURN_OK`, `RETURN_WARN` (kein solches Programm) und `RETURN_ERROR`.
-
-**Offen:** Name des Befehls. Soll er AppDb selbst starten, wenn es nicht läuft?
-
-**Fertig, wenn** ein Skript ein Programm suchen, starten und den Erfolg am Rückgabecode erkennen kann.
-
-## 2. Icons für Kategorien und feste Einträge
+## 1. Icons für Kategorien und feste Einträge
 
 **Ziel:** Auch Kategorien, „Ausführen“, „Einstellungen“ und „Neustart“ haben im Startmenü ein Icon.
 
@@ -49,9 +33,9 @@ Wissen steht dann im Code.
 **Fertig, wenn** das Startmenü mit und ohne AISSClassic vollständig bebildert ist und der Schalter
 „Icons im Startmenü“ auch diese Icons ausschaltet.
 
-## 3. Schnittstelle der Leiste für andere Programme
+## 2. Schnittstelle der Leiste für andere Programme
 
-**Ziel:** Ein gemeinsamer Weg, auf dem Programme der Leiste etwas mitteilen. Grundlage für 4 und 5.
+**Ziel:** Ein gemeinsamer Weg, auf dem Programme der Leiste etwas mitteilen. Grundlage für 3 und 4.
 
 - Öffentlicher Message-Port mit eigenem Header und Client-Modul, nach dem Muster von
   `appdb/include/appdb.h`. Dazu ein ARexx-Port für einfache Meldungen aus Skripten.
@@ -63,20 +47,20 @@ Wissen steht dann im Code.
 
 **Fertig, wenn** der Header dokumentiert ist und ein Beispielprogramm sich an- und abmelden kann.
 
-## 4. Fenster, die Aufmerksamkeit brauchen („Urgent“)
+## 3. Fenster, die Aufmerksamkeit brauchen („Urgent“)
 
 **Ziel:** Der Knopf eines Fensters fällt auf, bis der Anwender es aktiviert.
 
 - **Selbst erkannt**, ohne Mitwirkung der Programme und ohne Patches: Ein Programm, das gerade nicht
   aktiv ist, öffnet ein neues Fenster. Vor der Umsetzung prüfen, ob sich zuverlässig feststellen
   lässt, zu welchem Programm es gehört, und ob das im Alltag nicht zu oft anschlägt.
-- **Gemeldet** über die Schnittstelle aus 3 oder ARexx.
+- **Gemeldet** über die Schnittstelle aus 2 oder ARexx.
 - Der Zustand endet, sobald das Fenster aktiv wird oder verschwindet.
 
 **Offen:** Darstellung (andere Farbe, langsames Blinken?). Was gilt bei automatisch ausgeblendeter
 Leiste: hervorkommen oder nicht? Abschaltbar in BenchBarPrefs?
 
-## 5. Infobereich („System-Tray“)
+## 4. Infobereich („System-Tray“)
 
 **Ziel:** Kleine Symbole neben der Uhr, die von eigenständigen Programmen kommen.
 
@@ -88,7 +72,7 @@ Leiste: hervorkommen oder nicht? Abschaltbar in BenchBarPrefs?
 sich der Netzwerkstatus bei den verschiedenen TCP/IP-Stacks abfragen? Zeichnet BenchBar das
 Kontextmenü eines Symbols oder das Programm selbst?
 
-## 6. Darstellung anpassen (Themes)
+## 5. Darstellung anpassen (Themes)
 
 **Ziel:** Hintergrundmuster, Rahmenart und Rahmenfarben sind einstellbar.
 
