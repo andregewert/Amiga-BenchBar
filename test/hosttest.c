@@ -222,6 +222,7 @@ static void test_tray(void)
     CHECK(tray_add(&t, &s[i]) == TRAY_FULL && t.count == TRAY_MAX);
     CHECK(tray_add(&t, &s[3]) == TRAY_EXISTS);
     CHECK(tray_find(&t, 100) == TRAY_MAX - 1 && tray_find(&t, 99) == -1);
+    CHECK(tray_named(&t, "Test 20") == TRAY_MAX - 1 && tray_named(&t, "test 20") == -1);
     CHECK(tray_remove(&t, tray_find(&t, 100)) == &s[0] && t.count == TRAY_MAX - 1);
     CHECK(tray_remove(&t, 5) == &s[10] && t.symbol[5] == &s[9] && tray_find(&t, 110) == -1);
     /* natural order: 9 comes before 10 */

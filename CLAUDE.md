@@ -58,10 +58,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten; Suche nach Name und Kategorie (portabel); eigener Katalog |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
-| `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nur nach `bin/`, nicht ins Archiv |
+| `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nur nach `bin/`, nicht ins Archiv; ebenso `Symbol.rexx` für den ARexx-Port |
 | `tray/netstatus/` | Programm `NetStatus`: Symbol für den Zustand des Netzwerks; `netinfo.c`, `netpics.c` portabel (Antwort des Stacks auswerten, Bilder), `query.c` fragt den Stack, ohne ihn zu starten; eigener Katalog |
 | `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
 | `src/server.c/.h` | Port der Schnittstelle: Nachrichten beantworten, Programme erkennen, die ohne Abmeldung geendet haben |
+| `src/rexx.c/.h` | ARexx-Port `BENCHBAR` der Leiste, Befehle im Header; Symbole von Skripten haben keine Task (`client == NULL`) |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |
 | `test/hosttest.c`, `appdb/test/*.c` | Host-Tests (ASan/UBSan) der portablen Module |

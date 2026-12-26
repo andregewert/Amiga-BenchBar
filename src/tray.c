@@ -2,6 +2,8 @@
  * @file tray.c
  * @brief The symbols of other programs beside the clock (portable).
  */
+#include <string.h>
+
 #include "natsort.h"
 #include "tray.h"
 
@@ -27,6 +29,16 @@ int tray_find(const Tray *t, unsigned long number)
 
     for (i = 0; i < t->count; i++) {
         if (t->symbol[i]->number == number) return i;
+    }
+    return -1;
+}
+
+int tray_named(const Tray *t, const char *name)
+{
+    int i;
+
+    for (i = 0; i < t->count; i++) {
+        if (!strcmp(t->symbol[i]->name, name)) return i;
     }
     return -1;
 }

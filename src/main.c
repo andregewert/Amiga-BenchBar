@@ -24,7 +24,7 @@
  * button opens a context menu (context.h), for a window button or for the
  * free area of the bar. The buttons beside the start button start the
  * applications that have X-Amiga-QuickLaunch in their desktop file. Other
- * programs can show symbols beside the clock (server.h). A mouse that rests on
+ * programs and ARexx scripts can show symbols beside the clock (server.h, rexx.h). A mouse that rests on
  * something gets a hint (tip.h).
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -34,13 +34,13 @@
 #include <exec/ports.h>
 #include <devices/timer.h>
 #include <dos/dos.h>
-#include <dos/dostags.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 
 #include <proto/dos.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
+#include <proto/utility.h>
 
 #include <string.h>
 
@@ -58,6 +58,7 @@
 #include "menu.h"
 #include "prefsfile.h"
 #include "recentfile.h"
+#include "rexx.h"
 #include "server.h"
 #include "settings.h"
 #include "startmenu.h"
@@ -372,6 +373,7 @@ static void close_bar(void)
 }
 
 static LONG attention(const void *window, BOOL on);
+static LONG program_attention(const char *name, BOOL on);
 
 /**
  * @brief Open libraries, timer, notifications and the bar.
@@ -408,6 +410,7 @@ static BOOL setup(void)
     commodity_open(APPNAME, APPNAME " " VERSION_TEXT, S(MSG_CX_DESCR));
     recentfile_read(&recent);
     server_open(attention);
+    rexx_open(program_attention);
     prefsfile_open();               /* first watch, then read: no change is missed */
     read_settings();
     apps_bit = AllocSignal(-1);
@@ -423,6 +426,7 @@ static BOOL setup(void)
 static void cleanup(void)
 {
     close_bar();
+    rexx_close();
     server_close();
     icons_exit();
     prefsfile_close();
@@ -884,7 +888,7 @@ static void open_calendar(void)
 }
 
 /**
- * @brief Tell a program that its symbol was clicked.
+ * @brief Pass on that a symbol was clicked.
  * @param i Place of the symbol.
  */
 static void click_symbol(int i)
@@ -893,7 +897,7 @@ static void click_symbol(int i)
 
     box.x += win->LeftEdge;
     box.y += win->TopEdge;
-    server_click(i, &box);
+    if (!server_click(i, &box)) DisplayBeep(screen);
 }
 
 /**
@@ -1064,7 +1068,7 @@ static void start_tool(const char *own, const char *installed, const char *args)
 {
     const char *names[2];
     char command[512];
-    BPTR lock, in;
+    BPTR lock;
     int i;
 
     names[0] = own;
@@ -1077,13 +1081,10 @@ static void start_tool(const char *own, const char *installed, const char *args)
         command[0] = '"';
         ok = NameFromLock(lock, (STRPTR)command + 1, sizeof command - 254);
         UnLock(lock);
-        if (!ok || !(in = Open((STRPTR)"NIL:", MODE_OLDFILE))) continue;
+        if (!ok) continue;
         strcat(command, "\" ");
         strcat(command, args);
-        if (SystemTags((STRPTR)command, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
-                       TAG_DONE) != -1)
-            return;
-        Close(in);
+        if (system_command(command)) return;
     }
     DisplayBeep(screen);
 }
@@ -1408,6 +1409,39 @@ static LONG attention(const void *window, BOOL on)
     return BAR_OK;
 }
 
+/**
+ * @brief Highlight the buttons of all windows of a program, or end that; see
+ *        rexx_open().
+ * @param name The application's desktop file, its name, or its program file.
+ * @param on Whether they need attention.
+ * @return enum BarResult.
+ */
+static LONG program_attention(const char *name, BOOL on)
+{
+    const void *found[WINLIST_MAX];
+    LONG result = BAR_NOTFOUND;
+    char program[64];
+    int count = 0, i;
+
+    if (!win) return BAR_NOTFOUND;
+    update(FALSE);      /* there may be new windows */
+    for (i = 0; i < bar.windows.count; i++) {
+        const WinEntry *e = &bar.windows.entry[i];
+        const AppEntry *app = apps && e->app >= 0 ? &apps->entry[e->app] : NULL;
+
+        windows_program(screen, e->id, program, sizeof program);
+        if (!Stricmp((STRPTR)program, (STRPTR)name) ||
+            (app && (!Stricmp((STRPTR)app->id, (STRPTR)name) ||
+                     !Stricmp((STRPTR)app->name, (STRPTR)name))))
+            found[count++] = e->id;
+    }
+    /* each call may change the list */
+    for (i = 0; i < count; i++) {
+        if (attention(found[i], on) == BAR_OK) result = BAR_OK;
+    }
+    return result;
+}
+
 /** @brief Use the changed settings file. */
 static void settings_changed(void)
 {
@@ -1464,7 +1498,7 @@ static void run(void)
                      wbnotify_signal() | menu_signals() | context_signal() | calwin_signal() | appsig |
                      (restart_ask ? 1UL << restart_ask->UserPort->mp_SigBit : 0) |
                      prefsfile_signal() | commodity_signals() | server_signal() |
-                     SIGBREAKF_CTRL_C;
+                     rexx_signal() | SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
         got = win && (icons_waiting() || server_waiting()) ? SetSignal(0, mask) & mask : Wait(mask);
@@ -1475,6 +1509,7 @@ static void run(void)
         if (context_is_open()) context_action(context_events());
         if (calwin_is_open() && !calwin_events()) close_menu(TRUE);
         if (server_events()) symbols_changed();
+        if (rexx_events()) symbols_changed();
         if (got & appsig) get_apps();
         if (got & prefsfile_signal()) settings_changed();
         if ((got & commodity_signals()) && !handle_commodity()) break;

@@ -22,6 +22,7 @@ of Windows 95/98. English and German.
  - Symbols of other programs beside the clock, open to every programmer;
    NetStatus, which shows the state of the network, comes along
  - Programs can highlight a window that needs attention
+ - ARexx port, so that scripts can do both, too
  - Hints with the full title when the mouse rests on a button
  - Icons in the start menu and on the window buttons
  - Preferences program BenchBarPrefs, changes take effect at once
@@ -73,6 +74,7 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Symbole anderer Programme neben der Uhr, offen für alle Programmierer;
    NetStatus, das den Zustand des Netzwerks zeigt, liegt bei
  - Programme können Fenster hervorheben, die Aufmerksamkeit brauchen
+ - ARexx-Port, damit auch Skripte beides können
  - Hilfetexte mit dem vollen Titel, wenn die Maus auf einem Knopf steht
  - Icons im Startmenü und auf den Fensterknöpfen
  - Voreinsteller BenchBarPrefs, Änderungen wirken sofort

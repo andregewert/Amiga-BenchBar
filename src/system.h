@@ -8,6 +8,20 @@
 #include <exec/types.h>
 
 /**
+ * @brief Open rexxsyslib.library, if it is not open yet. system_exit() closes it.
+ * @return FALSE if that failed.
+ */
+BOOL system_rexx(void);
+
+/**
+ * @brief Carry out an AmigaDOS command without waiting for its end.
+ * @param command The command. Programs need their full path, except those in C:.
+ * @return FALSE if no Shell could be started; a command that does not exist
+ *         is not reported.
+ */
+BOOL system_command(const char *command);
+
+/**
  * @brief Open the "Execute Command" window of the Workbench.
  *
  * Workbench offers it through its ARexx port (V44): the command is

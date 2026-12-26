@@ -7,6 +7,7 @@
 #include <exec/ports.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
+#include <dos/dostags.h>
 #include <rexx/errors.h>
 #include <rexx/storage.h>
 
@@ -27,6 +28,26 @@ struct RxsLib *RexxSysBase = NULL;  /**< rexxsyslib.library, opened when needed 
 static struct MsgPort *replies;     /**< takes the replies without a signal, or NULL */
 static int waiting;                 /**< messages that were not replied yet */
 
+BOOL system_rexx(void)
+{
+    if (!RexxSysBase)
+        RexxSysBase = (struct RxsLib *)OpenLibrary((STRPTR)"rexxsyslib.library", 36);
+    return RexxSysBase != NULL;
+}
+
+BOOL system_command(const char *command)
+{
+    BPTR in = Open((STRPTR)"NIL:", MODE_OLDFILE);
+
+    if (!in) return FALSE;
+    /* asynchronous: the Shell closes the input */
+    if (SystemTags((STRPTR)command, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
+                   SYS_UserShell, TRUE, TAG_DONE) != -1)
+        return TRUE;
+    Close(in);
+    return FALSE;
+}
+
 /**
  * @brief Open the library and make the port for the replies.
  *
@@ -36,9 +57,7 @@ static int waiting;                 /**< messages that were not replied yet */
  */
 static BOOL prepare(void)
 {
-    if (!RexxSysBase)
-        RexxSysBase = (struct RxsLib *)OpenLibrary((STRPTR)"rexxsyslib.library", 36);
-    if (!RexxSysBase) return FALSE;
+    if (!system_rexx()) return FALSE;
     if (!replies && (replies = AllocVec(sizeof *replies, MEMF_PUBLIC | MEMF_CLEAR))) {
         struct List *l = &replies->mp_MsgList;
 

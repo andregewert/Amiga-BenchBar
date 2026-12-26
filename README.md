@@ -22,7 +22,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
 - Symbols of other programs beside the clock, with hint and context menu; Shift and right click
-  removes one. For programmers: `api/benchbar.h`, example in `api/example/`
+  removes one. For programmers: `api/benchbar.h`, example in `api/example/`; scripts
+  use the ARexx port (see below)
 - Programs can report that a window needs attention, its button is highlighted then
 - Hides itself automatically if wanted
 - Font of your choice, or that of the screen
@@ -182,6 +183,29 @@ tooltypes of the icon or arguments in the Shell:
 |---|---|---|
 | `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now |
 | `INTERVAL=<seconds>` | time between two checks | `5` |
+
+## ARexx
+
+Scripts reach the bar through the ARexx port `BENCHBAR`:
+
+| Command | Effect |
+|---|---|
+| `SYMBOL SET <name> [IMAGE <file>] [HINT <text>] [COMMAND <command>]` | shows a symbol beside the clock or changes what is given; a click on it carries out the AmigaDOS command |
+| `SYMBOL REMOVE <name>` | removes the symbol |
+| `ATTENTION <program> [OFF]` | highlights all windows of a program, or ends that; it is named by its desktop file without `.desktop`, its name in the start menu or its program file |
+
+Arguments with spaces go in `"`, files and programs need their full path. A symbol stays after the
+end of the script until it is removed or the bar ends. RC is 0, 5 if there is no such symbol or
+window, or 10 for other errors.
+
+```rexx
+/* */
+ADDRESS BENCHBAR
+'SYMBOL SET "Backup" IMAGE "SYS:Utilities/Clock.info" HINT "Backup is running"'
+ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
+'SYMBOL REMOVE "Backup"'
+'ATTENTION Shell'
+```
 
 ## Known behaviour
 

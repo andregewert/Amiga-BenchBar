@@ -188,26 +188,30 @@ static void set_symbol(Symbol *s, const struct TagItem *tags)
 
 /**
  * @brief Make a new symbol.
- * @param m The message; gets the number.
+ * @param name Its name.
+ * @param client Its task, NULL for a script.
+ * @param tags Its attributes or NULL.
+ * @param[out] number Its number.
  * @return enum BarResult.
  */
-static LONG open_symbol(struct BarMessage *m)
+static LONG open_symbol(const char *name, const void *client, const struct TagItem *tags,
+                        ULONG *number)
 {
     Symbol *s;
     int place;
 
-    if (!m->name || !*m->name || strlen(m->name) >= BAR_NAME_SIZE) return BAR_BADARGS;
+    if (!name || !*name || strlen(name) >= BAR_NAME_SIZE) return BAR_BADARGS;
     /* a program that was started again must not find its old symbol */
     server_check();
     if (!(s = AllocVec(sizeof *s, MEMF_CLEAR))) return BAR_NOMEM;
-    strcpy(s->name, m->name);
-    s->client = m->task;
+    strcpy(s->name, name);
+    s->client = client;
     if ((place = tray_add(&tray, s)) < 0) {
         FreeVec(s);
         return place == TRAY_FULL ? BAR_FULL : BAR_EXISTS;
     }
-    set_symbol(s, m->tags);
-    m->symbol = s->number = ++last_number;
+    set_symbol(s, tags);
+    *number = s->number = ++last_number;
     return BAR_OK;
 }
 
@@ -226,8 +230,10 @@ static BOOL handle(struct BarMessage *m)
 
     if (m->version != BAR_PROTOCOL) {
         result = BAR_VERSION;
+    } else if (!m->task) {
+        result = BAR_BADARGS;       /* no task means a script, see rexx.h */
     } else if (m->command == BAR_CMD_OPEN) {
-        result = open_symbol(m);
+        result = open_symbol(m->name, m->task, m->tags, &m->symbol);
         changed = TRUE;
     } else if (m->command == BAR_CMD_ATTENTION) {
         result = report_window(m->window, m->on != 0);
@@ -312,6 +318,7 @@ BOOL server_check(void)
     for (i = tray.count - 1; i >= 0; i--) {
         BOOL here;
 
+        if (!tray.symbol[i]->client) continue;      /* of a script */
         Forbid();
         here = alive(tray.symbol[i]->client);
         Permit();
@@ -327,12 +334,15 @@ const Tray *server_tray(void)
     return &tray;
 }
 
-void server_click(int i, const Box *box)
+BOOL server_click(int i, const Box *box)
 {
     SymbolEvent e = { BAR_EV_CLICK, 0, { 0, 0, 0, 0 } };
+    Symbol *s = tray.symbol[i];
 
+    if (!s->client) return !*s->command || system_command(s->command);
     e.box = *box;
-    report(tray.symbol[i], &e);
+    report(s, &e);
+    return TRUE;
 }
 
 void server_menu(ULONG number, ULONG id)
@@ -349,6 +359,44 @@ void server_remove(int i)
     removed[next_removed] = tray.symbol[i]->number;
     next_removed = (next_removed + 1) % 8;
     drop(i, BAR_GONE_REMOVED);
+}
+
+LONG server_script_set(const char *name, const char *image, const char *hint, const char *command)
+{
+    struct TagItem tags[3];
+    ULONG number;
+    LONG result;
+    int i;
+
+    /* half a path or command is worse than none */
+    if ((image && strlen(image) >= sizeof ((Symbol *)0)->file) ||
+        (command && strlen(command) >= sizeof ((Symbol *)0)->command)) return BAR_BADARGS;
+    tags[0].ti_Tag = image ? BAR_ImageFile : TAG_IGNORE;
+    tags[0].ti_Data = (ULONG)image;
+    tags[1].ti_Tag = hint ? BAR_Hint : TAG_IGNORE;
+    tags[1].ti_Data = (ULONG)hint;
+    tags[2].ti_Tag = TAG_DONE;
+
+    i = tray_named(&tray, name);
+    if (i >= 0 && !tray.symbol[i]->client) {
+        set_symbol(tray.symbol[i], tags);
+    } else {
+        /* also reports the symbol of a program that is still running */
+        if ((result = open_symbol(name, NULL, tags, &number)) != BAR_OK) return result;
+        i = tray_find(&tray, number);
+    }
+    if (command) strcpy(tray.symbol[i]->command, command);
+    return BAR_OK;
+}
+
+LONG server_script_remove(const char *name)
+{
+    int i = tray_named(&tray, name);
+
+    if (i < 0) return BAR_NOTFOUND;
+    if (tray.symbol[i]->client) return BAR_EXISTS;
+    drop(i, BAR_GONE_CLOSED);
+    return BAR_OK;
 }
 
 void server_reload(void)

@@ -8,29 +8,11 @@ Wissen steht dann im Code.
 
 ## Reihenfolge
 
-| Schritt | Punkt | Aufwand | Hängt ab von |
-|---|---|---|---|
-| 1 | Schnittstelle der Leiste für andere Programme (Rest) | klein | – |
-| 2 | Fenster, die Aufmerksamkeit brauchen („Urgent“): ARexx | klein | 1 |
-| 3 | Infobereich („System-Tray“): weitere Programme | klein | 1 |
-| 4 | Darstellung anpassen (Themes) | mittel bis groß | 2, 3: vorher steht nicht fest, was alles darzustellen ist |
+| Schritt | Punkt | Aufwand |
+|---|---|---|
+| 1 | Darstellung anpassen (Themes) | mittel bis groß |
 
-## 1. Schnittstelle der Leiste für andere Programme
-
-Symbole neben der Uhr sind umgesetzt (`api/benchbar.h`). Es fehlt der ARexx-Port. Entwurf dazu: `Schnittstelle.md`.
-
-## 2. Fenster, die Aufmerksamkeit brauchen („Urgent“)
-
-Umgesetzt für Meldungen von Programmen (`bar_attention()`). Es fehlt die Meldung über ARexx.
-Entschieden: BenchBar erkennt solche Fenster nicht selbst, nur Meldungen zählen.
-
-## 3. Infobereich („System-Tray“)
-
-Der Bereich selbst und `NetStatus` als erstes Programm (`tray/netstatus/`) sind umgesetzt.
-
-**Offen:** Welche weiteren Programme wären nützlich (z. B. Lautstärke, freier Speicher)?
-
-## 4. Darstellung anpassen (Themes)
+## 1. Darstellung anpassen (Themes)
 
 **Ziel:** Hintergrundmuster, Rahmenart und Rahmenfarben sind einstellbar.
 
@@ -46,6 +28,8 @@ oder nur Einstellungen in `BenchBar.prefs`? Gilt ein Theme auch für die Menüs?
 
 ## Zurückgestellt
 
+- **Weitere Programme für den Infobereich:** z. B. Lautstärke oder freier Speicher. Vorbild ist
+  `tray/netstatus/`.
 - **Fensterknöpfe gruppieren:** Bei Platzmangel teilen sich mehrere Fenster eines Programms einen
   Knopf. Bisher fallen Fenster ohne Platz ganz weg.
 - **Autostart verwalten:** Schalter im AppDbEditor, der ein Programm in `SYS:WBStartup` einträgt.

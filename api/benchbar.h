@@ -39,6 +39,8 @@
  * - After #BAR_GONE_REMOVED the user does not want to see the symbol any more.
  *   A program that is only useful with its symbol should end.
  *
+ * Scripts use the ARexx port BENCHBAR instead, see src/rexx.h.
+ *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
  */

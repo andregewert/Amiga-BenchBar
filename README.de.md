@@ -23,7 +23,8 @@ In Entwicklung.
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Symbole anderer Programme neben der Uhr, mit Hilfetext und Kontextmenü; Shift und Rechtsklick
-  entfernt eines. Für Programmierer: `api/benchbar.h`, Beispiel in `api/example/`
+  entfernt eines. Für Programmierer: `api/benchbar.h`, Beispiel in `api/example/`;
+  Skripte benutzen den ARexx-Port (siehe unten)
 - Programme können melden, dass ein Fenster Aufmerksamkeit braucht; sein Knopf wird hervorgehoben
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
@@ -186,6 +187,29 @@ Tooltypes des Icons oder Argumente in der Shell:
 |---|---|---|
 | `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen |
 | `INTERVAL=<Sekunden>` | Abstand zwischen zwei Abfragen | `5` |
+
+## ARexx
+
+Skripte erreichen die Leiste über den ARexx-Port `BENCHBAR`:
+
+| Befehl | Wirkung |
+|---|---|
+| `SYMBOL SET <Name> [IMAGE <Datei>] [HINT <Text>] [COMMAND <Befehl>]` | zeigt ein Symbol neben der Uhr oder ändert, was angegeben ist; ein Klick darauf führt den AmigaDOS-Befehl aus |
+| `SYMBOL REMOVE <Name>` | entfernt das Symbol |
+| `ATTENTION <Programm> [OFF]` | hebt alle Fenster eines Programms hervor oder beendet das; genannt wird seine Desktop-Datei ohne `.desktop`, sein Name im Startmenü oder seine Programmdatei |
+
+Argumente mit Leerzeichen stehen in `"`, Dateien und Programme brauchen den vollen Pfad. Ein Symbol
+bleibt nach dem Ende des Skripts, bis es entfernt wird oder die Leiste endet. RC ist 0, 5, wenn es
+das Symbol oder ein Fenster nicht gibt, und 10 bei anderen Fehlern.
+
+```rexx
+/* */
+ADDRESS BENCHBAR
+'SYMBOL SET "Backup" IMAGE "SYS:Utilities/Clock.info" HINT "Backup läuft"'
+ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
+'SYMBOL REMOVE "Backup"'
+'ATTENTION Shell'
+```
 
 ## Bekanntes Verhalten
 

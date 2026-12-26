@@ -11,6 +11,9 @@
  * exists before it touches such a message, and removes the symbols of tasks
  * that are gone. A task that has crashed still exists for exec; the user can
  * remove its symbol.
+ *
+ * The symbols of ARexx scripts (rexx.h) have no task: they stay until a
+ * script or the user removes them, or until the bar ends.
  */
 #ifndef SERVER_H
 #define SERVER_H
@@ -55,11 +58,13 @@ BOOL server_check(void);
 const Tray *server_tray(void);
 
 /**
- * @brief Tell the program that its symbol was clicked.
+ * @brief Tell the program that its symbol was clicked, or carry out the
+ *        command of a script's symbol.
  * @param i Place of the symbol.
  * @param box Where it is on the screen.
+ * @return FALSE if the command could not be started.
  */
-void server_click(int i, const Box *box);
+BOOL server_click(int i, const Box *box);
 
 /**
  * @brief Tell the program that an item of its menu was chosen.
@@ -73,6 +78,23 @@ void server_menu(ULONG number, ULONG id);
  * @param i Its place.
  */
 void server_remove(int i);
+
+/**
+ * @brief Show a symbol for a script, or change it.
+ * @param name Its name.
+ * @param image File of the picture, see BAR_ImageFile, or NULL to change nothing.
+ * @param hint Its hint or NULL to change nothing.
+ * @param command AmigaDOS command for a click, or NULL to change nothing.
+ * @return enum BarResult; BAR_EXISTS if a program has a symbol with this name.
+ */
+LONG server_script_set(const char *name, const char *image, const char *hint, const char *command);
+
+/**
+ * @brief Remove a symbol of a script.
+ * @param name Its name.
+ * @return enum BarResult; BAR_EXISTS if it belongs to a program.
+ */
+LONG server_script_remove(const char *name);
 
 /** @brief Read all files again, since classic icons depend on the screen. */
 void server_reload(void);

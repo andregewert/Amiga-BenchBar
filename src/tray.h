@@ -39,11 +39,12 @@ typedef struct SymbolEvent {
 /** A symbol. */
 typedef struct Symbol {
     unsigned long number;               /**< identifies it, never used again */
-    const void *client;                 /**< task of the program */
+    const void *client;                 /**< task of the program, NULL: a script */
     void *waiting;                      /**< its message for the next event, or NULL */
     char name[32];                      /**< its name */
     char hint[80];                      /**< its hint, "" for none */
     char file[256];                     /**< file of the picture, "" for none */
+    char command[256];                  /**< command for a click, only of a script; "" for none */
     int load;                           /**< whether the file has to be read */
     int has_pixels;                     /**< whether there is a picture */
     Argb pixels[MOTIF_SIZE * MOTIF_SIZE];   /**< the picture */
@@ -74,6 +75,14 @@ int tray_add(Tray *t, Symbol *s);
  * @return Its place or -1.
  */
 int tray_find(const Tray *t, unsigned long number);
+
+/**
+ * @brief Find a symbol by its name.
+ * @param t The symbols.
+ * @param name Its name.
+ * @return Its place or -1.
+ */
+int tray_named(const Tray *t, const char *name);
 
 /**
  * @brief Remove a symbol.

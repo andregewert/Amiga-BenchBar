@@ -21,7 +21,7 @@ LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs tray
-AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile recentfile commodity wbnotify server
+AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile recentfile commodity wbnotify server rexx
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale appdb_client))
 
 # the same for AppDb
@@ -53,7 +53,7 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/NetStatus $(O)/SymbolTest $(CATALOGS) \
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/NetStatus $(O)/SymbolTest $(O)/Symbol.rexx $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
 
@@ -202,13 +202,17 @@ $(O)/NetStatus: $(NTOBJS)
 	$(STRIP) -o $@ $(B)/NetStatus.debug
 
 # example for the interface of the bar, not in the archive's program drawer
+$(O)/Symbol.rexx: api/example/Symbol.rexx
+	@mkdir -p $(O)
+	cp $< $@
+
 $(O)/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benchbar.h
 	@mkdir -p $(O)
 	$(CC) $(CFLAGS) $(CPU) -noixemul -o $(B)/SymbolTest.debug api/example/SymbolTest.c api/benchbar_client.c
 	$(STRIP) -o $@ $(B)/SymbolTest.debug
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
-LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/*.c tray/*/*.[ch] tray/*/test/*.c tray/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
+LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/* tray/*/*.[ch] tray/*/test/*.c tray/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
            appdb/catalogs/* appdb/examples/* appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
