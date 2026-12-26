@@ -41,11 +41,14 @@ NTOBJS  := $(addprefix $(B)/netstatus/,main.o applet.o query.o netinfo.o netpics
 # two clocks from the same sources, see applets/clocks/main.c
 CKOBJS  := $(addprefix $(B)/clocks/,applet.o colour.o faces.o locale.o timeformat.o datetext.o benchbar_client.o)
 
+# load of the CPU and used memory
+SMOBJS  := $(addprefix $(B)/sysmeter/,main.o applet.o colour.o cpuload.o meter.o locale.o benchbar_client.o)
+
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o finder.o settings.o applets.o prefsfile.o natsort.o locale.o)
 
 HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h api/*.h applets/*/*.h) $(DEVKIT)/src/natsort.h \
-           src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h
+           src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h applets/sysmeter/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
 CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
@@ -54,11 +57,12 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard appdb/shell/catalogs/*.ct))),$(O)/Catalogs/$(l)/AppRun.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard applets/netstatus/catalogs/*.ct))),$(O)/Catalogs/$(l)/NetStatus.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard applets/clocks/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarClocks.catalog) \
+            $(foreach l,$(basename $(notdir $(wildcard applets/sysmeter/catalogs/*.ct))),$(O)/Catalogs/$(l)/SysMeter.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 THEMES   := $(wildcard themes/*.theme themes/Patterns/*)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SymbolTest $(O)/Symbol.rexx $(CATALOGS) \
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SysMeter $(O)/Applets/SymbolTest $(O)/Symbol.rexx $(O)/CpuTest $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES)) \
      $(patsubst themes/%,$(O)/Themes/%,$(THEMES))
@@ -81,6 +85,9 @@ applets/netstatus/messages.h: applets/netstatus/catalogs/NetStatus.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 applets/clocks/messages.h: applets/clocks/catalogs/BenchBarClocks.cd $(CATCOMP)
+	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
+
+applets/sysmeter/messages.h: applets/sysmeter/catalogs/SysMeter.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 prefs/messages.h: prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
@@ -110,6 +117,10 @@ $(O)/Catalogs/%/BenchBarClocks.catalog: applets/clocks/catalogs/%.ct applets/clo
 	@mkdir -p $(dir $@)
 	python3 $(CATCOMP) catalog applets/clocks/catalogs/BenchBarClocks.cd $< $@
 
+$(O)/Catalogs/%/SysMeter.catalog: applets/sysmeter/catalogs/%.ct applets/sysmeter/catalogs/SysMeter.cd $(CATCOMP)
+	@mkdir -p $(dir $@)
+	python3 $(CATCOMP) catalog applets/sysmeter/catalogs/SysMeter.cd $< $@
+
 $(O)/Catalogs/%/BenchBarPrefs.catalog: prefs/catalogs/%.ct prefs/catalogs/BenchBarPrefs.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
 	python3 $(CATCOMP) catalog prefs/catalogs/BenchBarPrefs.cd $< $@
@@ -138,6 +149,7 @@ EDCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/editor -Iappdb/
 SHCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/shell -Iappdb/src -DCATALOG_NAME='"AppRun.catalog"' -c $< -o $@
 NTCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/netstatus -Iapplets/common -DCATALOG_NAME='"NetStatus.catalog"' -c $< -o $@
 CKCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/clocks -Iapplets/common -DCATALOG_NAME='"BenchBarClocks.catalog"'
+SMCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/sysmeter -Iapplets/common -DCATALOG_NAME='"SysMeter.catalog"' -c $< -o $@
 PFCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iprefs -Isrc -DCATALOG_NAME='"BenchBarPrefs.catalog"' -c $< -o $@
 
 $(B)/bar/%.o: src/%.c $(HEADERS)
@@ -183,6 +195,15 @@ $(B)/netstatus/%.o: api/%.c $(HEADERS)
 	$(NTCC)
 $(B)/netstatus/%.o: applets/common/%.c $(HEADERS)
 	$(NTCC)
+
+$(B)/sysmeter/%.o: applets/sysmeter/%.c $(HEADERS)
+	$(SMCC)
+$(B)/sysmeter/%.o: applets/common/%.c $(HEADERS)
+	$(SMCC)
+$(B)/sysmeter/%.o: common/%.c $(HEADERS)
+	$(SMCC)
+$(B)/sysmeter/%.o: api/%.c $(HEADERS)
+	$(SMCC)
 
 $(B)/clocks/%.o: applets/clocks/%.c $(HEADERS)
 	$(CKCC) -c $< -o $@
@@ -246,6 +267,11 @@ $(O)/Applets/BinaryClock: $(B)/clocks/binary.o $(CKOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/BinaryClock.debug $(B)/clocks/binary.o $(CKOBJS)
 	$(STRIP) -o $@ $(B)/BinaryClock.debug
 
+$(O)/Applets/SysMeter: $(SMOBJS)
+	@mkdir -p $(@D)
+	$(CC) $(LDFLAGS) -o $(B)/SysMeter.debug $(SMOBJS)
+	$(STRIP) -o $@ $(B)/SysMeter.debug
+
 # examples for the interface of the bar, not in the archive's program drawers
 $(O)/Symbol.rexx: api/example/Symbol.rexx
 	@mkdir -p $(O)
@@ -255,6 +281,12 @@ $(O)/Applets/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benc
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(CPU) -noixemul -o $(B)/SymbolTest.debug api/example/SymbolTest.c api/benchbar_client.c
 	$(STRIP) -o $@ $(B)/SymbolTest.debug
+
+# test of the CPU load on the Amiga, not in the archive's program drawers
+$(O)/CpuTest: applets/sysmeter/test/CpuTest.c applets/sysmeter/cpuload.c applets/sysmeter/cpuload.h
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -Iapplets/sysmeter -o $(B)/CpuTest.debug applets/sysmeter/test/CpuTest.c applets/sysmeter/cpuload.c
+	$(STRIP) -o $@ $(B)/CpuTest.debug
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
 LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/* applets/*/*.[ch] applets/*/test/*.c applets/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
@@ -285,10 +317,14 @@ test/clockstest: applets/clocks/test/clockstest.c applets/clocks/faces.c applets
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/clocks -Iapplets/common -o $@ \
 		applets/clocks/test/clockstest.c applets/clocks/faces.c applets/common/colour.c
 
-check: test/clockstest test/netstatustest test/hosttest test/appdbtest test/deskfiletest test/natsorttest
+test/metertest: applets/sysmeter/test/metertest.c applets/sysmeter/meter.c applets/sysmeter/meter.h
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/sysmeter -o $@ applets/sysmeter/test/metertest.c applets/sysmeter/meter.c
+
+check: test/metertest test/clockstest test/netstatustest test/hosttest test/appdbtest test/deskfiletest test/natsorttest
 	./test/natsorttest
 	./test/netstatustest
 	./test/clockstest
+	./test/metertest
 	./test/hosttest
 	./test/deskfiletest
 	./test/appdbtest $(EXAMPLES) prefs/BenchBarPrefs.desktop appdb/editor/AppDbEditor.desktop
@@ -302,6 +338,7 @@ $(eval $(call DOXYGEN_DOCS,docs-editor,AppDbEditor,0.1,appdb/editor,$(B)/docs-ed
 $(eval $(call DOXYGEN_DOCS,docs-apprun,AppRun,0.1,appdb/shell,$(B)/docs-apprun))
 $(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,0.1,applets/netstatus applets/common,$(B)/docs-netstatus))
 $(eval $(call DOXYGEN_DOCS,docs-clocks,PolarClock and BinaryClock,0.1,applets/clocks applets/common,$(B)/docs-clocks))
+$(eval $(call DOXYGEN_DOCS,docs-sysmeter,SysMeter,0.1,applets/sysmeter applets/common,$(B)/docs-sysmeter))
 $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h src/applets.h,$(B)/docs-prefs))
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
@@ -322,6 +359,6 @@ dist: all
 	python3 tools/mkdist.py
 
 clean:
-	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest test/clockstest
+	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest test/clockstest test/metertest
 
 .PHONY: all clean check icons motifs patterns dist

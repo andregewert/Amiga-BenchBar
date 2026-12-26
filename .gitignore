@@ -8,6 +8,7 @@ test/deskfiletest
 test/natsorttest
 test/netstatustest
 test/clockstest
+test/metertest
 *.o
 *.debug
 

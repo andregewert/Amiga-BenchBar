@@ -13,10 +13,11 @@
 #   netstatus two computers in a network
 #   polar     a clock of two rings (PolarClock)
 #   binary    a clock of dots (BinaryClock)
+#   meter     three bars (SysMeter)
 # The NewIcons have motifs of their own, without a screen: a start button for
 # benchbar, the same with a cog wheel for prefs, blue layers for appdb and
 # editor, a globe with a network cable for netstatus. Those of the clocks
-# stand on the platform.
+# and the bars stand on the platform.
 #
 # Run directly (or "make icons") to write sample icons of all styles to
 # icons/<Style>/ and a preview picture icons/preview.png.
@@ -243,6 +244,29 @@ def pic_binary():
     return c
 
 
+BARS = (45, 80, 25)                             # percent
+
+
+def pic_meter():
+    c = gi.Canvas(40, 24)
+    c.rect(7, 0, 32, 23, 1)
+    for i, percent in enumerate(BARS):
+        x, full = 9 + 8 * i, round(20 * percent / 100)
+        c.rect(x, 2, x + 5, 21, 0)
+        c.rect(x, 22 - full, x + 5, 21, (2, 3, 2)[i])
+    return c
+
+
+def m_meter(s, c):
+    c.rect(3, 4, 36, 35, s.line((40, 40, 50)))
+    c.rect(4, 5, 35, 34, s.ramp(*CLOCK_GROUND)(4, 5, 35, 34))
+    tones = (((130, 225, 130), (30, 140, 50)), ((120, 170, 250), (40, 80, 200)), ((255, 220, 110), (225, 150, 30)))
+    for i, percent in enumerate(BARS):
+        x, full = 6 + 10 * i, round(26 * percent / 100)
+        c.rect(x, 7, x + 7, 32, CLOCK_OFF)
+        c.rect(x, 33 - full, x + 7, 32, s.ramp(*tones[i])(x, 7, x + 7, 32))
+
+
 CLOCK_OFF, CLOCK_GROUND = (84, 86, 100), ((62, 64, 76), (30, 31, 40))
 
 
@@ -437,6 +461,17 @@ def n_binary(c, sel):
                           (gi.N_YELLOW if column < 2 else gi.N_GREEN) if on else gi.N_G51)
 
 
+def n_meter(c, sel):
+    """ the box of the binary clock with three bars; selected: other values """
+    box = gi.Box(6, 14, 12, 3, 18)
+    gi.platform(c, 1, 34, 14, 6, gi.Box(6, 32, 12, 3, 0))
+    box.draw(c, WHITE, gi.N_G51, gi.N_G102, edge=gi.N_G204)
+    for i, percent in enumerate((70, 60, 45) if sel else BARS):
+        for t in range(3, 18):
+            on = t >= 18 - round(15 * percent / 100)
+            box.face_line(c, t, 9 + 7 * i, 13 + 7 * i, (gi.N_GREEN, gi.N_LBLUE, gi.N_YELLOW)[i] if on else gi.N_G51)
+
+
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
 gi.register('prefs', pic_prefs, m_prefs, n_prefs)
 gi.register('appdb', pic_appdb, m_appdb, n_appdb)
@@ -444,8 +479,9 @@ gi.register('editor', pic_editor, m_editor, n_editor)
 gi.register('netstatus', pic_netstatus, m_netstatus, n_netstatus)
 gi.register('polar', pic_polar, m_polar, n_polar)
 gi.register('binary', pic_binary, m_binary, n_binary)
+gi.register('meter', pic_meter, m_meter, n_meter)
 
-ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'readme', 'license', 'install')
+ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'meter', 'readme', 'license', 'install')
 SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BenchBar', 'benchbar', WBTOOL, {}),
            ('BenchBarPrefs', 'prefs', WBTOOL, {}),
@@ -453,7 +489,8 @@ SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('AppDbEditor', 'editor', WBTOOL, {}),
            ('NetStatus', 'netstatus', WBTOOL, {}),
            ('PolarClock', 'polar', WBTOOL, {}),
-           ('BinaryClock', 'binary', WBTOOL, {}))
+           ('BinaryClock', 'binary', WBTOOL, {}),
+           ('SysMeter', 'meter', WBTOOL, {}))
 
 if __name__ == '__main__':
     gi.write_samples(os.path.join(ROOT, 'icons'), SAMPLES, ROLES)

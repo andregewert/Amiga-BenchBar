@@ -1,0 +1,17 @@
+; SysMeter.cd - catalog description of SysMeter (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py.
+;
+MSG_QUIT (//)
+Quit
+;
+MSG_EXISTS (//)
+SysMeter is already running.
+;
+MSG_FAILED (//)
+The symbol cannot be shown.
+;
+; free memory: %1 is the free part, %2 all of it with KB or MB. The hint has
+; this twice and only room for 80 characters, so keep it short
+MSG_FREE (//)
+%1 of %2 free

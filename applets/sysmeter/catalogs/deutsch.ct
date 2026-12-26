@@ -1,0 +1,15 @@
+## version $VER: SysMeter.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_QUIT
+Beenden
+;
+MSG_EXISTS
+SysMeter läuft bereits.
+;
+MSG_FAILED
+Das Symbol kann nicht gezeigt werden.
+;
+MSG_FREE
+%1 von %2 frei

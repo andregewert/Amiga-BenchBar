@@ -36,7 +36,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **AppRun**: Shell command that lists and starts the programs
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
-  **PolarClock** and **BinaryClock** are clocks
+  **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks
 
 ## Requirements
 
@@ -214,7 +214,7 @@ Options are tooltypes of the icon or arguments in the Shell, which have priority
 | Option | Meaning | Default |
 |---|---|---|
 | `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now |
-| `INTERVAL=<seconds>` | only NetStatus: time between two checks | `5` |
+| `INTERVAL=<seconds>` | only NetStatus and SysMeter: time between two checks | `5` and `2` |
 
 ### PolarClock and BinaryClock
 
@@ -240,6 +240,23 @@ Their colours are further options, as `#RRGGBB` or `none` for transparent:
 NetStatus shows beside the clock whether there is a network connection. The hint names the interface
 and its address, the context menu offers "Check now" and "Quit". "Connected" means that an interface
 is active and has an address; whether the Internet can be reached is not checked.
+
+### SysMeter
+
+Three bars show, from left to right, the load of the CPU, the used Chip RAM and the used Fast RAM; without
+Fast RAM there are two. From 85 % on the bar of the CPU is red. The hint gives the numbers. The load is
+measured by samples, so the applet hardly takes any time itself.
+
+Colours, written like those of the clocks:
+
+| Option | Meaning | Default |
+|---|---|---|
+| `CPUCOLOR` | CPU | `#60F080` |
+| `HIGHCOLOR` | CPU with a high load | `#FF5048` |
+| `CHIPCOLOR` | Chip RAM | `#60D0FF` |
+| `FASTCOLOR` | Fast RAM | `#FFD040` |
+| `OFFCOLOR` | empty part of the bars | `#505060` |
+| `GROUNDCOLOR` | frame | `#101018` |
 
 ## ARexx
 

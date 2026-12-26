@@ -21,8 +21,8 @@ DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
 PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
-APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock')
-CATALOGS = PROGRAMS + ('NetStatus', 'BenchBarClocks')
+APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter')
+CATALOGS = PROGRAMS + ('NetStatus', 'BenchBarClocks', 'SysMeter')
 # the values of face_colours in applets/clocks/faces.c, switched off
 CLOCK_TOOLTYPES = ('DONOTWAIT', '(CLICK=SYS:Prefs/Time)', '(HOURCOLOR=#FFD040)', '(MINUTECOLOR=#60D0FF)',
                    '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)')
@@ -57,7 +57,7 @@ def main():
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
     for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package'):
-        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest', 'clockstest'))
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest', 'clockstest', 'metertest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))
@@ -75,6 +75,10 @@ def main():
               dict(stack=16384, tooltypes=CLOCK_TOOLTYPES)),
              ('Applets/BinaryClock', 'binary', WBTOOL,
               dict(stack=16384, tooltypes=CLOCK_TOOLTYPES)),
+             ('Applets/SysMeter', 'meter', WBTOOL,
+              dict(stack=16384, tooltypes=('DONOTWAIT', '(CLICK=SYS:Tools/ShowConfig)', '(INTERVAL=2)',
+                                           '(CPUCOLOR=#60F080)', '(HIGHCOLOR=#FF5048)', '(CHIPCOLOR=#60D0FF)',
+                                           '(FASTCOLOR=#FFD040)', '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)'))),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),

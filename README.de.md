@@ -37,7 +37,7 @@ In Entwicklung.
 - **AppRun**: Shell-Befehl zum Auflisten und Starten der Programme
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
-  **PolarClock** und **BinaryClock** sind Uhren
+  **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren
 
 ## Voraussetzungen
 
@@ -218,7 +218,7 @@ Workbench. Optionen sind Tooltypes des Icons oder Argumente in der Shell, die Vo
 | Option | Bedeutung | Vorgabe |
 |---|---|---|
 | `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen |
-| `INTERVAL=<Sekunden>` | nur NetStatus: Abstand zwischen zwei Abfragen | `5` |
+| `INTERVAL=<Sekunden>` | nur NetStatus und SysMeter: Abstand zwischen zwei Abfragen | `5` bzw. `2` |
 
 ### PolarClock und BinaryClock
 
@@ -245,6 +245,23 @@ NetStatus zeigt neben der Uhr, ob eine Netzwerkverbindung besteht. Der Hilfetext
 Schnittstelle und ihre Adresse, das Kontextmenü bietet „Neu abfragen“ und „Beenden“. „Verbunden“
 heißt, dass eine Schnittstelle aktiv ist und eine Adresse hat; ob das Internet erreichbar ist, wird
 nicht geprüft.
+
+### SysMeter
+
+Drei Balken zeigen von links nach rechts die Auslastung der CPU, das belegte Chip-RAM und das belegte
+Fast-RAM; ohne Fast-RAM sind es zwei. Ab 85 % wird der CPU-Balken rot. Der Hilfetext nennt die Zahlen. Die
+Auslastung wird mit Stichproben gemessen, das Applet belastet den Rechner also kaum.
+
+Farben, geschrieben wie bei den Uhren:
+
+| Option | Bedeutung | Vorgabe |
+|---|---|---|
+| `CPUCOLOR` | CPU | `#60F080` |
+| `HIGHCOLOR` | CPU bei hoher Last | `#FF5048` |
+| `CHIPCOLOR` | Chip-RAM | `#60D0FF` |
+| `FASTCOLOR` | Fast-RAM | `#FFD040` |
+| `OFFCOLOR` | leerer Teil der Balken | `#505060` |
+| `GROUNDCOLOR` | Rahmen | `#101018` |
 
 ## ARexx
 

@@ -154,15 +154,19 @@ static void copy_text(char *dst, const char *src, ULONG size)
  * @brief Set attributes of a symbol.
  * @param s The symbol.
  * @param tags The attributes or NULL.
+ * @return TRUE if the picture may have changed. A new hint alone needs no
+ *         drawing; some programs change it every second.
  */
-static void set_symbol(Symbol *s, const struct TagItem *tags)
+static BOOL set_symbol(Symbol *s, const struct TagItem *tags)
 {
     struct TagItem *state = (struct TagItem *)tags, *tag;
+    BOOL drawn = FALSE;
 
     while ((tag = NextTagItem(&state))) {
         const void *data = (const void *)tag->ti_Data;
 
         if (tag->ti_Tag == BAR_Pixels && data) {
+            if (!s->has_pixels || memcmp(s->pixels, data, sizeof s->pixels)) drawn = TRUE;
             memcpy(s->pixels, data, sizeof s->pixels);
             s->has_pixels = 1;
             s->file[0] = 0;
@@ -170,6 +174,7 @@ static void set_symbol(Symbol *s, const struct TagItem *tags)
         } else if (tag->ti_Tag == BAR_ImageFile && data) {
             copy_text(s->file, data, sizeof s->file);
             s->load = 1;
+            drawn = TRUE;
         } else if (tag->ti_Tag == BAR_Hint) {
             copy_text(s->hint, data, sizeof s->hint);
         } else if (tag->ti_Tag == BAR_Menu) {
@@ -185,6 +190,7 @@ static void set_symbol(Symbol *s, const struct TagItem *tags)
             }
         }
     }
+    return drawn;
 }
 
 /**
@@ -250,8 +256,7 @@ static BOOL handle(struct BarMessage *m)
         } else if (!s || s->client != m->task) {
             result = BAR_NOTFOUND;
         } else if (m->command == BAR_CMD_SET) {
-            set_symbol(s, m->tags);
-            changed = TRUE;
+            changed = set_symbol(s, m->tags);
         } else if (m->command == BAR_CMD_CLOSE) {
             drop(i, BAR_GONE_CLOSED);
             changed = TRUE;
