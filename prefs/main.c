@@ -18,6 +18,7 @@
 #include <classes/window.h>
 #include <gadgets/button.h>
 #include <gadgets/checkbox.h>
+#include <gadgets/chooser.h>
 #include <gadgets/getfont.h>
 #include <gadgets/integer.h>
 #include <gadgets/layout.h>
@@ -28,6 +29,7 @@
 
 #include <proto/button.h>
 #include <proto/checkbox.h>
+#include <proto/chooser.h>
 #include <proto/commodities.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
@@ -64,6 +66,7 @@ struct Library *WindowBase = NULL;          /**< window.class */
 struct Library *LayoutBase = NULL;          /**< layout.gadget */
 struct Library *ButtonBase = NULL;          /**< button.gadget */
 struct Library *CheckBoxBase = NULL;        /**< checkbox.gadget */
+struct Library *ChooserBase = NULL;         /**< chooser.gadget */
 struct Library *GetFontBase = NULL;         /**< getfont.gadget */
 struct Library *IntegerBase = NULL;         /**< integer.gadget */
 struct Library *StringBase = NULL;          /**< string.gadget */
@@ -77,15 +80,17 @@ static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION
 static const struct {
     struct Library **base;  /**< where its base is */
     const char *name;       /**< name of the class */
+    ULONG version;          /**< smallest version */
 } classes[] = {
-    { &WindowBase,   "window.class" },
-    { &LayoutBase,   "gadgets/layout.gadget" },
-    { &ButtonBase,   "gadgets/button.gadget" },
-    { &CheckBoxBase, "gadgets/checkbox.gadget" },
-    { &GetFontBase,  "gadgets/getfont.gadget" },
-    { &IntegerBase,  "gadgets/integer.gadget" },
-    { &StringBase,   "gadgets/string.gadget" },
-    { &LabelBase,    "images/label.image" }
+    { &WindowBase,   "window.class", 44 },
+    { &LayoutBase,   "gadgets/layout.gadget", 44 },
+    { &ButtonBase,   "gadgets/button.gadget", 44 },
+    { &CheckBoxBase, "gadgets/checkbox.gadget", 44 },
+    { &ChooserBase,  "gadgets/chooser.gadget", 45 },    /* CHOOSER_LabelArray */
+    { &GetFontBase,  "gadgets/getfont.gadget", 44 },
+    { &IntegerBase,  "gadgets/integer.gadget", 44 },
+    { &StringBase,   "gadgets/string.gadget", 44 },
+    { &LabelBase,    "images/label.image", 44 }
 };
 #define CLASS_COUNT (sizeof classes / sizeof *classes)  /**< number of classes */
 
@@ -101,7 +106,9 @@ enum GadgetId {
     ID_QUICK,       /**< quick launch */
     ID_SYMBOLS,     /**< symbols of other programs */
     ID_ATTENTION,   /**< windows that need attention */
-    ID_BUTTONICONS, /**< icons on the buttons */
+    ID_CONTENT,     /**< what the buttons show */
+    ID_BARWIDTH,    /**< width of the bar */
+    ID_POSITION,    /**< place of a narrower bar */
     ID_MENUICONS,   /**< icons in the menu */
     ID_RECENT,      /**< recent applications in the menu */
     ID_COUNT,       /**< their number */
@@ -121,7 +128,9 @@ static Object *on_top;          /**< checkbox: always in front */
 static Object *auto_hide;       /**< checkbox: hide automatically */
 static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons */
-static Object *button_icons;    /**< checkbox: icons on the buttons */
+static Object *content;         /**< choice: what the buttons show */
+static Object *bar_width;       /**< number: width of the bar in percent */
+static Object *bar_position;    /**< choice: place of a narrower bar */
 static Object *own_font;        /**< checkbox: own font */
 static Object *font;            /**< the font, disabled without own font */
 static Object *hints;           /**< checkbox: hints */
@@ -184,7 +193,7 @@ static BOOL open_classes(void)
     if (!(IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39)))
         return FALSE;
     for (i = 0; i < CLASS_COUNT; i++) {
-        if (!(*classes[i].base = OpenLibrary((STRPTR)classes[i].name, 44))) {
+        if (!(*classes[i].base = OpenLibrary((STRPTR)classes[i].name, classes[i].version))) {
             error(MSG_ERR_CLASS, classes[i].name);
             return FALSE;
         }
@@ -244,6 +253,25 @@ static Object *integer(ULONG id, LONG value, LONG min, LONG max, LONG step)
         INTEGER_SkipVal, step,
         INTEGER_Arrows, TRUE,
         INTEGER_MaxChars, 5,
+        TAG_DONE);
+}
+
+/**
+ * @brief Make a gadget for one of several texts.
+ * @param id Its enum GadgetId.
+ * @param labels The texts, NULL at the end; they have to stay.
+ * @param selected The one that is chosen.
+ * @return The gadget or NULL.
+ */
+static Object *chooser(ULONG id, STRPTR *labels, LONG selected)
+{
+    return NewObject(CHOOSER_GetClass(), NULL,
+        GA_ID, id,
+        GA_RelVerify, TRUE,
+        GA_TabCycle, TRUE,
+        CHOOSER_PopUp, TRUE,
+        CHOOSER_LabelArray, (ULONG)labels,
+        CHOOSER_Selected, selected,
         TAG_DONE);
 }
 
@@ -349,11 +377,21 @@ static Object *font_field(const char *setting)
  */
 static Object *build(const Settings *s)
 {
+    static STRPTR contents[CONTENT_COUNT + 1], positions[POSITION_COUNT + 1];
+
+    contents[CONTENT_BOTH] = (STRPTR)S(MSG_CONTENT_BOTH);
+    contents[CONTENT_ICONS] = (STRPTR)S(MSG_CONTENT_ICONS);
+    contents[CONTENT_TEXT] = (STRPTR)S(MSG_CONTENT_TEXT);
+    positions[POSITION_LEFT] = (STRPTR)S(MSG_POSITION_LEFT);
+    positions[POSITION_CENTER] = (STRPTR)S(MSG_POSITION_CENTER);
+    positions[POSITION_RIGHT] = (STRPTR)S(MSG_POSITION_RIGHT);
     on_top = checkbox(ID_ONTOP, MSG_ONTOP, s->on_top != 0);
     auto_hide = checkbox(ID_AUTOHIDE, MSG_AUTOHIDE, s->auto_hide != 0);
     interval = integer(ID_INTERVAL, s->interval, INTERVAL_MIN, INTERVAL_MAX, 50);
     button_width = integer(ID_WIDTH, s->button_width, BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, 1);
-    button_icons = checkbox(ID_BUTTONICONS, MSG_BUTTONICONS, s->button_icons != 0);
+    content = chooser(ID_CONTENT, contents, s->button_content);
+    bar_width = integer(ID_BARWIDTH, s->bar_width, BAR_WIDTH_MIN, BAR_WIDTH_MAX, 5);
+    bar_position = chooser(ID_POSITION, positions, s->bar_position);
     own_font = checkbox(ID_OWNFONT, MSG_OWNFONT, *s->font != 0);
     font = font_field(s->font);
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
@@ -383,6 +421,15 @@ static Object *build(const Settings *s)
             LAYOUT_AddChild, (ULONG)interval,
             CHILD_Label, (ULONG)label(MSG_INTERVAL),
             CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)bar_width,
+            CHILD_Label, (ULONG)label(MSG_BARWIDTH),
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)bar_position,
+            CHILD_Label, (ULONG)label(MSG_POSITION),
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)content,
+            CHILD_Label, (ULONG)label(MSG_CONTENT),
+            CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)button_width,
             CHILD_Label, (ULONG)label(MSG_WIDTH),
             CHILD_WeightedHeight, 0,
@@ -396,19 +443,30 @@ static Object *build(const Settings *s)
                 LAYOUT_AddChild, (ULONG)font,
                 TAG_DONE),
             CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)on_top,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)auto_hide,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)button_icons,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)quick,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)symbols,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)attention,
-            CHILD_WeightedHeight, 0,
-            LAYOUT_AddChild, (ULONG)hints,
+            /* two columns, else the window is too high for small screens */
+            LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
+                LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
+                LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
+                    LAYOUT_Orientation, LAYOUT_ORIENT_VERT,
+                    LAYOUT_InnerSpacing, ROW_SPACING,
+                    LAYOUT_AddChild, (ULONG)on_top,
+                    CHILD_WeightedHeight, 0,
+                    LAYOUT_AddChild, (ULONG)auto_hide,
+                    CHILD_WeightedHeight, 0,
+                    LAYOUT_AddChild, (ULONG)hints,
+                    CHILD_WeightedHeight, 0,
+                    TAG_DONE),
+                LAYOUT_AddChild, (ULONG)NewObject(LAYOUT_GetClass(), NULL,
+                    LAYOUT_Orientation, LAYOUT_ORIENT_VERT,
+                    LAYOUT_InnerSpacing, ROW_SPACING,
+                    LAYOUT_AddChild, (ULONG)quick,
+                    CHILD_WeightedHeight, 0,
+                    LAYOUT_AddChild, (ULONG)symbols,
+                    CHILD_WeightedHeight, 0,
+                    LAYOUT_AddChild, (ULONG)attention,
+                    CHILD_WeightedHeight, 0,
+                    TAG_DONE),
+                TAG_DONE),
             CHILD_WeightedHeight, 0,
             TAG_DONE),
         CHILD_WeightedHeight, 0,
@@ -533,7 +591,9 @@ static BOOL store(BOOL permanent)
     s.auto_hide = get(auto_hide, CHECKBOX_Checked) != 0;
     s.interval = get(interval, INTEGER_Number);
     s.button_width = get(button_width, INTEGER_Number);
-    s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;
+    s.button_content = get(content, CHOOSER_Selected);
+    s.bar_width = get(bar_width, INTEGER_Number);
+    s.bar_position = get(bar_position, CHOOSER_Selected);
     s.quick = get(quick, CHECKBOX_Checked) != 0;
     s.symbols = get(symbols, CHECKBOX_Checked) != 0;
     s.attention = get(attention, CHECKBOX_Checked) != 0;

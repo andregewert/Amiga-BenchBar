@@ -268,17 +268,31 @@ static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char 
     if (dots) Text(rp, "...", 3);
 }
 
-int draw_start_width(Canvas *c, BOOL icon)
+/**
+ * @brief Width of a button that only has an icon.
+ * @param c The canvas.
+ * @return The width: about square, but with room for the icon.
+ */
+static int icon_button_width(const Canvas *c)
+{
+    int width = ICON_SIZE + 2 * ICON_GAP;
+
+    return width < c->height ? c->height : width;
+}
+
+int draw_start_width(Canvas *c, int content)
 {
     const char *start = S(MSG_START);
     int width = TextLength(&c->rp, start, strlen(start));
 
-    return icon ? 2 * ICON_GAP + ICON_SIZE + width + PADDING + 2 : width + 4 * PADDING;
+    if (content == CONTENT_ICONS) return icon_button_width(c);
+    return content == CONTENT_BOTH ? 2 * ICON_GAP + ICON_SIZE + width + PADDING + 2 : width + 4 * PADDING;
 }
 
-int draw_button_width(const Canvas *c, int chars, BOOL icons)
+int draw_button_width(const Canvas *c, int chars, int content)
 {
-    return chars * c->font->tf_XSize + (icons ? ICON_SIZE : 0);
+    if (content == CONTENT_ICONS) return icon_button_width(c);
+    return chars * c->font->tf_XSize + (content == CONTENT_BOTH ? ICON_SIZE : 0);
 }
 
 int draw_clock_width(Canvas *c, const char *text)
@@ -332,6 +346,34 @@ static void draw_dither(Canvas *c, const Box *b)
     SetAfPt(&c->rp, NULL, 0);
 }
 
+/**
+ * @brief Draw icon and text of a button.
+ * @param c The canvas.
+ * @param b The button.
+ * @param content What it shows, enum ButtonContent.
+ * @param app The application or #ICON_MOTIF.
+ * @param text The text.
+ * @param pen Pen of the text.
+ * @param back Pen of the area behind the icon.
+ * @param center Whether a text without an icon is centred.
+ * @param down Whether the button is pressed.
+ */
+static void draw_content(Canvas *c, const Box *b, int content, int app, const char *text, UWORD pen,
+                         UWORD back, BOOL center, BOOL down)
+{
+    Box rest = *b;
+
+    if (content == CONTENT_ICONS) {
+        /* the bitmap has no clipping */
+        if (b->w > ICON_SIZE + 2)
+            icons_draw(&c->rp, b->x + (b->w - ICON_SIZE) / 2 + down,
+                       b->y + (b->h - ICON_SIZE) / 2 + down, app, back);
+        return;
+    }
+    if (content == CONTENT_BOTH) draw_icon(&c->rp, &rest, app, back, down);
+    draw_label(c, &c->rp, &rest, text, pen, center && content == CONTENT_TEXT, down);
+}
+
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
     const UWORD *pens = c->dri->dri_Pens;
@@ -344,16 +386,20 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     SetAPen(&c->rp, pens[SHINEPEN]);
     Move(&c->rp, 0, 0);
     Draw(&c->rp, c->width - 1, 0);
+    /* it ends before the edge of the screen */
+    if (win->LeftEdge > 0) {
+        Move(&c->rp, 0, 0);
+        Draw(&c->rp, 0, c->height - 1);
+    }
+    if (win->LeftEdge + c->width < c->screen->Width) {
+        SetAPen(&c->rp, pens[SHADOWPEN]);
+        Move(&c->rp, c->width - 1, 1);
+        Draw(&c->rp, c->width - 1, c->height - 1);
+    }
 
     draw_box(c, &c->rp, &l->start, down, pens[BACKGROUNDPEN]);
-    if (s->icons) {
-        Box b = l->start;
-
-        draw_icon(&c->rp, &b, ICON_MOTIF(MOTIF_START), pens[BACKGROUNDPEN], down);
-        draw_label(c, &c->rp, &b, S(MSG_START), pens[TEXTPEN], FALSE, down);
-    } else {
-        draw_label(c, &c->rp, &l->start, S(MSG_START), pens[TEXTPEN], TRUE, down);
-    }
+    draw_content(c, &l->start, s->content, ICON_MOTIF(MOTIF_START), S(MSG_START), pens[TEXTPEN],
+                 pens[BACKGROUNDPEN], TRUE, down);
 
     /* flat buttons, only a pressed one has a frame; a groove at the end */
     for (i = 0; i < l->quick_count; i++) {
@@ -396,9 +442,8 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
         if (e->hidden && !down) draw_flat(c, &b);
         else draw_box(c, &c->rp, &b, down || active, back);
         if (active && c->light_pen < 0) draw_dither(c, &b);
-        if (s->icons)
-            draw_icon(&c->rp, &b, e->app >= 0 ? e->app : ICON_MOTIF(MOTIF_WINDOW), back, down);
-        draw_label(c, &c->rp, &b, e->title, text, FALSE, down);
+        draw_content(c, &b, s->content, e->app >= 0 ? e->app : ICON_MOTIF(MOTIF_WINDOW), e->title,
+                     text, back, FALSE, down);
     }
     /* symbols and clock share an area */
     if (l->area.w > 0) draw_box(c, &c->rp, &l->area, TRUE, pens[BACKGROUNDPEN]);

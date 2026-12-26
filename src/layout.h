@@ -45,6 +45,18 @@ typedef struct Layout {
 } Layout;
 
 /**
+ * @brief Compute width and place of a bar that may be narrower than the screen.
+ * @param screen Width of the screen.
+ * @param percent Wanted width in percent of the screen.
+ * @param position Where it is: 0 at the left edge, 1 in the middle, 2 at the
+ *                 right edge (enum BarPosition).
+ * @param least Smallest useful width; the screen may be narrower.
+ * @param[out] left The left edge.
+ * @return The width.
+ */
+int layout_place(int screen, int percent, int position, int least, int *left);
+
+/**
  * @brief Compute the geometry.
  *
  * All window buttons have the same width: the wanted one, or less if there

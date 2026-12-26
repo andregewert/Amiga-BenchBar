@@ -30,7 +30,7 @@ typedef struct Canvas {
     LONG dim_pen;               /**< frame of a hidden window's button, -1 if there is no such colour */
     struct BitMap *bitmap;      /**< the off-screen bitmap */
     struct RastPort rp;         /**< draws into the bitmap */
-    int width;                  /**< width of the bar */
+    int width;                  /**< width of the bar; at first that of the screen, the caller may reduce it */
     int height;                 /**< height of the bar, from the font */
     int row_height;             /**< height of a menu row, room for an icon */
 } Canvas;
@@ -42,7 +42,7 @@ typedef struct BarState {
     int pressed;                /**< button held down (see layout_hit()) */
     BOOL flash;                 /**< whether WinEntry.urgent is visible at the moment */
     BOOL menu;                  /**< whether the start menu is open */
-    BOOL icons;                 /**< whether window buttons and start button have icons */
+    int content;                /**< what window buttons and start button show, enum ButtonContent */
     int quick_count;            /**< number of applications for quick launch */
     short quick[QUICK_MAX];     /**< these applications, places in the list */
     const Tray *tray;           /**< symbols of other programs, as many as in the layout */
@@ -68,19 +68,19 @@ void draw_exit(Canvas *c);
 /**
  * @brief Width of the start button.
  * @param c The canvas.
- * @param icon Whether it has an icon.
+ * @param content What it shows, enum ButtonContent.
  * @return The width.
  */
-int draw_start_width(Canvas *c, BOOL icon);
+int draw_start_width(Canvas *c, int content);
 
 /**
  * @brief Wanted width of a window button.
  * @param c The canvas.
- * @param chars Room for the title in characters.
- * @param icons Whether there is an icon, too.
+ * @param chars Room for the title in characters, not used without titles.
+ * @param content What it shows, enum ButtonContent.
  * @return The width.
  */
-int draw_button_width(const Canvas *c, int chars, BOOL icons);
+int draw_button_width(const Canvas *c, int chars, int content);
 
 /**
  * @brief Width of the clock.

@@ -145,15 +145,16 @@ static void set_hover(Popup *p, int item)
  * @param p The window.
  * @param count Number of items.
  * @param left Its left edge.
+ * @param other Where its right edge goes if there is not enough room on the
+ *              right of @p left, but more on this side.
  * @param top Wanted upper edge; moved up if there is not enough room.
  * @param bottom Upper edge of the bar.
  * @param activate Whether it becomes the active window.
  * @return FALSE if it could not be opened.
  */
-static BOOL open_popup(Popup *p, int count, int left, int top, int bottom, BOOL activate)
+static BOOL open_popup(Popup *p, int count, int left, int other, int top, int bottom, BOOL activate)
 {
-    struct Screen *screen = canvas->screen;
-    int i, w, width = 0, height;
+    int i, w, width = 0, height, room = canvas->screen->Width - left;
 
     menuview_init(&p->view, count, (bottom - 2 * POPUP_BORDER) / canvas->row_height);
     if (p->view.rows < (count < 3 ? count : 3)) return FALSE;
@@ -162,7 +163,12 @@ static BOOL open_popup(Popup *p, int count, int left, int top, int bottom, BOOL 
         if (w > width) width = w;
     }
     width += 2 * POPUP_BORDER;
-    if (width > screen->Width - left) width = screen->Width - left;
+    if (width > room && other > room) {
+        if (width > other) width = other;
+        left = other - width;
+    } else if (width > room) {
+        width = room;
+    }
     height = p->view.rows * canvas->row_height + 2 * POPUP_BORDER;
     if (top > bottom - height) top = bottom - height;
 
@@ -205,6 +211,7 @@ static void open_sub(int item)
     for (row = 0; row < root.view.rows && menuview_item(&root.view, row) != item; row++) ;
     n = startmenu_apps(apps, cats[item - first], sub_app, MAX_APPS);
     if (open_popup(&sub, n, root.win->LeftEdge + root.win->Width - POPUP_BORDER,
+                   root.win->LeftEdge + POPUP_BORDER,
                    root.win->TopEdge + row * canvas->row_height,
                    root.win->TopEdge + root.win->Height, FALSE))
         sub_cat = item;
@@ -226,7 +233,8 @@ BOOL menu_open(Canvas *c, struct Window *bar, const AppList *list, const Recent 
     first = apps && recent ? recent_find(recent, apps, recent_app, max) : 0;
     fixed = first + (ncats ? ncats : 1);
     ticks = 0;
-    return open_popup(&root, fixed + FIXED_COUNT, 0, bar->TopEdge, bar->TopEdge, TRUE);
+    return open_popup(&root, fixed + FIXED_COUNT, bar->LeftEdge, canvas->screen->Width,
+                      bar->TopEdge, bar->TopEdge, TRUE);
 }
 
 /**

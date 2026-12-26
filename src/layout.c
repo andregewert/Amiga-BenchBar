@@ -10,6 +10,16 @@
 #define INSET 2     /**< space between the symbols and the edge of their area */
 #define GROUP 6     /**< space between the window buttons and start button or clock */
 
+int layout_place(int screen, int percent, int position, int least, int *left)
+{
+    int width = screen * percent / 100;
+
+    if (width < least) width = least;
+    if (width > screen) width = screen;
+    *left = (screen - width) * position / 2;
+    return width;
+}
+
 void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
                     int clock_width, int tray, int quick, int count)
 {

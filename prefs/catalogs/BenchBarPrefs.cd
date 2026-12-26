@@ -25,9 +25,6 @@ Button _width (characters)
 MSG_ONTOP (//)
 Always in _front
 ;
-MSG_BUTTONICONS (//)
-Icons on the _buttons
-;
 MSG_MENUICONS (//)
 Icons in the _menu
 ;
@@ -98,3 +95,33 @@ S_ymbols beside the clock
 ;
 MSG_ATTENTION (//)
 Hi_ghlight windows that need attention
+;
+; with a space at the end
+MSG_CONTENT (//)
+Show on the _buttons 
+;
+MSG_CONTENT_BOTH (//)
+Icons and text
+;
+MSG_CONTENT_ICONS (//)
+Only icons
+;
+MSG_CONTENT_TEXT (//)
+Only text
+;
+; with a space at the end
+MSG_BARWIDTH (//)
+Width of the bar (_percent) 
+;
+; with a space at the end
+MSG_POSITION (//)
+Posi_tion of the bar 
+;
+MSG_POSITION_LEFT (//)
+Left
+;
+MSG_POSITION_CENTER (//)
+Centre
+;
+MSG_POSITION_RIGHT (//)
+Right

@@ -212,7 +212,7 @@ static void read_settings(void)
         recent.count = 0;
         recentfile_write(&recent);
     }
-    bar.icons = settings.button_icons;
+    bar.content = settings.button_content;
     set_quick();
     commodity_hotkeys(settings.menu_key, settings.window_key);
 }
@@ -264,15 +264,38 @@ static BOOL read_args(void)
 }
 
 /**
- * @brief Open the window of the bar.
+ * @brief Compute width and place of the bar from the settings.
+ *
+ * It gets at least room for the start button, the clock and some more buttons.
+ *
  * @param c Its canvas.
+ * @param[out] left Its left edge.
+ * @return Its width.
+ */
+static int place_bar(Canvas *c, int *left)
+{
+    int least = draw_start_width(c, settings.button_content) + 6 * c->height;
+
+    if (settings.clock) {
+        clock_update(settings.clock_date);
+        least += draw_clock_width(c, clock_text());
+    }
+    return layout_place(c->screen->Width, settings.bar_width, settings.bar_position, least, left);
+}
+
+/**
+ * @brief Open the window of the bar.
+ * @param c Its canvas, gets the width of the bar.
  * @return The window or NULL.
  */
-static struct Window *open_window(const Canvas *c)
+static struct Window *open_window(Canvas *c)
 {
+    int left;
+
+    c->width = place_bar(c, &left);
     return OpenWindowTags(NULL,
         WA_PubScreen, (ULONG)c->screen,
-        WA_Left, 0,
+        WA_Left, left,
         WA_Top, c->screen->Height - c->height,
         WA_Width, c->width,
         WA_Height, c->height,
@@ -311,12 +334,25 @@ static LONG open_bar(void)
 }
 
 /**
- * @brief Use the font of the settings.
- *
- * The height of the bar depends on it, so it gets a new window. The menus have
- * to be closed. The old window stays if that fails; hidden windows stay hidden.
+ * @brief Test whether the settings ask for another font, width or place.
+ * @return TRUE if the bar needs a new window.
  */
-static void change_font(void)
+static BOOL needs_window(void)
+{
+    int left, width;
+
+    if (strcmp(font, settings.font)) return TRUE;
+    width = place_bar(&canvas, &left);
+    return width != canvas.width || left != win->LeftEdge;
+}
+
+/**
+ * @brief Open the bar again with the font, the width and the place of the settings.
+ *
+ * It gets a new window. The menus have to be closed. The old window stays if
+ * that fails; hidden windows stay hidden.
+ */
+static void renew_bar(void)
 {
     struct Window *fresh = NULL;
     Canvas c;
@@ -365,7 +401,7 @@ static void close_bar(void)
     win = NULL;
     screen = NULL;
     memset(&bar, 0, sizeof bar);
-    bar.icons = settings.button_icons;
+    bar.content = settings.button_content;
     held = LAYOUT_NONE;
     pending = NULL;
     closing = NULL;
@@ -465,8 +501,8 @@ static void redraw(void)
         clock_width = draw_clock_width(&canvas, bar.clock);
     }
     layout_compute(&layout, canvas.width, canvas.height,
-                   draw_start_width(&canvas, settings.button_icons),
-                   draw_button_width(&canvas, settings.button_width, settings.button_icons),
+                   draw_start_width(&canvas, settings.button_content),
+                   draw_button_width(&canvas, settings.button_width, settings.button_content),
                    clock_width, settings.symbols ? bar.tray->count : 0, bar.quick_count,
                    bar.windows.count);
     draw_bar(&canvas, win, &layout, &bar);
@@ -633,7 +669,16 @@ static int match_title(const char *pattern, const char *title)
 }
 
 /**
- * @brief Test whether the mouse touches the lower edge of our screen.
+ * @brief Test whether the mouse is between the left and right end of the bar.
+ * @return TRUE if it is, at any height.
+ */
+static BOOL at_bar(void)
+{
+    return screen->MouseX >= win->LeftEdge && screen->MouseX < win->LeftEdge + win->Width;
+}
+
+/**
+ * @brief Test whether the mouse touches the lower edge of our screen below the bar.
  *
  * A bar that does not always stay in front comes there this way.
  *
@@ -641,7 +686,7 @@ static int match_title(const char *pattern, const char *title)
  */
 static BOOL at_edge(void)
 {
-    return IntuitionBase->FirstScreen == screen && screen->MouseY >= screen->Height - 1;
+    return IntuitionBase->FirstScreen == screen && screen->MouseY >= screen->Height - 1 && at_bar();
 }
 
 /**
@@ -655,7 +700,8 @@ static void update_hiding(void)
 {
     if (!settings.auto_hide || at_edge() || held != LAYOUT_NONE || menu_is_open() ||
         context_is_open() || calwin_is_open() ||
-        (!tucked && IntuitionBase->FirstScreen == screen && screen->MouseY >= win->TopEdge)) {
+        (!tucked && IntuitionBase->FirstScreen == screen && screen->MouseY >= win->TopEdge &&
+         at_bar())) {
         show_bar();
     } else if (!tucked && system_milliseconds() - used >= stay) {
         tip_close();
@@ -1111,7 +1157,7 @@ static void add_item(LONG text, Command command, BOOL enabled)
 
 /**
  * @brief Open the context menu with the items that were added.
- * @param x Its left edge.
+ * @param x Its left edge on the screen.
  * @param top Its upper edge.
  */
 static void show_context(int x, int top)
@@ -1174,7 +1220,7 @@ static void open_context(int x, int hit)
         add_item(MSG_CTX_SETTINGS, CMD_SETTINGS, TRUE);
         add_item(MSG_CTX_QUIT, CMD_QUIT, TRUE);
     }
-    show_context(x, win->TopEdge);
+    show_context(win->LeftEdge + x, win->TopEdge);
 }
 
 /**
@@ -1450,7 +1496,7 @@ static void settings_changed(void)
     close_menu(TRUE);
     read_settings();
     for (i = 0; !settings.attention && i < bar.windows.count; i++) bar.windows.entry[i].urgent = 0;
-    if (win && strcmp(font, settings.font)) change_font();
+    if (win && needs_window()) renew_bar();
     if (win) update(TRUE);
     if (timer_running) start_timer();   /* with the new interval */
 }

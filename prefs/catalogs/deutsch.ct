@@ -23,9 +23,6 @@ B_reite der Knöpfe (Zeichen)
 MSG_ONTOP
 Immer im _Vordergrund
 ;
-MSG_BUTTONICONS
-Icons auf den _Knöpfen
-;
 MSG_MENUICONS
 Icons im Start_menü
 ;
@@ -94,3 +91,33 @@ Symb_ole neben der Uhr
 ;
 MSG_ATTENTION
 _Fenster hervorheben, die sich melden
+;
+; with a space at the end
+MSG_CONTENT
+Auf den _Knöpfen zeigen 
+;
+MSG_CONTENT_BOTH
+Symbole und Text
+;
+MSG_CONTENT_ICONS
+Nur Symbole
+;
+MSG_CONTENT_TEXT
+Nur Text
+;
+; with a space at the end
+MSG_BARWIDTH
+Breite der Leiste (_Prozent) 
+;
+; with a space at the end
+MSG_POSITION
+Ausri_chtung der Leiste 
+;
+MSG_POSITION_LEFT
+Links
+;
+MSG_POSITION_CENTER
+Mitte
+;
+MSG_POSITION_RIGHT
+Rechts

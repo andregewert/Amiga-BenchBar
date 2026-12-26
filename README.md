@@ -76,10 +76,12 @@ Interval=250
 
 | Key | Meaning | Default |
 |---|---|---|
-| `AlwaysOnTop` | `yes`: the bar stays in front of all windows. `no`: windows may cover it; it comes to the front when the mouse touches the lower edge of the screen | `yes` |
-| `AutoHide` | hide the bar while it is not used; it comes back when the mouse touches the lower edge of the screen | `no` |
+| `AlwaysOnTop` | `yes`: the bar stays in front of all windows. `no`: windows may cover it; it comes to the front when the mouse touches the edge of the screen below it | `yes` |
+| `AutoHide` | hide the bar while it is not used; it comes back when the mouse touches the edge of the screen below it | `no` |
 | `Interval` | like the argument `INTERVAL`, which has priority | `250` |
-| `ButtonIcons` | icons on the window buttons and the start button | `yes` |
+| `BarWidth` | width of the bar in percent of the screen (20–100); start button and clock always have room | `100` |
+| `BarPosition` | position of a narrower bar: `left`, `center` or `right` | `left` |
+| `ButtonContent` | what start button and window buttons show: `both` (icon and text), `icons` or `text` | `both` |
 | `MenuIcons` | icons in the start menu | `yes` |
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
 | `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | empty |

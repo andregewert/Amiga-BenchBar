@@ -37,7 +37,7 @@ static void close_window(void)
  * @param c Pens and sizes.
  * @param bar The window of the bar.
  * @param text The text.
- * @param x Wanted left edge.
+ * @param x Wanted left edge in the bar.
  */
 static void show(Canvas *c, struct Window *bar, const char *text, int x)
 {
@@ -47,6 +47,7 @@ static void show(Canvas *c, struct Window *bar, const char *text, int x)
     shown[0] = 0;
     strncat(shown, text, sizeof shown - 1);
     width = draw_tip_width(c, shown);
+    x += bar->LeftEdge;
     if (width > c->screen->Width) width = c->screen->Width;
     if (x > c->screen->Width - width) x = c->screen->Width - width;
     win = popup_open(c, x, bar->TopEdge - c->row_height - 2 * POPUP_BORDER, width, 1, FALSE,

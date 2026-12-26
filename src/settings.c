@@ -7,35 +7,45 @@
 
 #include "settings.h"
 
-#define TEXT (-1)   /**< Key.min: the value is a text */
+#define TEXT   (-1) /**< Key.min: the value is a text */
+#define CHOICE (-2) /**< Key.min: the value is one of some words */
 
 /** Description of a key. */
 typedef struct Key {
     const char *name;   /**< the name */
     size_t offset;      /**< place in Settings */
-    int min;            /**< smallest number, or #TEXT */
-    int max;            /**< largest number, 0 for a switch, size of a text */
+    int min;            /**< smallest number, #TEXT or #CHOICE */
+    int max;            /**< largest number, 0 for a switch, size of a text, number of words */
+    const char *const *words;   /**< the words of a #CHOICE, else NULL */
 } Key;
+
+/** The words for enum ButtonContent. */
+static const char *const content_words[CONTENT_COUNT] = { "both", "icons", "text" };
+
+/** The words for enum BarPosition. */
+static const char *const position_words[POSITION_COUNT] = { "left", "center", "right" };
 
 /** All keys. */
 static const Key keys[] = {
-    { "AlwaysOnTop", offsetof(Settings, on_top), 0, 0 },
-    { "Interval",    offsetof(Settings, interval), INTERVAL_MIN, INTERVAL_MAX },
-    { "ButtonIcons", offsetof(Settings, button_icons), 0, 0 },
-    { "MenuIcons",   offsetof(Settings, menu_icons), 0, 0 },
-    { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX },
-    { "Clock",       offsetof(Settings, clock), 0, 0 },
-    { "ClockDate",   offsetof(Settings, clock_date), 0, 0 },
-    { "MenuKey",     offsetof(Settings, menu_key), TEXT, HOTKEY_SIZE },
-    { "Hints",       offsetof(Settings, hints), 0, 0 },
-    { "RecentApps",  offsetof(Settings, recent), 0, 0 },
-    { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX },
-    { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE },
-    { "QuickLaunch", offsetof(Settings, quick), 0, 0 },
-    { "AutoHide",    offsetof(Settings, auto_hide), 0, 0 },
-    { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE },
-    { "Symbols",     offsetof(Settings, symbols), 0, 0 },
-    { "Attention",   offsetof(Settings, attention), 0, 0 }
+    { "AlwaysOnTop", offsetof(Settings, on_top), 0, 0, NULL },
+    { "Interval",    offsetof(Settings, interval), INTERVAL_MIN, INTERVAL_MAX, NULL },
+    { "ButtonContent", offsetof(Settings, button_content), CHOICE, CONTENT_COUNT, content_words },
+    { "MenuIcons",   offsetof(Settings, menu_icons), 0, 0, NULL },
+    { "ButtonWidth", offsetof(Settings, button_width), BUTTON_WIDTH_MIN, BUTTON_WIDTH_MAX, NULL },
+    { "Clock",       offsetof(Settings, clock), 0, 0, NULL },
+    { "ClockDate",   offsetof(Settings, clock_date), 0, 0, NULL },
+    { "MenuKey",     offsetof(Settings, menu_key), TEXT, HOTKEY_SIZE, NULL },
+    { "Hints",       offsetof(Settings, hints), 0, 0, NULL },
+    { "RecentApps",  offsetof(Settings, recent), 0, 0, NULL },
+    { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX, NULL },
+    { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE, NULL },
+    { "QuickLaunch", offsetof(Settings, quick), 0, 0, NULL },
+    { "AutoHide",    offsetof(Settings, auto_hide), 0, 0, NULL },
+    { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE, NULL },
+    { "Symbols",     offsetof(Settings, symbols), 0, 0, NULL },
+    { "Attention",   offsetof(Settings, attention), 0, 0, NULL },
+    { "BarWidth",    offsetof(Settings, bar_width), BAR_WIDTH_MIN, BAR_WIDTH_MAX, NULL },
+    { "BarPosition", offsetof(Settings, bar_position), CHOICE, POSITION_COUNT, position_words }
 };
 
 void settings_defaults(Settings *s)
@@ -43,7 +53,9 @@ void settings_defaults(Settings *s)
     s->on_top = 1;
     s->auto_hide = 0;
     s->interval = 250;
-    s->button_icons = 1;
+    s->button_content = CONTENT_BOTH;
+    s->bar_width = 100;
+    s->bar_position = POSITION_LEFT;
     s->menu_icons = 1;
     s->button_width = 20;
     s->clock = 1;
@@ -137,6 +149,25 @@ static int read_number(const char *from, const char *to, const Key *key, int *va
     return 1;
 }
 
+/**
+ * @brief Read one of the words of a key.
+ * @param from Start of the value.
+ * @param to Its end.
+ * @param key The key.
+ * @param[out] value The place of the word; stays if it is none of them.
+ */
+static void read_choice(const char *from, const char *to, const Key *key, int *value)
+{
+    int i, on;
+
+    for (i = 0; i < key->max; i++) {
+        if (same(from, to, key->words[i])) *value = i;
+    }
+    /* ButtonIcons was a switch */
+    if (key->words == content_words && read_switch(from, to, &on))
+        *value = on ? CONTENT_BOTH : CONTENT_TEXT;
+}
+
 /** A line of the file with a key and a value. */
 typedef struct Line {
     const Key *key;         /**< the key */
@@ -168,6 +199,9 @@ static const char *read_line(const char *text, Line *line)
     line->value_end = end;
     for (i = 0; i < sizeof keys / sizeof *keys; i++) {
         if (same(key, key_end, keys[i].name)) line->key = &keys[i];
+        /* its name in older files */
+        if (keys[i].words == content_words && same(key, key_end, "ButtonIcons"))
+            line->key = &keys[i];
     }
     return next;
 }
@@ -189,6 +223,8 @@ void settings_parse(const char *text, Settings *s)
                     memcpy(place, line.value, len);
                     place[len] = 0;
                 }
+            } else if (line.key->min == CHOICE) {
+                read_choice(line.value, line.value_end, line.key, field);
             } else if (line.key->max) read_number(line.value, line.value_end, line.key, field);
             else read_switch(line.value, line.value_end, field);
         }
@@ -235,6 +271,10 @@ static void append_setting(Output *o, const Key *key, const Settings *s)
         return;
     }
     n = *(const int *)place;
+    if (key->min == CHOICE) {
+        append(o, key->words[n >= 0 && n < key->max ? n : 0], NULL);
+        return;
+    }
     if (!key->max) {
         append(o, n ? "yes" : "no", NULL);
         return;

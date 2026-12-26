@@ -199,6 +199,12 @@ static void test_layout(void)
             }
         }
     }
+    CHECK(layout_place(640, 100, 2, 200, &i) == 640 && i == 0);
+    CHECK(layout_place(640, 50, 0, 200, &i) == 320 && i == 0);
+    CHECK(layout_place(640, 50, 1, 200, &i) == 320 && i == 160);
+    CHECK(layout_place(640, 50, 2, 200, &i) == 320 && i == 320);
+    CHECK(layout_place(640, 20, 2, 200, &i) == 200 && i == 440);
+    CHECK(layout_place(640, 20, 1, 900, &i) == 640 && i == 0);
     layout_compute(&l, 640, 20, 50, 160, 0, 0, 0, 2);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
@@ -431,7 +437,8 @@ static void test_settings(void)
 
     settings_defaults(&s);
     settings_parse("", &s);
-    CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
+    CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_content == CONTENT_BOTH &&
+          s.bar_width == 100 && s.bar_position == POSITION_LEFT && s.menu_icons && s.button_width == 20);
     CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.symbols && s.attention && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
           !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
@@ -442,7 +449,7 @@ static void test_settings(void)
     CHECK(!s.menu_key[0]);
     settings_parse("# AlwaysOnTop=yes\n; x\n\n alwaysontop = No \r\nINTERVAL=1000\n"
                    "MenuIcons=off\nNew=1\nButtonIcons\nButtonWidth=30\nclock=no\nClockDate=yes", &s);
-    CHECK(!s.on_top && s.interval == 1000 && s.button_icons && !s.menu_icons);
+    CHECK(!s.on_top && s.interval == 1000 && s.button_content == CONTENT_BOTH && !s.menu_icons);
     CHECK(s.button_width == 30 && !s.clock && s.clock_date);
     /* unusable values change nothing, numbers are limited */
     settings_parse("AlwaysOnTop=maybe\nInterval=\nButtonWidth=-5\nMenuIcons=\n=\n=yes\n", &s);
@@ -450,15 +457,29 @@ static void test_settings(void)
     settings_parse("Interval=99999999999999999999\nButtonWidth=0\nMenuIcons=TRUE", &s);
     CHECK(s.interval == INTERVAL_MAX && s.button_width == BUTTON_WIDTH_MIN && s.menu_icons);
 
+    /* words, and the switch of older files */
+    settings_parse("ButtonContent=Icons\nBarWidth=5\nBarPosition = RIGHT \n", &s);
+    CHECK(s.button_content == CONTENT_ICONS && s.bar_width == BAR_WIDTH_MIN);
+    CHECK(s.bar_position == POSITION_RIGHT);
+    settings_parse("ButtonContent=\nBarPosition=top", &s);
+    CHECK(s.button_content == CONTENT_ICONS && s.bar_position == POSITION_RIGHT);
+    settings_parse("ButtonIcons=no", &s);
+    CHECK(s.button_content == CONTENT_TEXT);
+    CHECK(settings_write("ButtonIcons=no\n", &s, text, sizeof text));
+    CHECK(!strncmp(text, "ButtonContent=text\n", 19) && !strstr(text, "ButtonIcons"));
+    settings_parse("ButtonIcons=yes", &s);
+    CHECK(s.button_content == CONTENT_BOTH);
+
     /* writing keeps comments and unknown keys */
     settings_defaults(&s);
     s.interval = 9999;
     s.menu_icons = 0;
     CHECK(settings_write("# mine\n interval = 7 \nNew=x\n\nMENUICONS=1", &s, text, sizeof text));
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
-                        "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
+                        "AlwaysOnTop=yes\nButtonContent=both\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\nSymbols=yes\nAttention=yes\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\nSymbols=yes\nAttention=yes\n"
+                        "BarWidth=100\nBarPosition=left\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);

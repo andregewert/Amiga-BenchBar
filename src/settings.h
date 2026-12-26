@@ -7,10 +7,12 @@
  * and unusable values are ignored, so files of other versions can be read;
  * what is missing has its default value.
  *
- * Keys: AlwaysOnTop, Interval, ButtonIcons, MenuIcons, ButtonWidth,
+ * Keys: AlwaysOnTop, Interval, ButtonContent (both, icons or text), MenuIcons, ButtonWidth,
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
- * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention. Switches are yes or no (also true/false, on/off, 1/0).
+ * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
+ * BarWidth (percent), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
+ * ButtonIcons of older files is read as ButtonContent: yes is both, no is text.
  */
 #ifndef SETTINGS_H
 #define SETTINGS_H
@@ -19,6 +21,9 @@
 #define INTERVAL_MAX     5000   /**< longest interval (ms) */
 #define BUTTON_WIDTH_MIN 4      /**< narrowest window button (characters) */
 #define BUTTON_WIDTH_MAX 80     /**< widest window button (characters) */
+
+#define BAR_WIDTH_MIN    20     /**< narrowest bar (percent of the screen) */
+#define BAR_WIDTH_MAX    100    /**< widest bar (percent of the screen) */
 
 #define RECENT_COUNT_MIN 1      /**< fewest recent applications in the start menu */
 #define RECENT_COUNT_MAX 10     /**< most recent applications in the start menu */
@@ -29,12 +34,30 @@
 #define FONT_MIN         6      /**< smallest height of a font */
 #define FONT_MAX         40     /**< largest height of a font */
 
+/** What the start button and the window buttons show, in the order of the words in settings.c. */
+enum ButtonContent {
+    CONTENT_BOTH,       /**< icon and text */
+    CONTENT_ICONS,      /**< only the icon */
+    CONTENT_TEXT,       /**< only the text */
+    CONTENT_COUNT       /**< their number */
+};
+
+/** Where a bar is that is narrower than the screen, in the order of the words in settings.c. */
+enum BarPosition {
+    POSITION_LEFT,      /**< at the left edge */
+    POSITION_CENTER,    /**< in the middle */
+    POSITION_RIGHT,     /**< at the right edge */
+    POSITION_COUNT      /**< their number */
+};
+
 /** The user's settings. */
 typedef struct Settings {
     int on_top;         /**< whether the bar stays in front of all windows */
     int auto_hide;      /**< whether the bar disappears while it is not used */
     int interval;       /**< time between two looks at the windows (ms) */
-    int button_icons;   /**< whether window buttons have icons */
+    int button_content; /**< what the buttons show, enum ButtonContent */
+    int bar_width;      /**< width of the bar (percent of the screen) */
+    int bar_position;   /**< where a narrower bar is, enum BarPosition */
     int menu_icons;     /**< whether the start menu has icons */
     int button_width;   /**< largest width of a window button (characters) */
     int clock;          /**< whether the bar has a clock */

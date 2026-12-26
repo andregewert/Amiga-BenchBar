@@ -9,30 +9,38 @@
 #define MSG_INTERVAL                 4
 #define MSG_WIDTH                    5
 #define MSG_ONTOP                    6
-#define MSG_BUTTONICONS              7
-#define MSG_MENUICONS                8
-#define MSG_SAVE                     9
-#define MSG_USE                      10
-#define MSG_CANCEL                   11
-#define MSG_ERR_CLASS                12
-#define MSG_ERR_WINDOW               13
-#define MSG_ERR_WRITE                14
-#define MSG_GROUP_CLOCK              15
-#define MSG_CLOCK                    16
-#define MSG_CLOCKDATE                17
-#define MSG_MENUKEY                  18
-#define MSG_ERR_KEY                  19
-#define MSG_HINTS                    20
-#define MSG_RECENT                   21
-#define MSG_RECENTCOUNT              22
-#define MSG_WINDOWKEY                23
-#define MSG_QUICK                    24
-#define MSG_AUTOHIDE                 25
-#define MSG_OWNFONT                  26
-#define MSG_ASL_FONT                 27
-#define MSG_SYMBOLS                  28
-#define MSG_ATTENTION                29
-#define MSG_COUNT                    30
+#define MSG_MENUICONS                7
+#define MSG_SAVE                     8
+#define MSG_USE                      9
+#define MSG_CANCEL                   10
+#define MSG_ERR_CLASS                11
+#define MSG_ERR_WINDOW               12
+#define MSG_ERR_WRITE                13
+#define MSG_GROUP_CLOCK              14
+#define MSG_CLOCK                    15
+#define MSG_CLOCKDATE                16
+#define MSG_MENUKEY                  17
+#define MSG_ERR_KEY                  18
+#define MSG_HINTS                    19
+#define MSG_RECENT                   20
+#define MSG_RECENTCOUNT              21
+#define MSG_WINDOWKEY                22
+#define MSG_QUICK                    23
+#define MSG_AUTOHIDE                 24
+#define MSG_OWNFONT                  25
+#define MSG_ASL_FONT                 26
+#define MSG_SYMBOLS                  27
+#define MSG_ATTENTION                28
+#define MSG_CONTENT                  29
+#define MSG_CONTENT_BOTH             30
+#define MSG_CONTENT_ICONS            31
+#define MSG_CONTENT_TEXT             32
+#define MSG_BARWIDTH                 33
+#define MSG_POSITION                 34
+#define MSG_POSITION_LEFT            35
+#define MSG_POSITION_CENTER          36
+#define MSG_POSITION_RIGHT           37
+#define MSG_COUNT                    38
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -44,7 +52,6 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Check _interval (ms) ",
     "Button _width (characters) ",
     "Always in _front",
-    "Icons on the _buttons",
     "Icons in the _menu",
     "_Save",
     "_Use",
@@ -67,6 +74,15 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Choose the font",
     "S_ymbols beside the clock",
     "Hi_ghlight windows that need attention",
+    "Show on the _buttons ",
+    "Icons and text",
+    "Only icons",
+    "Only text",
+    "Width of the bar (_percent) ",
+    "Posi_tion of the bar ",
+    "Left",
+    "Centre",
+    "Right",
 };
 #endif
 

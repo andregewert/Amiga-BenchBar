@@ -24,7 +24,9 @@ of Windows 95/98. English and German.
  - Programs can highlight a window that needs attention
  - ARexx port, so that scripts can do both, too
  - Hints with the full title when the mouse rests on a button
- - Icons in the start menu and on the window buttons
+ - Icons in the start menu and on the window buttons, which show icons, text
+   or both
+ - Width and position of the bar can be chosen
  - Preferences program BenchBarPrefs, changes take effect at once
  - AppDbEditor for adding and changing the entries of the start menu, just
    drop an icon on its window
@@ -76,7 +78,9 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Programme können Fenster hervorheben, die Aufmerksamkeit brauchen
  - ARexx-Port, damit auch Skripte beides können
  - Hilfetexte mit dem vollen Titel, wenn die Maus auf einem Knopf steht
- - Icons im Startmenü und auf den Fensterknöpfen
+ - Icons im Startmenü und auf den Fensterknöpfen; diese zeigen Symbole, Text
+   oder beides
+ - Breite und Ausrichtung der Leiste sind wählbar
  - Voreinsteller BenchBarPrefs, Änderungen wirken sofort
  - AppDbEditor zum Anlegen und Ändern der Einträge des Startmenüs, dazu
    einfach ein Icon auf sein Fenster ziehen

@@ -90,7 +90,7 @@ BOOL calwin_open(Canvas *c, struct Window *bar, int right)
     for (i = 0; i < 7; i++) view.weekday[i] = clock_weekday((clock_first_weekday() + i) % 7);
     for (i = 0; i < 12; i++) months[i] = clock_month(i + 1);
     width = draw_calendar_width(c, view.weekday, months);
-    left = right - width;
+    left = bar->LeftEdge + right - width;
     if (left + width > c->screen->Width) left = c->screen->Width - width;
     if (left < 0) left = 0;
     ticks = 0;
