@@ -94,4 +94,7 @@ MSG_ASL_FONT (//)
 Choose the font
 ;
 MSG_SYMBOLS (//)
-Sy_mbols beside the clock
+S_ymbols beside the clock
+;
+MSG_ATTENTION (//)
+Hi_ghlight windows that need attention

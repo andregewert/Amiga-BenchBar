@@ -57,7 +57,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
 | `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten; Suche nach Name und Kategorie (portabel); eigener Katalog |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
-| `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr) mit Protokoll; Client-Modul zum Einbinden |
+| `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nur nach `bin/`, nicht ins Archiv |
 | `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
 | `src/server.c/.h` | Port der Schnittstelle: Nachrichten beantworten, Programme erkennen, die ohne Abmeldung geendet haben |

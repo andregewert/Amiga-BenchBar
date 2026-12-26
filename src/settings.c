@@ -34,7 +34,8 @@ static const Key keys[] = {
     { "QuickLaunch", offsetof(Settings, quick), 0, 0 },
     { "AutoHide",    offsetof(Settings, auto_hide), 0, 0 },
     { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE },
-    { "Symbols",     offsetof(Settings, symbols), 0, 0 }
+    { "Symbols",     offsetof(Settings, symbols), 0, 0 },
+    { "Attention",   offsetof(Settings, attention), 0, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -50,6 +51,7 @@ void settings_defaults(Settings *s)
     s->hints = 1;
     s->quick = 1;
     s->symbols = 1;
+    s->attention = 1;
     s->recent = 1;
     s->recent_count = 5;
     strcpy(s->menu_key, "ctrl esc");

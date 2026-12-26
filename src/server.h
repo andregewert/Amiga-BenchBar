@@ -1,6 +1,7 @@
 /**
  * @file server.h
- * @brief The port through which other programs show symbols beside the clock.
+ * @brief The port through which other programs show symbols beside the clock
+ *        and report windows that need attention.
  *
  * What the programs see is described in api/benchbar.h. The bar never waits
  * for a program and never sends it anything on its own: it only replies.
@@ -18,8 +19,13 @@
 
 #include "tray.h"
 
-/** @brief Open the port. Without it the bar works, but has no symbols. */
-void server_open(void);
+/**
+ * @brief Open the port. Without it the bar works, but has no symbols.
+ * @param attention Called by server_events() when a program reports a window:
+ *                  the window, only to be compared, and whether it needs
+ *                  attention. Returns enum BarResult.
+ */
+void server_open(LONG (*attention)(const void *window, BOOL on));
 
 /** @brief Close the port, tell the programs and forget all symbols. */
 void server_close(void);

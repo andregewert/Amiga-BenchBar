@@ -1,6 +1,7 @@
 /**
  * @file benchbar.h
- * @brief Interface of BenchBar for other programs: symbols beside the clock.
+ * @brief Interface of BenchBar for other programs: symbols beside the clock,
+ *        windows that need attention.
  *
  * A program compiles benchbar_client.c along and calls its functions. They
  * hide the messages that are described further below.
@@ -138,11 +139,14 @@ enum BarResult {
     BAR_NOMEM,              /**< not enough memory */
     BAR_VERSION,            /**< BenchBar is too old for this program */
     BAR_UNKNOWN,            /**< BenchBar does not know the command */
-    BAR_NOTFOUND,           /**< the symbol does not exist (any more) */
+    BAR_NOTFOUND,           /**< the symbol does not exist (any more), or the bar does not
+                                 show the window */
     BAR_EXISTS,             /**< there is already a symbol with this name */
     BAR_FULL,               /**< there are too many symbols */
     BAR_BADARGS             /**< the name is missing or too long, or the like */
 };
+
+struct Window;
 
 /** A symbol; its contents are private to benchbar_client.c. */
 struct BarSymbol;
@@ -194,6 +198,23 @@ BOOL bar_event(struct BarSymbol *symbol, struct BarEvent *event);
  */
 void bar_close(struct BarSymbol *symbol);
 
+/**
+ * @brief Report that a window needs the attention of the user, or does not any more.
+ *
+ * Its button is highlighted until the user activates the window or it is
+ * closed. Nothing happens if it is active already, or if the user has
+ * switched this off in the settings. No symbol is necessary, and any task may
+ * call this.
+ *
+ * To be used sparingly: when a long job is done, or an answer is needed.
+ *
+ * @param window The window, on the Workbench screen. The pointer is only
+ *               compared, so a window that was closed does no harm.
+ * @param on FALSE to end the highlighting.
+ * @return enum BarResult; #BAR_NOTFOUND if the bar does not show the window.
+ */
+LONG bar_attention(const struct Window *window, BOOL on);
+
 /** @name Protocol
  * Only for those who cannot use benchbar_client.c. The messages go to the
  * port #BAR_PORT, which has to be looked for under Forbid() each time.
@@ -211,7 +232,8 @@ enum BarCommand {
     BAR_CMD_OPEN = 1,       /**< BarMessage.name, tags; sets BarMessage.symbol */
     BAR_CMD_SET,            /**< BarMessage.symbol, tags */
     BAR_CMD_WAIT,           /**< BarMessage.symbol; sets BarMessage.event */
-    BAR_CMD_CLOSE           /**< BarMessage.symbol; a waiting #BAR_CMD_WAIT is replied first */
+    BAR_CMD_CLOSE,          /**< BarMessage.symbol; a waiting #BAR_CMD_WAIT is replied first */
+    BAR_CMD_ATTENTION       /**< BarMessage.window, on */
 };
 
 /** A message to BenchBar. */
@@ -225,6 +247,8 @@ struct BarMessage {
     const char *name;               /**< name of the symbol */
     const struct TagItem *tags;     /**< its attributes, may be NULL */
     struct BarEvent event;          /**< answer to #BAR_CMD_WAIT */
+    const struct Window *window;    /**< #BAR_CMD_ATTENTION: the window */
+    LONG on;                        /**< #BAR_CMD_ATTENTION: whether it needs attention */
 };
 /** @} */
 

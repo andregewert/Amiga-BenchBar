@@ -11,27 +11,19 @@ Wissen steht dann im Code.
 | Schritt | Punkt | Aufwand | Hängt ab von |
 |---|---|---|---|
 | 1 | Schnittstelle der Leiste für andere Programme (Rest) | klein | – |
-| 2 | Fenster, die Aufmerksamkeit brauchen („Urgent“) | mittel | 1 (nur für Meldungen von Programmen) |
+| 2 | Fenster, die Aufmerksamkeit brauchen („Urgent“): ARexx | klein | 1 |
 | 3 | Infobereich („System-Tray“): Netzwerkstatus | mittel | 1 |
 | 4 | Darstellung anpassen (Themes) | mittel bis groß | 2, 3: vorher steht nicht fest, was alles darzustellen ist |
 
 ## 1. Schnittstelle der Leiste für andere Programme
 
-Symbole neben der Uhr sind umgesetzt (`api/benchbar.h`). Es fehlen die Meldung für ein Fenster
-(zusammen mit 2), der ARexx-Port und der Netzwerkstatus. Entwurf dazu: `Schnittstelle.md`.
+Symbole neben der Uhr sind umgesetzt (`api/benchbar.h`). Es fehlen der ARexx-Port und
+der Netzwerkstatus. Entwurf dazu: `Schnittstelle.md`.
 
 ## 2. Fenster, die Aufmerksamkeit brauchen („Urgent“)
 
-**Ziel:** Der Knopf eines Fensters fällt auf, bis der Anwender es aktiviert.
-
-- **Selbst erkannt**, ohne Mitwirkung der Programme und ohne Patches: Ein Programm, das gerade nicht
-  aktiv ist, öffnet ein neues Fenster. Vor der Umsetzung prüfen, ob sich zuverlässig feststellen
-  lässt, zu welchem Programm es gehört, und ob das im Alltag nicht zu oft anschlägt.
-- **Gemeldet** über die Schnittstelle aus 1 oder ARexx.
-- Der Zustand endet, sobald das Fenster aktiv wird oder verschwindet.
-
-**Offen:** Darstellung (andere Farbe, langsames Blinken?). Was gilt bei automatisch ausgeblendeter
-Leiste: hervorkommen oder nicht? Abschaltbar in BenchBarPrefs?
+Umgesetzt für Meldungen von Programmen (`bar_attention()`). Es fehlt die Meldung über ARexx.
+Entschieden: BenchBar erkennt solche Fenster nicht selbst, nur Meldungen zählen.
 
 ## 3. Infobereich („System-Tray“)
 

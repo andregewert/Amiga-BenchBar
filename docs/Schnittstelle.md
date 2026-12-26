@@ -1,6 +1,6 @@
 # Schnittstelle der Leiste: was noch fehlt
 
-Stand: 26.12.2026. Die Symbole neben der Uhr sind umgesetzt; verbindlich beschrieben sind sie in
+Stand: 26.12.2026. Symbole neben der Uhr und Meldungen für Fenster sind umgesetzt; verbindlich beschrieben sind sie in
 `api/benchbar.h`. Diese Datei hält den Entwurf für den Rest fest und entfällt, wenn alles fertig ist.
 
 Entschieden: Bilder als Bildpunkte und als Datei, die Leiste zeichnet das Kontextmenü, ARexx kommt
@@ -8,19 +8,8 @@ als letzter Schritt, `NetStatus` liegt zunächst in diesem Repository.
 
 ## Reihenfolge
 
-1. `bar_attention()` und die Darstellung aus Punkt 2 der Roadmap
-2. NetStatus
-3. ARexx
-
-## Fenster melden
-
-`bar_attention(window, TRUE)` hebt den Knopf des Fensters hervor, bis es aktiv wird oder
-verschwindet. Ist es schon aktiv, geschieht nichts. Die Meldung braucht keine Anmeldung.
-
-Wie der Knopf aussieht und ob BenchBar selbst neue Fenster inaktiver Programme erkennt, gehört zu
-Punkt 2 der Roadmap. Für die Schnittstelle ist das ohne Belang.
-
-Dazu kommt ein zweiter Schalter in BenchBarPrefs: „Fenster hervorheben, die Aufmerksamkeit brauchen“.
+1. NetStatus
+2. ARexx
 
 ## ARexx
 

@@ -24,6 +24,7 @@ In Entwicklung.
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Symbole anderer Programme neben der Uhr, mit Hilfetext und Kontextmenü; Shift und Rechtsklick
   entfernt eines. Für Programmierer: `api/benchbar.h`, Beispiel in `api/example/`
+- Programme können melden, dass ein Fenster Aufmerksamkeit braucht; sein Knopf wird hervorgehoben
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
@@ -89,6 +90,7 @@ Interval=250
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
 | `QuickLaunch` | Schnellstart neben dem Startknopf | `yes` |
 | `Symbols` | Symbole anderer Programme neben der Uhr | `yes` |
+| `Attention` | Fenster hervorheben, für die ihr Programm Aufmerksamkeit verlangt | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
 | `RecentCount` | wie viele davon (1–10) | `5` |
 

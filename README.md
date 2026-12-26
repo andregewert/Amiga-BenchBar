@@ -23,6 +23,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
 - Symbols of other programs beside the clock, with hint and context menu; Shift and right click
   removes one. For programmers: `api/benchbar.h`, example in `api/example/`
+- Programs can report that a window needs attention, its button is highlighted then
 - Hides itself automatically if wanted
 - Font of your choice, or that of the screen
 - Hints: full title of the window or the long date when the mouse rests
@@ -87,6 +88,7 @@ Interval=250
 | `Hints` | hints when the mouse rests on a window button or the clock | `yes` |
 | `QuickLaunch` | quick launch area beside the start button | `yes` |
 | `Symbols` | symbols of other programs beside the clock | `yes` |
+| `Attention` | highlight windows whose program reports that they need attention | `yes` |
 | `RecentApps` | recently used programs at the top of the start menu; `no` also deletes the stored list | `yes` |
 | `RecentCount` | how many of them (1–10) | `5` |
 

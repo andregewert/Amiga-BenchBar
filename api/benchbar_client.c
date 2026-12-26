@@ -47,29 +47,20 @@ static BOOL send(struct BarMessage *m, struct MsgPort *reply)
 
 /**
  * @brief Send a message and wait for the answer.
- * @param command enum BarCommand.
- * @param[in,out] number The symbol.
- * @param name Its name or NULL.
- * @param tags Its attributes or NULL.
+ * @param m The message, with command and arguments.
  * @return enum BarResult.
  */
-static LONG request(UWORD command, ULONG *number, const char *name, const struct TagItem *tags)
+static LONG exchange(struct BarMessage *m)
 {
     struct MsgPort *reply = CreateMsgPort();
-    struct BarMessage m = { 0 };
 
     if (!reply) return BAR_NOMEM;
-    m.command = command;
-    m.symbol = *number;
-    m.name = name;
-    m.tags = tags;
-    if (send(&m, reply)) {
+    if (send(m, reply)) {
         WaitPort(reply);
         GetMsg(reply);
     }
     DeleteMsgPort(reply);
-    *number = m.symbol;
-    return m.result;
+    return m->result;
 }
 
 /**
@@ -89,12 +80,16 @@ static void wait_for_event(struct BarSymbol *symbol)
 struct BarSymbol *bar_open(const char *name, const struct TagItem *tags, LONG *result)
 {
     struct BarSymbol *symbol = AllocVec(sizeof *symbol, MEMF_PUBLIC | MEMF_CLEAR);
+    struct BarMessage m = { 0 };
     LONG r = BAR_NOMEM;
 
-    if (symbol && (symbol->port = CreateMsgPort()))
-        r = request(BAR_CMD_OPEN, &symbol->wait.symbol, name, tags);
+    m.command = BAR_CMD_OPEN;
+    m.name = name;
+    m.tags = tags;
+    if (symbol && (symbol->port = CreateMsgPort())) r = exchange(&m);
     if (result) *result = r;
     if (r == BAR_OK) {
+        symbol->wait.symbol = m.symbol;
         wait_for_event(symbol);
         return symbol;
     }
@@ -105,9 +100,12 @@ struct BarSymbol *bar_open(const char *name, const struct TagItem *tags, LONG *r
 
 LONG bar_set(struct BarSymbol *symbol, const struct TagItem *tags)
 {
-    ULONG number = symbol->wait.symbol;
+    struct BarMessage m = { 0 };
 
-    return request(BAR_CMD_SET, &number, NULL, tags);
+    m.command = BAR_CMD_SET;
+    m.symbol = symbol->wait.symbol;
+    m.tags = tags;
+    return exchange(&m);
 }
 
 ULONG bar_signal(const struct BarSymbol *symbol)
@@ -155,4 +153,14 @@ void bar_close(struct BarSymbol *symbol)
     }
     DeleteMsgPort(symbol->port);
     FreeVec(symbol);
+}
+
+LONG bar_attention(const struct Window *window, BOOL on)
+{
+    struct BarMessage m = { 0 };
+
+    m.command = BAR_CMD_ATTENTION;
+    m.window = window;
+    m.on = on;
+    return exchange(&m);
 }

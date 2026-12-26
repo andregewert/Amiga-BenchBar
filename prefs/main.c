@@ -100,6 +100,7 @@ enum GadgetId {
     ID_HINTS,       /**< hints */
     ID_QUICK,       /**< quick launch */
     ID_SYMBOLS,     /**< symbols of other programs */
+    ID_ATTENTION,   /**< windows that need attention */
     ID_BUTTONICONS, /**< icons on the buttons */
     ID_MENUICONS,   /**< icons in the menu */
     ID_RECENT,      /**< recent applications in the menu */
@@ -125,6 +126,7 @@ static Object *own_font;        /**< checkbox: own font */
 static Object *font;            /**< the font, disabled without own font */
 static Object *hints;           /**< checkbox: hints */
 static Object *quick;           /**< checkbox: quick launch */
+static Object *attention;       /**< checkbox: windows that need attention */
 static Object *symbols;         /**< checkbox: symbols of other programs */
 static Object *menu_icons;      /**< checkbox: icons in the menu */
 static Object *recent;          /**< checkbox: recent applications in the menu */
@@ -357,6 +359,7 @@ static Object *build(const Settings *s)
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
     quick = checkbox(ID_QUICK, MSG_QUICK, s->quick != 0);
     symbols = checkbox(ID_SYMBOLS, MSG_SYMBOLS, s->symbols != 0);
+    attention = checkbox(ID_ATTENTION, MSG_ATTENTION, s->attention != 0);
     menu_icons = checkbox(ID_MENUICONS, MSG_MENUICONS, s->menu_icons != 0);
     recent = checkbox(ID_RECENT, MSG_RECENT, s->recent != 0);
     recent_count = integer(ID_COUNT, s->recent_count, RECENT_COUNT_MIN, RECENT_COUNT_MAX, 1);
@@ -402,6 +405,8 @@ static Object *build(const Settings *s)
             LAYOUT_AddChild, (ULONG)quick,
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)symbols,
+            CHILD_WeightedHeight, 0,
+            LAYOUT_AddChild, (ULONG)attention,
             CHILD_WeightedHeight, 0,
             LAYOUT_AddChild, (ULONG)hints,
             CHILD_WeightedHeight, 0,
@@ -531,6 +536,7 @@ static BOOL store(BOOL permanent)
     s.button_icons = get(button_icons, CHECKBOX_Checked) != 0;
     s.quick = get(quick, CHECKBOX_Checked) != 0;
     s.symbols = get(symbols, CHECKBOX_Checked) != 0;
+    s.attention = get(attention, CHECKBOX_Checked) != 0;
     s.hints = get(hints, CHECKBOX_Checked) != 0;
     s.menu_icons = get(menu_icons, CHECKBOX_Checked) != 0;
     s.recent = get(recent, CHECKBOX_Checked) != 0;

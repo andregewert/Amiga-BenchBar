@@ -25,6 +25,7 @@ typedef struct WinEntry {
     int ours;                   /**< non-zero if the bar hid it (unused in a snapshot) */
     int together;               /**< hidden with all others: 1 + its depth, the lowest window has
                                      the smallest number; else 0 (unused in a snapshot) */
+    int urgent;                 /**< non-zero if it needs attention (unused in a snapshot) */
     int app;                    /**< its application in the list of AppDb, or WIN_APP_... */
 } WinEntry;
 

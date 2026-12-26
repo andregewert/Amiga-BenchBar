@@ -79,6 +79,7 @@ int winlist_update(WinList *list, const WinEntry *snap, int count)
         list->entry[list->count] = snap[i];
         list->entry[list->count].ours = 0;
         list->entry[list->count].together = 0;
+        list->entry[list->count].urgent = 0;
         list->entry[list->count].app = WIN_APP_UNKNOWN;
         list->count++;
         changed = 1;

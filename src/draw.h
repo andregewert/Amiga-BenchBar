@@ -26,6 +26,7 @@ typedef struct Canvas {
     int ink_top;                /**< empty lines of the font above the capitals */
     int ink_height;             /**< height of the capitals */
     LONG light_pen;             /**< area of the active window's button, -1 if there is no such colour */
+    LONG alert_pen;             /**< area of a button that needs attention, -1 if there is no such colour */
     LONG dim_pen;               /**< frame of a hidden window's button, -1 if there is no such colour */
     struct BitMap *bitmap;      /**< the off-screen bitmap */
     struct RastPort rp;         /**< draws into the bitmap */
@@ -39,6 +40,7 @@ typedef struct BarState {
     WinList windows;            /**< the windows */
     const void *current;        /**< the window shown as active, or NULL */
     int pressed;                /**< button held down (see layout_hit()) */
+    BOOL flash;                 /**< whether WinEntry.urgent is visible at the moment */
     BOOL menu;                  /**< whether the start menu is open */
     BOOL icons;                 /**< whether window buttons and start button have icons */
     int quick_count;            /**< number of applications for quick launch */

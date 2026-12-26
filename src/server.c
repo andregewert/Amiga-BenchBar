@@ -1,6 +1,7 @@
 /**
  * @file server.c
- * @brief The port through which other programs show symbols beside the clock.
+ * @brief The port through which other programs show symbols beside the clock
+ *        and report windows that need attention.
  *
  * UtilityBase must not be defined here: multiplications and divisions of the
  * C library for the 68000 use it, too, so its startup code has to open it
@@ -27,6 +28,7 @@ typedef char sizes_match[BAR_SYMBOL_SIZE == MOTIF_SIZE && BAR_MENU_MAX == SYMBOL
                          BAR_LABEL_SIZE == sizeof ((SymbolItem *)0)->label ? 1 : -1];
 
 static struct MsgPort *port;            /**< the port or NULL */
+static LONG (*report_window)(const void *window, BOOL on);  /**< see server_open() */
 static Tray tray;                       /**< the symbols */
 static ULONG last_number;               /**< number of the newest symbol */
 static ULONG removed[8];                /**< symbols removed by the user last, 0: none */
@@ -227,6 +229,8 @@ static BOOL handle(struct BarMessage *m)
     } else if (m->command == BAR_CMD_OPEN) {
         result = open_symbol(m);
         changed = TRUE;
+    } else if (m->command == BAR_CMD_ATTENTION) {
+        result = report_window(m->window, m->on != 0);
     } else if (m->command < BAR_CMD_OPEN || m->command > BAR_CMD_CLOSE) {
         result = BAR_UNKNOWN;
     } else {
@@ -257,8 +261,9 @@ static BOOL handle(struct BarMessage *m)
     return changed;
 }
 
-void server_open(void)
+void server_open(LONG (*attention)(const void *window, BOOL on))
 {
+    report_window = attention;
     if (!(port = CreateMsgPort())) return;
     /* a program must not take a symbol of this bar for that of the last one */
     last_number = system_milliseconds();

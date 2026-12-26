@@ -5,7 +5,8 @@
  * For the Shell. A click changes the colour, the context menu has some items
  * to try out, and everything that happens is printed. Start it several times
  * with different names to get several symbols. When BenchBar ends, it waits
- * for the next one. Ctrl-C ends it.
+ * for the next one. Ctrl-C ends it. The window that is active at the start,
+ * usually that of the Shell, can be reported as in need of attention.
  *
  * NAME is the name of the symbol, IMAGE a file to be used instead of the disc.
  * LEAVE ends the program after ten seconds without removing the symbol,
@@ -16,24 +17,31 @@
  */
 #include <dos/dos.h>
 #include <dos/rdargs.h>
+#include <intuition/intuitionbase.h>
 
 #include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/intuition.h>
 
 #include "benchbar.h"
 
 /** Items of the menu. */
-enum Item { ITEM_COLOUR = 1, ITEM_BUSY, ITEM_NOMENU, ITEM_QUIT };
+enum Item { ITEM_COLOUR = 1, ITEM_BUSY, ITEM_REPORT, ITEM_END, ITEM_NOMENU, ITEM_QUIT };
 
 /** The menu. */
 static const struct BarMenuItem menu[] = {
     { ITEM_COLOUR, "Next colour", FALSE },
     { ITEM_BUSY, "Do not listen for 10 seconds", FALSE },
+    { ITEM_REPORT, "Report the Shell in 5 seconds", FALSE },
+    { ITEM_END, "End this report", FALSE },
     { 0, "Cannot be chosen", TRUE },
     { ITEM_NOMENU, "Remove this menu", FALSE },
     { ITEM_QUIT, "Quit", FALSE },
     { 0, NULL, FALSE }
 };
+
+struct IntuitionBase *IntuitionBase = NULL;     /**< only for the active window */
+static const struct Window *shell;      /**< the window that was active at the start */
 
 static ULONG pixels[BAR_SYMBOL_SIZE * BAR_SYMBOL_SIZE];     /**< the disc */
 
@@ -110,6 +118,10 @@ static BOOL show(const char *name, const char *image, BOOL leave)
                 done = TRUE;
             } else if (event.value == ITEM_BUSY) {
                 Delay(10 * TICKS_PER_SECOND);
+            } else if (event.value == ITEM_REPORT || event.value == ITEM_END) {
+                if (event.value == ITEM_REPORT) Delay(5 * TICKS_PER_SECOND);
+                Printf((STRPTR)"Reported, result %ld\n",
+                       bar_attention(shell, event.value == ITEM_REPORT));
             } else if (event.value == ITEM_NOMENU) {
                 bar_set(symbol, no_menu);
             } else if (event.value == ITEM_QUIT) {
@@ -135,11 +147,14 @@ int main(void)
         PrintFault(IoErr(), (STRPTR)"SymbolTest");
         return RETURN_ERROR;
     }
+    if ((IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 36)))
+        shell = IntuitionBase->ActiveWindow;    /* only compared */
     while (show((const char *)args[0], (const char *)args[1], args[2] != 0)) {
         PutStr((STRPTR)"Waiting for BenchBar\n");
         for (i = 0; i < 50 && !CheckSignal(SIGBREAKF_CTRL_C); i++) Delay(TICKS_PER_SECOND / 10);
         if (i < 50) break;
     }
+    if (IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
     FreeArgs(rda);
     return RETURN_OK;
 }

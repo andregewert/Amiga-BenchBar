@@ -46,6 +46,7 @@
 
 #include "appdb.h"
 #include "appmatch.h"
+#include "benchbar.h"
 #include "calwin.h"
 #include "clock.h"
 #include "commodity.h"
@@ -72,6 +73,9 @@
 #define INTERVAL_FAST    100    /**< interval after a click (ms) */
 #define FAST_LOOKS       5      /**< number of looks at that interval */
 #define HIDE_MS          700    /**< how long the unused bar stays before it is hidden */
+#define ALERT_MS         5000   /**< the same after a window needs attention */
+#define FLASH_MS         400    /**< a button that needs attention changes its colour so often */
+#define FLASH_CHANGES    6      /**< number of these changes, then it keeps the colour */
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
 #define CLOSE_TRIES      10     /**< looks to wait until a window to be closed is active */
 /** The paths of AppDbEditor for start_tool(). */
@@ -106,6 +110,9 @@ static struct Window *win;          /**< the window of the bar, NULL while close
 static Recent recent;               /**< applications started last */
 static BOOL tucked;                 /**< whether the bar is hidden (setting AutoHide) */
 static ULONG used;                  /**< when the bar was used last (ms) */
+static ULONG stay = HIDE_MS;        /**< how long it stays from then on (ms) */
+static BOOL flashing;               /**< whether buttons that need attention flash */
+static ULONG flash_start;           /**< since when (ms) */
 static BYTE apps_bit = -1;          /**< signal of AppDb */
 static const AppList *apps;         /**< the applications or NULL */
 static BOOL connected;              /**< whether AppDb tells us about changes */
@@ -225,7 +232,7 @@ static void start_timer(void)
     LONG ms = settings.interval;
 
     /* a hidden bar has to notice soon that the mouse touches the edge */
-    if (fast > 0 || menu_is_open() || context_is_open() || tucked) {
+    if (fast > 0 || menu_is_open() || context_is_open() || tucked || flashing) {
         if (fast > 0) fast--;
         if (ms > INTERVAL_FAST) ms = INTERVAL_FAST;
     }
@@ -364,6 +371,8 @@ static void close_bar(void)
     all_active = NULL;
 }
 
+static LONG attention(const void *window, BOOL on);
+
 /**
  * @brief Open libraries, timer, notifications and the bar.
  * @return TRUE on success (else a requester was shown).
@@ -398,7 +407,7 @@ static BOOL setup(void)
     settings_defaults(&settings);   /* in case the file cannot be read now */
     commodity_open(APPNAME, APPNAME " " VERSION_TEXT, S(MSG_CX_DESCR));
     recentfile_read(&recent);
-    server_open();
+    server_open(attention);
     prefsfile_open();               /* first watch, then read: no change is missed */
     read_settings();
     apps_bit = AllocSignal(-1);
@@ -507,6 +516,7 @@ static void connect_appdb(void)
 static void show_bar(void)
 {
     used = system_milliseconds();
+    stay = HIDE_MS;
     if (!tucked) return;
     windows_show(screen, win);
     tucked = FALSE;
@@ -643,13 +653,36 @@ static void update_hiding(void)
         context_is_open() || calwin_is_open() ||
         (!tucked && IntuitionBase->FirstScreen == screen && screen->MouseY >= win->TopEdge)) {
         show_bar();
-    } else if (!tucked && system_milliseconds() - used >= HIDE_MS) {
+    } else if (!tucked && system_milliseconds() - used >= stay) {
         tip_close();
         /* else the keyboard would belong to nobody */
         if (IntuitionBase->ActiveWindow == win) windows_focus(screen, bar.current);
         windows_hide(screen, win);
         tucked = TRUE;
     }
+}
+
+/**
+ * @brief Let the buttons that need attention flash, and end that for the active window.
+ * @return TRUE if the bar has to be drawn.
+ */
+static BOOL update_flash(void)
+{
+    int i = winlist_find(&bar.windows, bar.current);
+    BOOL old = bar.flash, changed = FALSE;
+
+    bar.flash = TRUE;
+    if (flashing) {
+        ULONG changes = (system_milliseconds() - flash_start) / FLASH_MS;
+
+        if (changes >= FLASH_CHANGES) flashing = FALSE;
+        else bar.flash = !(changes & 1);
+    }
+    if (i >= 0 && bar.windows.entry[i].urgent && !bar.windows.entry[i].hidden) {
+        bar.windows.entry[i].urgent = 0;
+        changed = TRUE;
+    }
+    return changed || bar.flash != old;
 }
 
 /** @brief Find the applications of windows that are new or have a new title. */
@@ -692,6 +725,8 @@ static void update(BOOL force)
         bar.current = active;
         force = TRUE;
     }
+
+    if (update_flash()) force = TRUE;
 
     /* the buttons may have moved under the mouse */
     if (held >= 0) {
@@ -1343,11 +1378,44 @@ static BOOL handle_commodity(void)
     return TRUE;
 }
 
+/**
+ * @brief Highlight the button of a window, or end that; see server_open().
+ * @param window The window.
+ * @param on Whether it needs attention.
+ * @return enum BarResult.
+ */
+static LONG attention(const void *window, BOOL on)
+{
+    WinEntry *e;
+    int i;
+
+    if (!win) return BAR_NOTFOUND;
+    update(FALSE);      /* the window may be new or have become active */
+    if ((i = winlist_find(&bar.windows, window)) < 0) return BAR_NOTFOUND;
+    e = &bar.windows.entry[i];
+    if (!on) {
+        e->urgent = 0;
+        redraw();
+    } else if (settings.attention && !e->urgent && (e->hidden || e->id != bar.current)) {
+        e->urgent = 1;
+        bar.flash = flashing = TRUE;
+        flash_start = system_milliseconds();
+        show_bar();
+        stay = ALERT_MS;
+        redraw();
+        start_timer();
+    }
+    return BAR_OK;
+}
+
 /** @brief Use the changed settings file. */
 static void settings_changed(void)
 {
+    int i;
+
     close_menu(TRUE);
     read_settings();
+    for (i = 0; !settings.attention && i < bar.windows.count; i++) bar.windows.entry[i].urgent = 0;
     if (win && strcmp(font, settings.font)) change_font();
     if (win) update(TRUE);
     if (timer_running) start_timer();   /* with the new interval */

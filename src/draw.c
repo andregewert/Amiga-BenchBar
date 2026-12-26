@@ -30,6 +30,34 @@ struct Library *DiskfontBase = NULL;    /**< V36 for OpenDiskFont(), or NULL; op
 #define ROW_LEFT 64             /**< draw_arrow(): to the left, for the calendar */
 
 /**
+ * @brief Get a pen for a colour.
+ * @param c The canvas.
+ * @param rgb Red, green and blue with 32 bits each.
+ * @return The pen, to be released, or -1 if the screen has no colour that is
+ *         close enough.
+ */
+static LONG color_pen(Canvas *c, const ULONG *rgb)
+{
+    struct ColorMap *cm = c->screen->ViewPort.ColorMap;
+    struct TagItem tags[] = { { OBP_Precision, PRECISION_GUI }, { TAG_DONE, 0 } };
+    ULONG got[3];
+    LONG pen;
+    int i;
+
+    if ((pen = ObtainBestPenA(cm, rgb[0], rgb[1], rgb[2], tags)) < 0) return -1;
+    GetRGB32(cm, pen, 1, got);
+    for (i = 0; i < 3; i++) {
+        int d = (int)(got[i] >> 24) - (int)(rgb[i] >> 24);
+
+        if (d < -12 || d > 12) {
+            ReleasePen(cm, pen);
+            return -1;
+        }
+    }
+    return pen;
+}
+
+/**
  * @brief Get a pen for a mixture of two colours of the screen.
  * @param c The canvas.
  * @param from Pen of the first colour.
@@ -41,9 +69,7 @@ struct Library *DiskfontBase = NULL;    /**< V36 for OpenDiskFont(), or NULL; op
 static LONG mix_pen(Canvas *c, UWORD from, UWORD to, int percent)
 {
     struct ColorMap *cm = c->screen->ViewPort.ColorMap;
-    struct TagItem tags[] = { { OBP_Precision, PRECISION_GUI }, { TAG_DONE, 0 } };
-    ULONG a[3], b[3], mix[3], got[3];
-    LONG pen;
+    ULONG a[3], b[3], mix[3];
     int i;
 
     GetRGB32(cm, from, 1, a);
@@ -53,18 +79,8 @@ static LONG mix_pen(Canvas *c, UWORD from, UWORD to, int percent)
 
         mix[i] = (ULONG)(x + (y - x) * percent / 100) * 0x01010101UL;
     }
-    if ((pen = ObtainBestPenA(cm, mix[0], mix[1], mix[2], tags)) < 0) return -1;
-    GetRGB32(cm, pen, 1, got);
     /* the nearest colour may be one of the two themselves, or something else */
-    for (i = 0; i < 3; i++) {
-        int d = (int)(got[i] >> 24) - (int)(mix[i] >> 24);
-
-        if (d < -12 || d > 12) {
-            ReleasePen(cm, pen);
-            return -1;
-        }
-    }
-    return pen;
+    return color_pen(c, mix);
 }
 
 /**
@@ -120,10 +136,11 @@ static void measure_font(Canvas *c)
 
 BOOL draw_init(Canvas *c, struct Screen *screen, const char *font)
 {
+    static const ULONG alert[3] = { 0xF5F5F5F5, 0xB4B4B4B4, 0x46464646 };   /* orange */
     const UWORD *pens;
 
     memset(c, 0, sizeof *c);
-    c->light_pen = c->dim_pen = -1;
+    c->light_pen = c->dim_pen = c->alert_pen = -1;
     c->screen = screen;
     if (!(c->dri = GetScreenDrawInfo(screen))) return FALSE;
     pens = c->dri->dri_Pens;
@@ -146,6 +163,7 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font)
     /* with the standard palette the tones of ReAction: 0xBDBDBD and 0x8A8A8A */
     c->light_pen = mix_pen(c, pens[BACKGROUNDPEN], pens[SHINEPEN], 23);
     c->dim_pen = mix_pen(c, pens[BACKGROUNDPEN], pens[SHADOWPEN], 19);
+    c->alert_pen = color_pen(c, alert);
     return TRUE;
 }
 
@@ -157,10 +175,11 @@ void draw_exit(Canvas *c)
     }
     if (c->light_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->light_pen);
     if (c->dim_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->dim_pen);
+    if (c->alert_pen >= 0) ReleasePen(c->screen->ViewPort.ColorMap, c->alert_pen);
     if (c->own_font) CloseFont(c->font);
     if (c->dri) FreeScreenDrawInfo(c->screen, c->dri);
     c->bitmap = NULL;
-    c->light_pen = c->dim_pen = -1;
+    c->light_pen = c->dim_pen = c->alert_pen = -1;
     c->own_font = FALSE;
     c->dri = NULL;
 }
@@ -355,17 +374,28 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     for (i = 0; i < l->count; i++) {
         const WinEntry *e = &s->windows.entry[i];
         BOOL active = e->id == s->current && !e->hidden;
-        UWORD back = pens[BACKGROUNDPEN];
+        BOOL alert = e->urgent && s->flash && !active;
+        UWORD back = pens[BACKGROUNDPEN], text = pens[TEXTPEN];
         Box b = l->button[i];
 
         down = s->pressed == i;
         if (active && c->light_pen >= 0) back = c->light_pen;
+        if (alert && c->alert_pen >= 0) {
+            back = c->alert_pen;
+        } else if (alert) {
+            back = pens[FILLPEN];
+            text = pens[FILLTEXTPEN];
+        }
+        if (alert && e->hidden && !down) {
+            SetAPen(&c->rp, back);
+            RectFill(&c->rp, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+        }
         if (e->hidden && !down) draw_flat(c, &b);
         else draw_box(c, &c->rp, &b, down || active, back);
         if (active && c->light_pen < 0) draw_dither(c, &b);
         if (s->icons)
             draw_icon(&c->rp, &b, e->app >= 0 ? e->app : ICON_MOTIF(MOTIF_WINDOW), back, down);
-        draw_label(c, &c->rp, &b, e->title, pens[TEXTPEN], FALSE, down);
+        draw_label(c, &c->rp, &b, e->title, text, FALSE, down);
     }
     /* symbols and clock share an area */
     if (l->area.w > 0) draw_box(c, &c->rp, &l->area, TRUE, pens[BACKGROUNDPEN]);

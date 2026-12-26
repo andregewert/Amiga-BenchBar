@@ -119,8 +119,15 @@ static void test_together(void)
     memset(s, 0, sizeof s);
     for (i = 0; i < 4; i++) s[i].id = &ids[i];
     s[0].together = 7;      /* a snapshot does not count */
+    s[0].urgent = 1;
     winlist_update(&l, s, 4);
-    CHECK(winlist_together(&l) < 0 && !l.entry[0].together);
+    CHECK(winlist_together(&l) < 0 && !l.entry[0].together && !l.entry[0].urgent);
+    /* what the bar has noted stays with the window, also if its button moves */
+    l.entry[2].urgent = 1;
+    winlist_update(&l, s + 1, 3);
+    CHECK(l.count == 3 && l.entry[1].urgent && !l.entry[2].urgent);
+    winlist_update(&l, s, 0);
+    winlist_update(&l, s, 4);
 
     /* the last one was hidden alone */
     for (i = 0; i < 4; i++) {
@@ -424,7 +431,7 @@ static void test_settings(void)
     settings_defaults(&s);
     settings_parse("", &s);
     CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
-    CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.symbols && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
+    CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.symbols && s.attention && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
           !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
@@ -450,7 +457,7 @@ static void test_settings(void)
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\nSymbols=yes\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\nSymbols=yes\nAttention=yes\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
