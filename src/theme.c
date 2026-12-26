@@ -199,6 +199,8 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
     }
     if (same(key, key_end, "Style")) look->style = read_style(from, to);
     if (same(key, key_end, "PaddingX")) read_space(from, to, &look->pad_x);
+    if (same(key, key_end, "Opacity") && e != EL_BAR && e != EL_HINT)
+        read_number(from, to, 100, &look->opacity);
     if (e == EL_BAR) {
         if (same(key, key_end, "PaddingY")) read_space(from, to, &t->bar_pad_y);
         if (same(key, key_end, "Margin")) read_space(from, to, &t->bar_margin);
@@ -210,9 +212,6 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, "Margin")) read_space(from, to, &t->menu_margin);
         if (same(key, key_end, "IconSize")) read_size(from, to, &t->menu_icon);
         if (same(key, key_end, "Pattern")) read_path(from, to, t->menu_pattern);
-        if (same(key, key_end, "Opacity")) read_number(from, to, 100, &t->menu_opacity);
-    } else if (e == EL_CONTEXT) {
-        if (same(key, key_end, "Opacity")) read_number(from, to, 100, &t->context_opacity);
     }
 }
 
@@ -286,6 +285,11 @@ static void complete(Theme *t, int e)
     /* what looks like the bar has its pattern, too; the menu has one of its own */
     if (parents[e] == EL_BAR && e != EL_MENU && t->bar_pattern[0] && look->color[COL_BACK] == THEME_SCREEN)
         look->color[COL_BACK] = THEME_NONE;
+    if (look->opacity == UNSET) {
+        /* the opacity comes from where the colour comes from */
+        look->opacity = parent && look->color[COL_BACK] == THEME_SCREEN && e != EL_SELECTED &&
+                        e != EL_ALERT ? parent->opacity : 100;
+    }
     if (parent) {
         for (i = 0; i < COL_COUNT; i++) {
             if (e == EL_SELECTED && (i == COL_BACK || i == COL_TEXT)) continue;
@@ -297,6 +301,7 @@ static void complete(Theme *t, int e)
     if (look->frame == UNSET) look->frame = frames[e] == UNSET ? parent->frame : frames[e];
     if (look->style == UNSET) look->style = parent ? parent->style : 0;
     if (look->pad_x == UNSET) look->pad_x = parent ? parent->pad_x : t->look[EL_MENU].pad_x;
+    if (!look->opacity && parent && e != EL_MENU) look->color[COL_BACK] = THEME_NONE;
 }
 
 void theme_parse(const char *text, Theme *t)
@@ -309,10 +314,9 @@ void theme_parse(const char *text, Theme *t)
     t->bar_pad_y = 4;
     t->menu_pad_y = 3;
     t->bar_icon = t->menu_icon = 16;
-    t->menu_opacity = t->context_opacity = 100;
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) t->look[e].color[i] = THEME_SCREEN;
-        t->look[e].frame = t->look[e].style = t->look[e].pad_x = UNSET;
+        t->look[e].frame = t->look[e].style = t->look[e].pad_x = t->look[e].opacity = UNSET;
     }
     read_lines(text, t);
     if (t->look[EL_BAR].pad_x == UNSET) t->look[EL_BAR].pad_x = 6;
@@ -323,6 +327,7 @@ void theme_parse(const char *text, Theme *t)
         *chosen = t->look[EL_SELECTED];
     } else {
         *chosen = *context;
+        chosen->opacity = 100;
         chosen->color[COL_BACK] = context->color[COL_TEXT];
         chosen->color[COL_TEXT] = context->color[COL_BACK];
     }

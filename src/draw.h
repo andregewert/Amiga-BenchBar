@@ -39,8 +39,10 @@ typedef struct Canvas {
     LONG pen[EL_COUNT][PEN_COUNT];      /**< the pens of the elements */
     Pattern bar_pattern;        /**< picture of the bar */
     Pattern menu_pattern;       /**< picture of start menu and calendar */
+    Pattern tint[EL_COUNT];     /**< these patterns with the translucent colour of an element over them */
+    BOOL mixing;                /**< whether pictures can be mixed on the screen, see tint_possible() */
     const Pattern *ground;      /**< area of the menu window being drawn, or NULL */
-    LONG held[EL_COUNT * PEN_COUNT + 3];    /**< pens to be released */
+    LONG held[EL_COUNT * (PEN_COUNT + 1) + 3];    /**< pens to be released */
     int held_count;             /**< their number */
     BOOL dither;                /**< whether the active button has a pattern, for want of a colour */
     struct BitMap *bitmap;      /**< the off-screen bitmap */

@@ -20,6 +20,7 @@
 
 #include "draw.h"
 #include "icons.h"
+#include "tint.h"
 #include "locale.h"
 #include "settings.h"
 
@@ -157,9 +158,94 @@ static const Pattern *pattern_of(const Canvas *c, int e)
     const Pattern *p;
 
     if (c->theme.look[e].color[COL_BACK] == THEME_NONE) e = behind(e);
+    if (c->tint[e].bitmap) return &c->tint[e];
     if (c->ground && c->ground->bitmap && (e == EL_MENU || e == EL_CONTEXT)) return c->ground;
     p = e == EL_BAR ? &c->bar_pattern : e == EL_MENU ? &c->menu_pattern : NULL;
     return p && p->bitmap ? p : NULL;
+}
+
+/**
+ * @brief Test whether an element has to be mixed with a picture behind it.
+ *
+ * If the screen has too few colours for that, the colour that the theme gives
+ * for the area with the picture is used instead of it.
+ *
+ * @param c The canvas with theme.
+ * @param e The element.
+ * @return FALSE if its area has one colour.
+ */
+static BOOL over_picture(const Canvas *c, int e)
+{
+    e = behind(e);
+    return c->mixing && ((e == EL_BAR && c->theme.bar_pattern[0]) ||
+                         (e == EL_MENU && c->theme.menu_pattern[0]) || c->theme.look[e].opacity < 100);
+}
+
+/**
+ * @brief Test whether an element has a translucent colour over the bar or a menu.
+ * @param c The canvas with theme.
+ * @param e The element.
+ * @return TRUE if it has; FALSE for the menus themselves.
+ */
+static BOOL translucent(const Canvas *c, int e)
+{
+    const ThemeLook *look = &c->theme.look[e];
+
+    return look->opacity < 100 && e != EL_MENU && e != EL_CONTEXT && look->color[COL_BACK] != THEME_NONE;
+}
+
+/**
+ * @brief Mix the colour of an element with that of the area behind it.
+ * @param c The canvas; the pens of what is behind the element are known.
+ * @param e The element.
+ */
+static void mix_back(Canvas *c, int e)
+{
+    LONG *pen = c->pen[e];
+    LONG mixed = hold(c, mix_pen(c, c->pen[behind(e)][COL_BACK], pen[COL_BACK], c->theme.look[e].opacity));
+
+    if (mixed >= 0) pen[COL_BACK] = mixed;
+}
+
+/**
+ * @brief The colour of the area of an element.
+ * @param c The canvas with its pens.
+ * @param e The element.
+ * @return The colour (0xRRGGBB).
+ */
+static ULONG back_color(const Canvas *c, int e)
+{
+    ULONG rgb[3];
+
+    GetRGB32(c->screen->ViewPort.ColorMap, c->pen[e][COL_BACK], 1, rgb);
+    return rgb[0] >> 24 << 16 | rgb[1] >> 24 << 8 | rgb[2] >> 24;
+}
+
+/**
+ * @brief Prepare the areas with a translucent colour over a pattern.
+ *
+ * The bar is drawn often, so this must not be done each time. The rows of
+ * translucent menus are different, see fill_box().
+ *
+ * @param c The canvas with its pens and patterns.
+ */
+static void make_tints(Canvas *c)
+{
+    int e;
+
+    if (!c->mixing) return;
+    for (e = EL_START; e < EL_SECTIONS; e++) {
+        const ThemeLook *look = &c->theme.look[e];
+        const Pattern *p = behind(e) == EL_BAR ? &c->bar_pattern : &c->menu_pattern;
+
+        if (!translucent(c, e) || !over_picture(c, e) || c->theme.look[behind(e)].opacity < 100) continue;
+        if (!p->bitmap) {       /* the picture is missing */
+            mix_back(c, e);
+            continue;
+        }
+        tint_pattern(&c->tint[e], p, c->screen->Width, behind(e) == EL_BAR ? c->height : p->height,
+                     c->screen, back_color(c, e), look->opacity);
+    }
 }
 
 /**
@@ -184,6 +270,7 @@ static void find_pens(Canvas *c)
     /* with the standard palette the tones of ReAction: 0xBDBDBD and 0x8A8A8A */
     LONG bright = hold(c, mix_pen(c, pens[BACKGROUNDPEN], pens[SHINEPEN], 23));
     LONG dim = hold(c, mix_pen(c, pens[BACKGROUNDPEN], pens[SHADOWPEN], 19));
+    BOOL glass;
     LONG warning = hold(c, color_pen(c, alert));
     int e, i;
 
@@ -229,15 +316,19 @@ static void find_pens(Canvas *c)
             if (look->color[i] == THEME_NONE) pen[i] = c->pen[behind(e)][COL_BACK];
             else pen[i] = theme_pen(c, look->color[i], pen[i]);
         }
-        if (pen[COL_BACK] == pen[COL_TEXT]) {   /* too few colours */
+        /* over one colour the result is one, too, and needs no picture */
+        glass = translucent(c, e) && over_picture(c, e);
+        if (translucent(c, e) && !glass) mix_back(c, e);
+        /* the colour of a translucent area may be that of its text */
+        if (pen[COL_BACK] == pen[COL_TEXT] && !glass) {   /* too few colours */
             pen[COL_BACK] = back;
             pen[COL_TEXT] = text;
         }
         /* a dark shadow would hide a dark text */
         if (pen[COL_EFFECT] == pen[COL_TEXT]) pen[COL_EFFECT] = pen[COL_LIGHT];
         pen[PEN_LIGHT2] = pen[PEN_DARK2] = pen[PEN_FAINT] = -1;
-        if ((e == EL_MENU && (c->theme.menu_pattern[0] || c->theme.menu_opacity < 100)) ||
-            (e == EL_CONTEXT && c->theme.context_opacity < 100)) {
+        if ((e == EL_MENU && (c->theme.menu_pattern[0] || look->opacity < 100)) ||
+            (e == EL_CONTEXT && look->opacity < 100)) {
             LONG faint = hold(c, mix_pen(c, pen[COL_TEXT], pen[COL_BACK], 50));
 
             if (faint != pen[COL_BACK]) pen[PEN_FAINT] = faint;
@@ -339,19 +430,24 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *
     c->rp.BitMap = c->bitmap;
     if (!c->bitmap) return FALSE;
     measure_font(c);
+    c->mixing = tint_possible(screen);
     find_pens(c);
     /* after the pens: these are more important if there are not enough */
     if (theme->bar_pattern[0]) pattern_load(&c->bar_pattern, screen, theme->bar_pattern);
     if (theme->menu_pattern[0]) pattern_load(&c->menu_pattern, screen, theme->menu_pattern);
+    make_tints(c);
     return TRUE;
 }
 
 void draw_exit(Canvas *c)
 {
+    int e;
+
     if (c->bitmap) {
         WaitBlit();
         FreeBitMap(c->bitmap);
     }
+    for (e = 0; e < EL_COUNT; e++) pattern_free(&c->tint[e]);
     pattern_free(&c->bar_pattern);
     pattern_free(&c->menu_pattern);
     while (c->held_count > 0)
@@ -425,9 +521,14 @@ static void draw_frame(const Canvas *c, struct RastPort *rp, const Box *b, int e
  */
 static void fill_box(const Canvas *c, struct RastPort *rp, const Box *b, int e)
 {
-    const Pattern *p = pattern_of(c, e);
+    const Pattern *p;
 
-    if (p) {
+    /* a row in a translucent menu: small, and the picture behind it is a new one each time */
+    if (c->ground && c->ground->bitmap && (e == EL_SELECTED || e == EL_CONTEXT_SELECTED) && translucent(c, e) &&
+        tint_copy(c->ground->bitmap, b->x, b->y, rp, b->x, b->y, b->w, b->h, back_color(c, e),
+                  c->theme.look[e].opacity))
+        return;
+    if ((p = pattern_of(c, e))) {
         pattern_fill(p, rp, b->x, b->y, b->w, b->h);
         return;
     }

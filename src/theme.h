@@ -70,6 +70,7 @@ typedef struct ThemeLook {
     int frame;              /**< enum ThemeFrame */
     int style;              /**< STYLE_... */
     int pad_x;              /**< space beside the text */
+    int opacity;            /**< how opaque the area is, 0 to 100 percent; always 100 for bar and hints */
 } ThemeLook;
 
 /** A theme. */
@@ -82,8 +83,6 @@ typedef struct Theme {
     int bar_pad_y;              /**< space above and below the text of a button */
     int bar_icon;               /**< width and height of the icons in the bar: 16, 24 or 32 */
     int menu_icon;              /**< the same in the start menu */
-    int menu_opacity;           /**< how opaque start menu and calendar are, 0 to 100 percent */
-    int context_opacity;        /**< the same for context menus */
     int menu_margin;            /**< space between frame and rows of a menu */
     int menu_pad_y;             /**< space above and below the text of a row */
 } Theme;
@@ -97,6 +96,10 @@ typedef struct Theme {
  * attention keep the colours of the screen, else they could not be told from
  * the others. Edges and effects that are missing are made from the area, if
  * the section has a colour for that.
+ *
+ * How opaque an area is belongs to its colour: who takes the colour from
+ * another section also takes that. Buttons and selected rows that are not
+ * visible at all have the colour #THEME_NONE.
  *
  * Context menus show the selected row like the start menu if the theme has
  * colours for both, else inverted.

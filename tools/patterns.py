@@ -5,6 +5,7 @@ Usage: patterns.py <drawer>      ("make patterns" writes to themes/Patterns/)
 
 They use few colours, so that they also work on screens with a small palette.
 """
+import math
 import os
 import struct
 import sys
@@ -56,7 +57,23 @@ def paper():
             for y in range(16)]
 
 
+def water():
+    """Soft light and dark stains, 128 * 64, eight colours."""
+    rows = []
+    for y in range(64):
+        row = []
+        for x in range(128):
+            u, v = x * math.pi / 64, y * math.pi / 32
+            level = math.sin(u + math.sin(v)) + math.sin(2 * v + 2 * math.cos(u)) * 0.7 + \
+                math.sin(3 * u - v + math.sin(2 * u)) * 0.5
+            row.append(max(0, min(7, int((level + 2.2) / 4.4 * 8))))
+        rows.append(row)
+    return rows
+
+
 PATTERNS = {
+    'Water.iff': (water, ['1B4A6B', '205576', '256081', '2B6C8D', '327898', '3A84A3', '4390AE',
+                          '4D9DB9']),
     'Weave.iff': (weave, ['23272E', '2D323B', '343A44', '3A414D']),
     'Paper.iff': (paper, ['EDEAE2', 'E0DCD0', 'F6F4EE', 'FFFFFF']),
 }

@@ -21,7 +21,7 @@ LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs tray theme
-AMIGA   := main windows draw pattern backdrop menu popup context clock calwin tip system icons prefsfile themefile recentfile commodity wbnotify server rexx
+AMIGA   := main windows draw pattern tint backdrop menu popup context clock calwin tip system icons prefsfile themefile recentfile commodity wbnotify server rexx
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale appdb_client))
 
 # the same for AppDb

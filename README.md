@@ -27,7 +27,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Programs can report that a window needs attention, its button is highlighted then
 - Hides itself automatically if wanted
 - Font of your choice, or that of the screen
-- Themes for the look, four come along; your own ones are simple text files
+- Themes for the look, five come along; your own ones are simple text files
 - Hints: full title of the window or the long date when the mouse rests
 - Icons in the start menu, on the start button and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
@@ -104,8 +104,8 @@ Interval=250
 A theme is a text file with the colours, frames, text styles (bold, italic, shadow, outline) and spaces of
 the bar, the start menu, the context menus, the calendar and the hints, and with the size of the icons
 (16, 24 or 32) and background patterns for the bar and the start menu.
-Menus can let the screen show through (only with more than 256 colours). Choose it in BenchBarPrefs.
-`Classic95`, `Midnight`, `Lagoon` and `Weave` come along.
+Buttons and menus can be translucent (menus only with more than 256 colours). Choose it in BenchBarPrefs.
+`Classic95`, `Midnight`, `Lagoon`, `Weave` and `Glass` come along.
 
 For a theme of your own copy `Example.theme` in `ENVARC:BenchBar/Themes`: it describes all keys. A single
 line is enough, everything else stays as it is without a theme:

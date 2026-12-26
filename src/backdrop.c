@@ -121,16 +121,13 @@ static void mix(Canvas *c, Backdrop *b, int element, int percent)
 Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, int element)
 {
     struct Screen *screen = c->screen;
-    int percent = element == EL_MENU ? c->theme.menu_opacity :
-                  element == EL_CONTEXT ? c->theme.context_opacity : 100;
-    ULONG depth;
+    int percent = c->theme.look[element].opacity;
     Backdrop *b;
     int i;
 
-    /* opened by icons_screen() */
-    if (!CyberGfxBase || (c->theme.menu_opacity == 100 && c->theme.context_opacity == 100)) return NULL;
-    depth = GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH);
-    if (depth <= 8 || left < 0 || top < 0 || width < 1 || height < 1 ||
+    if (!c->mixing || (c->theme.look[EL_MENU].opacity == 100 && c->theme.look[EL_CONTEXT].opacity == 100))
+        return NULL;
+    if (left < 0 || top < 0 || width < 1 || height < 1 ||
         left + width > screen->Width || top + height > screen->Height)
         return NULL;
     if (!(b = AllocVec(sizeof *b, MEMF_CLEAR))) return NULL;
@@ -138,7 +135,8 @@ Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, in
     b->top = top;
     b->width = width;
     b->height = height;
-    b->raw = AllocBitMap(width, height, depth, BMF_MINPLANES, screen->RastPort.BitMap);
+    b->raw = AllocBitMap(width, height, GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH),
+                         BMF_MINPLANES, screen->RastPort.BitMap);
     if (!b->raw) {
         discard(b);
         return NULL;

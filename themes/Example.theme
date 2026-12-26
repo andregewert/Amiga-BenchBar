@@ -31,6 +31,11 @@
 #         Buttons and Clock cover it if they have a Background of their own.
 #         Background=none lets it through, also for a button whose colour
 #         would come from WindowButton, and for MenuSelected.
+# Opacity how opaque Background is, in percent, for all sections except Bar and
+#         Hint. Buttons, Clock and MenuSelected show what is behind them in
+#         the bar or the menu; whoever takes the colour from another section
+#         takes its opacity, too. Menu and ContextMenu show the screen as it
+#         was when they opened, only with more than 256 colours.
 
 [Theme]
 #Name=Example
@@ -91,10 +96,7 @@
 #PaddingY=3
 # the same as for the bar, for start menu and calendar
 #Pattern=
-# how opaque start menu and calendar are, in percent; with less than 100 one
-# sees what was behind them when they opened. Text, icons and the selected row
-# stay opaque. Only on screens with more than 256 colours, and it takes time
-# on slow computers
+# also for the calendar; takes time on slow computers
 #Opacity=100
 # width and height of the icons in the start menu: 16, 24 or 32
 #IconSize=16
@@ -112,7 +114,6 @@
 #Text=screen
 #Dark=screen
 #Frame=flat
-# the same as for the start menu
 #Opacity=100
 
 [Hint]

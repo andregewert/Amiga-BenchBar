@@ -499,9 +499,19 @@ static void test_theme(void)
     CHECK(t.bar_icon == 16 && t.menu_icon == 16);
     theme_parse("[Bar]\nIconSize=32\n[Menu]\nIconSize=24\nIconSize=20\n[Clock]\nIconSize=16", &t);
     CHECK(t.bar_icon == 32 && t.menu_icon == 24);
-    CHECK(t.menu_opacity == 100 && t.context_opacity == 100);
+    CHECK(look[EL_MENU].opacity == 100 && look[EL_CONTEXT].opacity == 100);
     theme_parse("[Bar]\nOpacity=5\n[Menu]\nOpacity=70\nOpacity=x\n[ContextMenu]\nOpacity=900\nOpacity=0", &t);
-    CHECK(t.menu_opacity == 70 && t.context_opacity == 0);
+    CHECK(look[EL_MENU].opacity == 70 && look[EL_CONTEXT].opacity == 0 && look[EL_BAR].opacity == 100);
+    CHECK(look[EL_SELECTED].opacity == 100 && look[EL_CONTEXT_SELECTED].opacity == 100);
+    CHECK(look[EL_CONTEXT].color[COL_BACK] == THEME_SCREEN && look[EL_CLOCK].opacity == 100);
+    /* the opacity follows the colour */
+    theme_parse("[WindowButton]\nBackground=#112233\nOpacity=30\n[ActiveButton]\nBackground=#010203\n"
+                "[HiddenButton]\nText=#FFFFFF\n[Clock]\nBackground=#445566\nOpacity=0\n"
+                "[MenuSelected]\nBackground=#030303\nOpacity=60\n[ContextMenu]\nBackground=#040404\n"
+                "[Hint]\nOpacity=5", &t);
+    CHECK(look[EL_BUTTON].opacity == 30 && look[EL_HIDDEN].opacity == 30 && look[EL_ACTIVE].opacity == 100);
+    CHECK(look[EL_ALERT].opacity == 100 && look[EL_HINT].opacity == 100 && look[EL_START].opacity == 100);
+    CHECK(look[EL_CLOCK].color[COL_BACK] == THEME_NONE && look[EL_CONTEXT_SELECTED].opacity == 60);
 
     /* one colour is enough, the rest follows; what has to stand out does not */
     theme_parse(" [bar] \r\nbackground = #102030\r\nText=#ffFFfe\nPaddingX=8\nPaddingY=99", &t);
