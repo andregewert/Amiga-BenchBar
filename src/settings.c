@@ -33,7 +33,8 @@ static const Key keys[] = {
     { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE },
     { "QuickLaunch", offsetof(Settings, quick), 0, 0 },
     { "AutoHide",    offsetof(Settings, auto_hide), 0, 0 },
-    { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE }
+    { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE },
+    { "Symbols",     offsetof(Settings, symbols), 0, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -48,6 +49,7 @@ void settings_defaults(Settings *s)
     s->clock_date = 0;
     s->hints = 1;
     s->quick = 1;
+    s->symbols = 1;
     s->recent = 1;
     s->recent_count = 5;
     strcpy(s->menu_key, "ctrl esc");

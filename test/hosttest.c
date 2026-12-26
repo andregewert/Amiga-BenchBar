@@ -15,6 +15,7 @@
 #include "settings.h"
 #include "timeformat.h"
 #include "startmenu.h"
+#include "tray.h"
 #include "winlist.h"
 
 static int failed;  /**< number of failed checks */
@@ -147,26 +148,39 @@ static void test_together(void)
 static void test_layout(void)
 {
     static Layout l;
-    int width, n, i, clock, quick;
+    int width, n, i, clock, quick, tray;
 
     for (width = 60; width <= 1920; width += 31) {
         for (n = 0; n <= 2 * WINLIST_MAX + 1; n++) {
             clock = n & 1 ? 70 : 0;
             quick = n % 20;
-            layout_compute(&l, width, 20, 50, 160, clock, quick, n / 2);
+            tray = n * 7 % 19;
+            layout_compute(&l, width, 20, 50, 160, clock, tray, quick, n / 2);
+            CHECK(l.tray_count <= tray && l.tray_count <= TRAY_MAX);
+            CHECK(l.tray_count >= (tray < 5 ? tray : 5) || width < 640);
+            CHECK(!l.area.w == !(l.clock.w || l.tray_count));
+            CHECK(l.area.x + l.area.w == l.clock.x + l.clock.w);
+            if (l.tray_count) CHECK(l.area.x < l.tray[0].x);
+            for (i = 0; i < l.tray_count; i++) {
+                const Box *b = &l.tray[i];
+                CHECK(b->x + b->w <= l.clock.x && b->x + b->w <= l.area.x + l.area.w);
+                CHECK(!i || b->x == b[-1].x + b[-1].w);
+                CHECK(layout_hit(&l, b->x, b->y) == LAYOUT_TRAY - i);
+                CHECK(LAYOUT_IS_TRAY(LAYOUT_TRAY - i));
+            }
             CHECK(l.quick_count <= quick && l.quick_count <= QUICK_MAX);
             CHECK(l.quick_count >= (quick < 8 ? quick : 8) || width < 640);
             for (i = 0; i < l.quick_count; i++) {
                 const Box *b = &l.quick[i];
                 CHECK(b->x >= (i ? b[-1].x + b[-1].w : l.start.x + l.start.w));
-                CHECK(b->x + b->w <= l.clock.x && b->y + b->h <= 20);
+                CHECK(b->x + b->w <= l.area.x && b->y + b->h <= 20);
                 CHECK(l.count == 0 || b->x + b->w <= l.button[0].x);
                 CHECK(layout_hit(&l, b->x, b->y) == LAYOUT_QUICK - i);
             }
             CHECK(l.clock.w == 0 || (l.clock.w == clock && l.clock.x + l.clock.w <= width));
             CHECK(l.clock.w == clock || width < 200);
             CHECK(layout_hit(&l, l.clock.x, l.clock.y) == (l.clock.w ? LAYOUT_CLOCK : LAYOUT_NONE));
-            if (l.count > 0) CHECK(l.button[l.count - 1].x + l.button[l.count - 1].w <= l.clock.x);
+            if (l.count > 0) CHECK(l.button[l.count - 1].x + l.button[l.count - 1].w <= l.area.x);
             CHECK(l.count <= n / 2);
             for (i = 0; i < l.count; i++) {
                 const Box *b = &l.button[i];
@@ -178,10 +192,42 @@ static void test_layout(void)
             }
         }
     }
-    layout_compute(&l, 640, 20, 50, 160, 0, 0, 2);
+    layout_compute(&l, 640, 20, 50, 160, 0, 0, 0, 2);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
+    CHECK(!LAYOUT_IS_TRAY(LAYOUT_QUICK) && !LAYOUT_IS_TRAY(LAYOUT_CLOCK) && !LAYOUT_IS_TRAY(0));
+}
+
+/** Test order, limits and events of the symbols beside the clock. */
+static void test_tray(void)
+{
+    static Symbol s[TRAY_MAX + 2];
+    static Tray t;
+    SymbolEvent e = { 1, 0, { 0, 0, 0, 0 } };
+    int i;
+
+    for (i = 0; i < TRAY_MAX + 2; i++) {
+        sprintf(s[i].name, "Test %d", 20 - i);
+        s[i].number = 100 + i;
+    }
+    for (i = 0; i < TRAY_MAX; i++) CHECK(tray_add(&t, &s[i]) == 0);
+    CHECK(tray_add(&t, &s[i]) == TRAY_FULL && t.count == TRAY_MAX);
+    CHECK(tray_add(&t, &s[3]) == TRAY_EXISTS);
+    CHECK(tray_find(&t, 100) == TRAY_MAX - 1 && tray_find(&t, 99) == -1);
+    CHECK(tray_remove(&t, tray_find(&t, 100)) == &s[0] && t.count == TRAY_MAX - 1);
+    CHECK(tray_remove(&t, 5) == &s[10] && t.symbol[5] == &s[9] && tray_find(&t, 110) == -1);
+    /* natural order: 9 comes before 10 */
+    strcpy(s[0].name, "Test 10");
+    CHECK(tray_add(&t, &s[0]) == 5 && t.symbol[4]->number == 111 && t.symbol[6]->number == 109);
+
+    for (i = 0; i < SYMBOL_EVENTS; i++) {
+        e.value = i;
+        CHECK(symbol_push(&s[0], &e));
+    }
+    CHECK(!symbol_push(&s[0], &e));
+    for (i = 0; i < SYMBOL_EVENTS; i++) CHECK(symbol_pop(&s[0], &e) && e.value == (unsigned)i);
+    CHECK(!symbol_pop(&s[0], &e));
 }
 
 /** @brief Categories of the start menu. */
@@ -378,7 +424,7 @@ static void test_settings(void)
     settings_defaults(&s);
     settings_parse("", &s);
     CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_icons && s.menu_icons && s.button_width == 20);
-    CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
+    CHECK(s.clock && !s.clock_date && s.hints && s.quick && s.symbols && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
           !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
@@ -404,7 +450,7 @@ static void test_settings(void)
     CHECK(!strcmp(text, "# mine\nInterval=5000\nNew=x\n\nMenuIcons=no\n"
                         "AlwaysOnTop=yes\nButtonIcons=yes\nButtonWidth=20\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
-                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\n"));
+                        "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=yes\nAutoHide=no\nFont=\nSymbols=yes\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -514,6 +560,7 @@ int main(void)
     test_together();
     test_next();
     test_layout();
+    test_tray();
     test_startmenu();
     test_menuview();
     test_recent();

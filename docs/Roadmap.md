@@ -10,24 +10,15 @@ Wissen steht dann im Code.
 
 | Schritt | Punkt | Aufwand | Hängt ab von |
 |---|---|---|---|
-| 1 | Schnittstelle der Leiste für andere Programme | mittel | – |
+| 1 | Schnittstelle der Leiste für andere Programme (Rest) | klein | – |
 | 2 | Fenster, die Aufmerksamkeit brauchen („Urgent“) | mittel | 1 (nur für Meldungen von Programmen) |
-| 3 | Infobereich („System-Tray“) | mittel bis groß | 1 |
+| 3 | Infobereich („System-Tray“): Netzwerkstatus | mittel | 1 |
 | 4 | Darstellung anpassen (Themes) | mittel bis groß | 2, 3: vorher steht nicht fest, was alles darzustellen ist |
 
 ## 1. Schnittstelle der Leiste für andere Programme
 
-**Ziel:** Ein gemeinsamer Weg, auf dem Programme der Leiste etwas mitteilen. Grundlage für 2 und 3.
-
-- Öffentlicher Message-Port mit eigenem Header und Client-Modul, nach dem Muster von
-  `appdb/include/appdb.h`. Dazu ein ARexx-Port für einfache Meldungen aus Skripten.
-- **Kein fremder Code in der Leiste:** Andere Programme schicken Daten, gezeichnet wird nur in
-  `draw.c`.
-- Von Anfang an eine Versionsnummer im Protokoll.
-- Zu klären, bevor etwas gebaut wird: Wem gehört der Speicher einer Meldung? Was geschieht, wenn
-  das andere Programm abstürzt, und was, wenn BenchBar beendet oder neu gestartet wird?
-
-**Fertig, wenn** der Header dokumentiert ist und ein Beispielprogramm sich an- und abmelden kann.
+Symbole neben der Uhr sind umgesetzt (`api/benchbar.h`). Es fehlen die Meldung für ein Fenster
+(zusammen mit 2), der ARexx-Port und der Netzwerkstatus. Entwurf dazu: `Schnittstelle.md`.
 
 ## 2. Fenster, die Aufmerksamkeit brauchen („Urgent“)
 
@@ -44,15 +35,10 @@ Leiste: hervorkommen oder nicht? Abschaltbar in BenchBarPrefs?
 
 ## 3. Infobereich („System-Tray“)
 
-**Ziel:** Kleine Symbole neben der Uhr, die von eigenständigen Programmen kommen.
+Der Bereich selbst ist umgesetzt. Es fehlt `NetStatus` als erstes richtiges Programm, siehe
+`Schnittstelle.md`.
 
-- Ein Programm meldet Bild und Hilfetext an, ändert sie und bekommt Mausklicks zurück.
-- Erstes Programm als Probe der Schnittstelle: Anzeige des Netzwerkstatus.
-- Der Bereich ist so breit wie nötig; ohne Symbole ist er nicht zu sehen.
-
-**Offen:** Welche weiteren Programme wären nützlich (z. B. Lautstärke, freier Speicher)? Wie lässt
-sich der Netzwerkstatus bei den verschiedenen TCP/IP-Stacks abfragen? Zeichnet BenchBar das
-Kontextmenü eines Symbols oder das Programm selbst?
+**Offen:** Welche weiteren Programme wären nützlich (z. B. Lautstärke, freier Speicher)?
 
 ## 4. Darstellung anpassen (Themes)
 

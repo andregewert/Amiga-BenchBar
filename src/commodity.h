@@ -20,6 +20,7 @@ typedef enum CxEvent {
     CXE_MENU,       /**< the key of the start menu was pressed */
     CXE_NEXT,       /**< the key for the next window was pressed */
     CXE_PREVIOUS,   /**< the same key with Shift */
+    CXE_SHIFT_RIGHT,    /**< like #CXE_RIGHT, with Shift held down */
     CXE_QUIT        /**< Exchange ends the program */
 } CxEvent;
 

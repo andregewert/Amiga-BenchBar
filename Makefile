@@ -16,12 +16,12 @@ endif
 CATCOMP := $(DEVKIT)/tools/catcomp.py
 
 CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter \
-           -Wno-pointer-sign -Icommon -Iappdb/include -I$(DEVKIT)/src
+           -Wno-pointer-sign -Icommon -Iappdb/include -Iapi -I$(DEVKIT)/src
 LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
-CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs
-AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile recentfile commodity wbnotify
+CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs tray
+AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile recentfile commodity wbnotify server
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale appdb_client))
 
 # the same for AppDb
@@ -38,7 +38,7 @@ SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o desktop.o locale.o appdb_clie
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o settings.o prefsfile.o locale.o)
 
-HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h) $(DEVKIT)/src/natsort.h \
+HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h api/*.h) $(DEVKIT)/src/natsort.h \
            src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
@@ -49,7 +49,7 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(CATALOGS) \
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/SymbolTest $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES))
 
@@ -177,14 +177,20 @@ $(O)/BenchBarPrefs: $(PFOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/BenchBarPrefs.debug $(PFOBJS)
 	$(STRIP) -o $@ $(B)/BenchBarPrefs.debug
 
+# example for the interface of the bar, not in the archive's program drawer
+$(O)/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benchbar.h
+	@mkdir -p $(O)
+	$(CC) $(CFLAGS) $(CPU) -noixemul -o $(B)/SymbolTest.debug api/example/SymbolTest.c api/benchbar_client.c
+	$(STRIP) -o $@ $(B)/SymbolTest.debug
+
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
-LATIN1  := $(wildcard src/*.[ch] common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
+LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/*.c common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
            appdb/catalogs/* appdb/examples/* appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules
-test/hosttest: test/hosttest.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADERS)
-	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Iappdb/include -o $@ test/hosttest.c \
+test/hosttest: test/hosttest.c $(DEVKIT)/src/natsort.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Iappdb/include -I$(DEVKIT)/src -o $@ test/hosttest.c $(DEVKIT)/src/natsort.c \
 		$(addprefix src/,$(addsuffix .c,$(CORE)))
 
 test/appdbtest: appdb/test/appdbtest.c appdb/shell/lookup.c $(DEVKIT)/src/natsort.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE))) $(HEADERS)
@@ -207,6 +213,7 @@ check: test/hosttest test/appdbtest test/deskfiletest test/natsorttest
 # documentation comments (Doxygen), fails on warnings
 include $(DEVKIT)/make/docs.mk
 $(eval $(call DOXYGEN_DOCS,docs,BenchBar,0.1,src common test,$(B)/docs))
+$(eval $(call DOXYGEN_DOCS,docs-api,BenchBar interface,0.1,api,$(B)/docs-api))
 $(eval $(call DOXYGEN_DOCS,docs-appdb,AppDb,0.1,appdb/include appdb/client appdb/src appdb/test,$(B)/docs-appdb))
 $(eval $(call DOXYGEN_DOCS,docs-editor,AppDbEditor,0.1,appdb/editor,$(B)/docs-editor))
 $(eval $(call DOXYGEN_DOCS,docs-apprun,AppRun,0.1,appdb/shell,$(B)/docs-apprun))

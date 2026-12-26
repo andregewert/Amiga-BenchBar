@@ -92,3 +92,6 @@ _Own font
 ;
 MSG_ASL_FONT (//)
 Choose the font
+;
+MSG_SYMBOLS (//)
+Sy_mbols beside the clock

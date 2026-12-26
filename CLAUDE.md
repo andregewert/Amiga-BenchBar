@@ -57,13 +57,17 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
 | `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten; Suche nach Name und Kategorie (portabel); eigener Katalog |
 | `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
+| `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr) mit Protokoll; Client-Modul zum Einbinden |
+| `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nur nach `bin/`, nicht ins Archiv |
+| `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
+| `src/server.c/.h` | Port der Schnittstelle: Nachrichten beantworten, Programme erkennen, die ohne Abmeldung geendet haben |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |
 | `test/hosttest.c`, `appdb/test/*.c` | Host-Tests (ASan/UBSan) der portablen Module |
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `desktop.c`, `packlist.c`, `deskfile.c` und `lookup.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `desktop.c`, `packlist.c`, `deskfile.c` und `lookup.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -73,6 +77,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - ReAction nur in `prefs/` und `appdb/editor/`, die Leiste selbst bleibt ohne. BenchBarPrefs und Leiste kennen nur die
   gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes, keine Kategorienliste (zu wenige
   Einstellungen). Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
+- Die Leiste wartet nie auf ein fremdes Programm und schickt ihm nichts von sich aus, sie beantwortet nur
+  dessen Nachrichten. Eine liegende Nachricht nur nach `alive()` anfassen (`server.c`).
+- `UtilityBase` nie selbst definieren (Ausnahme von der Regel „Basen mit `= NULL`“): libnix multipliziert und
+  dividiert auf dem 68000 über die utility.library und öffnet sie im Startcode. Eine eigene Basis verdeckt
+  das, und das Programm stürzt bei der ersten Multiplikation ab.
 - `filter_input()` in `commodity.c` läuft in der Task von input.device: kein DOS, kein Warten.
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
 - Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` und `appdb/shell/catalogs/AppRun.cd`, dazu die

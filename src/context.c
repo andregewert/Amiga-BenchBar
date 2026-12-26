@@ -20,12 +20,22 @@ static int hover;                       /**< highlighted item or #CONTEXT_NOTHIN
 static int ticks;                       /**< context_tick() calls until the menu became active */
 
 /**
+ * @brief The label of an item.
+ * @param i The item.
+ * @return Its text.
+ */
+static const char *label(int i)
+{
+    return item[i].label ? item[i].label : S(item[i].text);
+}
+
+/**
  * @brief Draw an item.
  * @param i The item.
  */
 static void draw_item(int i)
 {
-    draw_popup_row(canvas, win, i, S(item[i].text), NO_ICON,
+    draw_popup_row(canvas, win, i, label(i), NO_ICON,
                    ROW_PLAIN | (i == hover ? ROW_ACTIVE : 0) | (item[i].enabled ? 0 : ROW_DISABLED));
 }
 
@@ -50,7 +60,7 @@ BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextIt
     canvas = c;
     for (i = 0; i < n; i++) {
         item[i] = items[i];
-        w = draw_popup_width(c, S(item[i].text), FALSE);
+        w = draw_popup_width(c, label(i), FALSE);
         if (w > width) width = w;
     }
     width += 2 * POPUP_BORDER;

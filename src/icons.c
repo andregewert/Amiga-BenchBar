@@ -447,13 +447,62 @@ int icons_load(void)
     return i;
 }
 
+/**
+ * @brief Draw pixels that are prepared for the screen.
+ * @param rp Where to draw.
+ * @param x Left edge.
+ * @param y Upper edge.
+ * @param p The pixels.
+ * @param back Pen of the area behind them.
+ */
+static void paint(struct RastPort *rp, int x, int y, const Pixels *p, UBYTE back)
+{
+    static Argb buffer[PIXELS];
+    UBYTE *chunky = (UBYTE *)buffer;
+    int i;
+
+    if (truecolor) {
+        /* reading the background back keeps its exact colour on 15/16 bit screens */
+        ReadPixelArray(buffer, 0, 0, ICON_SIZE * 4, rp, x, y, ICON_SIZE, ICON_SIZE, RECTFMT_ARGB);
+        for (i = 0; i < PIXELS; i++) buffer[i] = image_over(buffer[i], p->argb[i]);
+        WritePixelArray(buffer, 0, 0, ICON_SIZE * 4, rp, x, y, ICON_SIZE, ICON_SIZE, RECTFMT_ARGB);
+    } else {
+        for (i = 0; i < PIXELS; i++) chunky[i] = p->map.opaque[i] ? p->map.pen[i] : back;
+        WriteChunkyPixels(rp, x, y, x + ICON_SIZE - 1, y + ICON_SIZE - 1, chunky, ICON_SIZE);
+    }
+}
+
+void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, UBYTE back)
+{
+    static Pixels converted;
+
+    if (!screen || (!truecolor && !pen_map)) return;
+    convert(pixels, &converted);
+    paint(rp, x, y, &converted, back);
+}
+
+BOOL icons_read(const char *path, Argb *pixels)
+{
+    struct Process *self = (struct Process *)FindTask(NULL);
+    APTR old_window = self->pr_WindowPtr;
+    ULONG w, h;
+    Argb *pix;
+
+    if (!screen || !IconBase) return FALSE;
+    /* a missing volume must not bring up a requester */
+    self->pr_WindowPtr = (APTR)-1;
+    pix = read_named(path, &w, &h);
+    self->pr_WindowPtr = old_window;
+    if (!pix) return FALSE;
+    image_fit(pix, w, h, pixels, ICON_SIZE);
+    FreeVec(pix);
+    return TRUE;
+}
+
 void icons_draw(struct RastPort *rp, int x, int y, int app, UBYTE back)
 {
     static Argb buffer[PIXELS];
-    static Pixels built_in;
-    UBYTE *chunky = (UBYTE *)buffer;
     const Pixels *p = NULL;
-    int i;
 
     if (app >= 0) {
         if (!apps || (ULONG)app >= apps->count) return;
@@ -467,19 +516,10 @@ void icons_draw(struct RastPort *rp, int x, int y, int app, UBYTE back)
     if (app < 0) {
         int motif = ICON_MOTIF(0) - app;
 
-        if (motif < 0 || motif >= MOTIF_COUNT || !screen || (!truecolor && !pen_map)) return;
+        if (motif < 0 || motif >= MOTIF_COUNT) return;
         motif_pixels(motif, buffer);
-        convert(buffer, &built_in);
-        p = &built_in;
+        icons_draw_pixels(rp, x, y, buffer, back);
+        return;
     }
-
-    if (truecolor) {
-        /* reading the background back keeps its exact colour on 15/16 bit screens */
-        ReadPixelArray(buffer, 0, 0, ICON_SIZE * 4, rp, x, y, ICON_SIZE, ICON_SIZE, RECTFMT_ARGB);
-        for (i = 0; i < PIXELS; i++) buffer[i] = image_over(buffer[i], p->argb[i]);
-        WritePixelArray(buffer, 0, 0, ICON_SIZE * 4, rp, x, y, ICON_SIZE, ICON_SIZE, RECTFMT_ARGB);
-    } else {
-        for (i = 0; i < PIXELS; i++) chunky[i] = p->map.opaque[i] ? p->map.pen[i] : back;
-        WriteChunkyPixels(rp, x, y, x + ICON_SIZE - 1, y + ICON_SIZE - 1, chunky, ICON_SIZE);
-    }
+    paint(rp, x, y, p, back);
 }

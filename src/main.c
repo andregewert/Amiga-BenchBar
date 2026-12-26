@@ -23,8 +23,9 @@
  * A click on the clock opens a calendar (calwin.h). A click with the right
  * button opens a context menu (context.h), for a window button or for the
  * free area of the bar. The buttons beside the start button start the
- * applications that have X-Amiga-QuickLaunch in their desktop file. A mouse
- * that rests on something gets a hint (tip.h).
+ * applications that have X-Amiga-QuickLaunch in their desktop file. Other
+ * programs can show symbols beside the clock (server.h). A mouse that rests on
+ * something gets a hint (tip.h).
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
  * Released under the MIT License, see LICENSE.
@@ -56,6 +57,7 @@
 #include "menu.h"
 #include "prefsfile.h"
 #include "recentfile.h"
+#include "server.h"
 #include "settings.h"
 #include "startmenu.h"
 #include "system.h"
@@ -135,6 +137,7 @@ typedef enum Command {
     CMD_LEFT,       /**< quick launch: move it to the left */
     CMD_RIGHT,      /**< quick launch: move it to the right */
     CMD_REMOVE,     /**< quick launch: remove it */
+    CMD_SYMBOL,     /**< an item of the menu of a symbol */
     CMD_ADD         /**< start menu: add it to the quick launch area */
 } Command;
 
@@ -144,6 +147,8 @@ static Command context_command[CONTEXT_MAX];        /**< their commands */
 static int context_count;           /**< their number */
 static const void *context_id;      /**< the window of the context menu, NULL: something else */
 static const AppEntry *context_app; /**< its application, for CMD_LAUNCH and more */
+static ULONG context_symbol;        /**< number of its symbol, 0: something else */
+static SymbolItem symbol_item[CONTEXT_MAX];         /**< copy of the menu of that symbol */
 static BOOL context_menu;           /**< whether that was clicked in the start menu */
 
 /**
@@ -289,6 +294,7 @@ static LONG open_bar(void)
     }
     strcpy(font, settings.font);
     icons_screen(screen);
+    server_reload();
     bar.pressed = LAYOUT_NONE;
     set_quick();
     tucked = FALSE;
@@ -392,6 +398,7 @@ static BOOL setup(void)
     settings_defaults(&settings);   /* in case the file cannot be read now */
     commodity_open(APPNAME, APPNAME " " VERSION_TEXT, S(MSG_CX_DESCR));
     recentfile_read(&recent);
+    server_open();
     prefsfile_open();               /* first watch, then read: no change is missed */
     read_settings();
     apps_bit = AllocSignal(-1);
@@ -407,6 +414,7 @@ static BOOL setup(void)
 static void cleanup(void)
 {
     close_bar();
+    server_close();
     icons_exit();
     prefsfile_close();
     commodity_close();
@@ -438,6 +446,7 @@ static void redraw(void)
 {
     int clock_width = 0;
 
+    bar.tray = server_tray();
     if (settings.clock) {
         bar.clock = clock_text();
         clock_width = draw_clock_width(&canvas, bar.clock);
@@ -445,7 +454,8 @@ static void redraw(void)
     layout_compute(&layout, canvas.width, canvas.height,
                    draw_start_width(&canvas, settings.button_icons),
                    draw_button_width(&canvas, settings.button_width, settings.button_icons),
-                   clock_width, bar.quick_count, bar.windows.count);
+                   clock_width, settings.symbols ? bar.tray->count : 0, bar.quick_count,
+                   bar.windows.count);
     draw_bar(&canvas, win, &layout, &bar);
 }
 
@@ -500,6 +510,16 @@ static void show_bar(void)
     if (!tucked) return;
     windows_show(screen, win);
     tucked = FALSE;
+}
+
+/** @brief Show the symbols after they have changed. */
+static void symbols_changed(void)
+{
+    /* there may be another one under the mouse now */
+    if (LAYOUT_IS_TRAY(held)) held = bar.pressed = LAYOUT_NONE;
+    if (context_is_open() && context_symbol && tray_find(server_tray(), context_symbol) < 0)
+        close_menu(TRUE);
+    if (win) redraw();
 }
 
 /** @brief Open the start menu. */
@@ -829,6 +849,19 @@ static void open_calendar(void)
 }
 
 /**
+ * @brief Tell a program that its symbol was clicked.
+ * @param i Place of the symbol.
+ */
+static void click_symbol(int i)
+{
+    Box box = layout.tray[i];
+
+    box.x += win->LeftEdge;
+    box.y += win->TopEdge;
+    server_click(i, &box);
+}
+
+/**
  * @brief Handle a message of the window.
  * @param class Its IDCMP class.
  * @param code Its code.
@@ -874,6 +907,7 @@ static void handle(ULONG class, UWORD code, int x, int y)
         pressed = LAYOUT_NONE;
         if (hit == held && hit >= 0) clicked(hit);
         if (hit == held && hit == LAYOUT_CLOCK) open_calendar();
+        if (hit == held && LAYOUT_IS_TRAY(hit)) click_symbol(LAYOUT_TRAY - hit);
         if (hit == held && hit <= LAYOUT_QUICK)
             launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], FALSE);
         held = LAYOUT_NONE;
@@ -943,6 +977,12 @@ static void update_tip(void)
             target = &apps->entry[bar.quick[LAYOUT_QUICK - hit]];
             text = ((const AppEntry *)target)->name;
             x = layout.quick[LAYOUT_QUICK - hit].x;
+        } else if (LAYOUT_IS_TRAY(hit)) {
+            const Symbol *symbol = server_tray()->symbol[LAYOUT_TRAY - hit];
+
+            target = symbol;
+            text = symbol->hint;
+            x = layout.tray[LAYOUT_TRAY - hit].x;
         } else if (hit == LAYOUT_CLOCK) {
             target = &clock_id;
             text = clock_long_date();
@@ -956,6 +996,7 @@ static void update_tip(void)
 static void tick(void)
 {
     windows_cleanup();
+    if (server_check()) symbols_changed();
     if (!system_poll()) DisplayBeep(screen);
     if (appdb_tries > 0) {
         appdb_tries--;
@@ -1027,6 +1068,7 @@ static void start_prefs(void)
 static void add_item(LONG text, Command command, BOOL enabled)
 {
     context_item[context_count].text = text;
+    context_item[context_count].label = NULL;
     context_item[context_count].enabled = enabled;
     context_command[context_count++] = command;
 }
@@ -1046,15 +1088,19 @@ static void show_context(int x, int top)
 /**
  * @brief Open the context menu of the bar.
  * @param x Position of the mouse in the bar.
- * @param hit Its button (see layout_hit()): a window, a quick launch button,
- *            everything else means the bar.
+ * @param hit Its button (see layout_hit()): a window, a quick launch button, a
+ *            symbol with a menu, everything else means the bar.
  */
 static void open_context(int x, int hit)
 {
+    const Symbol *symbol = LAYOUT_IS_TRAY(hit) ? server_tray()->symbol[LAYOUT_TRAY - hit] : NULL;
+    int i;
+
     tip_close();
     context_count = 0;
     context_id = NULL;
     context_app = NULL;
+    context_symbol = 0;
     context_menu = FALSE;
     if (hit >= 0) {
         const WinEntry *e = &bar.windows.entry[hit];
@@ -1067,8 +1113,7 @@ static void open_context(int x, int hit)
         add_item(MSG_CTX_CLOSE, CMD_CLOSE, (can & WINDOW_CAN_CLOSE) != 0);
         x = layout.button[hit].x;
     } else if (hit <= LAYOUT_QUICK) {
-        int i = LAYOUT_QUICK - hit;
-
+        i = LAYOUT_QUICK - hit;
         context_app = &apps->entry[bar.quick[i]];
         add_item(MSG_CTX_START, CMD_LAUNCH, TRUE);
         add_item(MSG_CTX_ENTRY, CMD_ENTRY, TRUE);
@@ -1076,6 +1121,15 @@ static void open_context(int x, int hit)
         add_item(MSG_CTX_RIGHT, CMD_RIGHT, i < bar.quick_count - 1);
         add_item(MSG_CTX_REMOVE, CMD_REMOVE, TRUE);
         x = layout.quick[i].x;
+    } else if (symbol && symbol->item_count) {
+        /* a copy: the program may change its menu while this one is open */
+        context_symbol = symbol->number;
+        memcpy(symbol_item, symbol->item, sizeof symbol_item);
+        for (i = 0; i < symbol->item_count; i++) {
+            add_item(0, CMD_SYMBOL, !symbol_item[i].disabled);
+            context_item[i].label = symbol_item[i].label;
+        }
+        x = layout.tray[LAYOUT_TRAY - hit].x;
     } else {
         BOOL again = winlist_together(&bar.windows) >= 0;
 
@@ -1099,6 +1153,7 @@ static void open_app_context(const AppEntry *app)
     context_count = 0;
     context_id = NULL;
     context_app = app;
+    context_symbol = 0;
     context_menu = TRUE;
     add_item(MSG_CTX_START, CMD_LAUNCH, TRUE);
     add_item(MSG_CTX_ENTRY, CMD_ENTRY, TRUE);
@@ -1198,6 +1253,8 @@ static void context_action(int chosen)
     close_menu(command != CMD_LAUNCH);
     if (context_app) {
         app_command(command, context_app);
+    } else if (command == CMD_SYMBOL) {
+        server_menu(context_symbol, symbol_item[chosen].id);
     } else if (command == CMD_ALL) {
         toggle_all();
         look_soon();
@@ -1273,7 +1330,15 @@ static BOOL handle_commodity(void)
             continue;
         }
         close_menu(TRUE);
-        if ((hit = layout_hit(&layout, x, y)) != LAYOUT_START) open_context(x, hit);
+        hit = layout_hit(&layout, x, y);
+        /* the way out if a program does not react any more */
+        if (event == CXE_SHIFT_RIGHT && LAYOUT_IS_TRAY(hit)) {
+            tip_close();
+            server_remove(LAYOUT_TRAY - hit);
+            symbols_changed();
+            continue;
+        }
+        if (hit != LAYOUT_START) open_context(x, hit);
     }
     return TRUE;
 }
@@ -1330,16 +1395,18 @@ static void run(void)
         ULONG mask = (win ? 1UL << win->UserPort->mp_SigBit : 0) | timersig |
                      wbnotify_signal() | menu_signals() | context_signal() | calwin_signal() | appsig |
                      (restart_ask ? 1UL << restart_ask->UserPort->mp_SigBit : 0) |
-                     prefsfile_signal() | commodity_signals() | SIGBREAKF_CTRL_C;
+                     prefsfile_signal() | commodity_signals() | server_signal() |
+                     SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
-        got = win && icons_waiting() ? SetSignal(0, mask) & mask : Wait(mask);
+        got = win && (icons_waiting() || server_waiting()) ? SetSignal(0, mask) & mask : Wait(mask);
         handle_notify();
         if (win) handle_window();
         if (menu_is_open()) menu_action(menu_events());
         if (restart_ask) handle_restart();
         if (context_is_open()) context_action(context_events());
         if (calwin_is_open() && !calwin_events()) close_menu(TRUE);
+        if (server_events()) symbols_changed();
         if (got & appsig) get_apps();
         if (got & prefsfile_signal()) settings_changed();
         if ((got & commodity_signals()) && !handle_commodity()) break;
@@ -1350,7 +1417,12 @@ static void run(void)
             /* without a bar there is nothing to look at */
             if (win || tries > 0) start_timer();
         }
-        if (win && icons_waiting()) load_icon();
+        if (win && icons_waiting()) {
+            load_icon();
+        } else if (win && server_waiting()) {
+            server_load();
+            redraw();
+        }
     }
 }
 

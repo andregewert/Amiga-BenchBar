@@ -19,6 +19,7 @@
 #include <intuition/screens.h>
 
 #include "applist.h"
+#include "image.h"
 #include "motifs.h"
 
 #define ICON_SIZE MOTIF_SIZE        /**< width and height of an icon */
@@ -53,6 +54,27 @@ void icons_exit(void);
  * @param back Pen of the area behind the icon, already filled with it.
  */
 void icons_draw(struct RastPort *rp, int x, int y, int app, UBYTE back);
+
+/**
+ * @brief Draw pixels that do not belong to an application.
+ * @param rp Where to draw.
+ * @param x Left edge.
+ * @param y Upper edge.
+ * @param pixels #ICON_SIZE lines of as many pixels.
+ * @param back Pen of the area behind them, already filled with it.
+ */
+void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, UBYTE back);
+
+/**
+ * @brief Read an icon or a picture from a file at once.
+ *
+ * Needs the screen, see icons_screen().
+ *
+ * @param path The file.
+ * @param[out] pixels #ICON_SIZE lines of as many pixels.
+ * @return FALSE if it cannot be read; the pixels stay as they are then.
+ */
+BOOL icons_read(const char *path, Argb *pixels);
 
 /**
  * @brief Test whether icons have to be read.

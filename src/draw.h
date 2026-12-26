@@ -14,6 +14,7 @@
 #include <intuition/screens.h>
 
 #include "layout.h"
+#include "tray.h"
 #include "winlist.h"
 
 /** What is needed for drawing. */
@@ -42,6 +43,7 @@ typedef struct BarState {
     BOOL icons;                 /**< whether window buttons and start button have icons */
     int quick_count;            /**< number of applications for quick launch */
     short quick[QUICK_MAX];     /**< these applications, places in the list */
+    const Tray *tray;           /**< symbols of other programs, as many as in the layout */
     const char *clock;          /**< text of the clock; unused if the layout has none */
 } BarState;
 

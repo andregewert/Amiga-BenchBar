@@ -367,8 +367,20 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
             draw_icon(&c->rp, &b, e->app >= 0 ? e->app : ICON_MOTIF(MOTIF_WINDOW), back, down);
         draw_label(c, &c->rp, &b, e->title, pens[TEXTPEN], FALSE, down);
     }
+    /* symbols and clock share an area */
+    if (l->area.w > 0) draw_box(c, &c->rp, &l->area, TRUE, pens[BACKGROUNDPEN]);
+    for (i = 0; i < l->tray_count; i++) {
+        const Symbol *symbol = s->tray->symbol[i];
+        const Box *b = &l->tray[i];
+        int x = b->x + (b->w - ICON_SIZE) / 2, y = b->y + (b->h - ICON_SIZE) / 2;
+
+        down = s->pressed == LAYOUT_TRAY - i;
+        if (symbol->has_pixels)
+            icons_draw_pixels(&c->rp, x + down, y + down, symbol->pixels, pens[BACKGROUNDPEN]);
+        else
+            icons_draw(&c->rp, x + down, y + down, ICON_MOTIF(MOTIF_WINDOW), pens[BACKGROUNDPEN]);
+    }
     if (l->clock.w > 0) {
-        draw_box(c, &c->rp, &l->clock, TRUE, pens[BACKGROUNDPEN]);
         draw_label(c, &c->rp, &l->clock, s->clock, pens[TEXTPEN], TRUE, 0);
     }
     BltBitMapRastPort(c->bitmap, 0, 0, win->RPort, 0, 0, c->width, c->height, 0xC0);

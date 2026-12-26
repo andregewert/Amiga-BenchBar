@@ -30,7 +30,8 @@
 #define MSG_AUTOHIDE                 25
 #define MSG_OWNFONT                  26
 #define MSG_ASL_FONT                 27
-#define MSG_COUNT                    28
+#define MSG_SYMBOLS                  28
+#define MSG_COUNT                    29
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -63,6 +64,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Hide _automatically",
     "_Own font",
     "Choose the font",
+    "Sy_mbols beside the clock",
 };
 #endif
 

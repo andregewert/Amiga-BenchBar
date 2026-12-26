@@ -39,6 +39,7 @@ static volatile WORD width;         /**< its width */
 static volatile WORD height;        /**< its height */
 static volatile WORD click_x;       /**< position of the click in the bar */
 static volatile WORD click_y;       /**< position of the click in the bar */
+static volatile BOOL click_shift;   /**< whether Shift was held down then */
 static volatile BOOL clicked;       /**< whether a click has to be reported */
 static BOOL swallow_up;             /**< whether releasing the button is taken out, too */
 
@@ -72,6 +73,7 @@ static void filter_input(CxMsg *msg, CxObj *obj)
     if (x < 0 || y < 0 || x >= width || y >= height) return;
     click_x = x;
     click_y = y;
+    click_shift = (ie->ie_Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) != 0;
     clicked = TRUE;
     swallow_up = TRUE;
     Signal(task, 1UL << click_bit);
@@ -181,7 +183,7 @@ CxEvent commodity_next(int *x, int *y)
         clicked = FALSE;
         *x = click_x;
         *y = click_y;
-        return CXE_RIGHT;
+        return click_shift ? CXE_SHIFT_RIGHT : CXE_RIGHT;
     }
     while ((msg = (CxMsg *)GetMsg(port))) {
         ULONG type = CxMsgType(msg);

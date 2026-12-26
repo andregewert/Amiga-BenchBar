@@ -22,6 +22,8 @@ In Entwicklung.
   Rechtsklick auf ein Icon zum Verschieben, Bearbeiten und Entfernen
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
+- Symbole anderer Programme neben der Uhr, mit Hilfetext und Kontextmenü; Shift und Rechtsklick
+  entfernt eines. Für Programmierer: `api/benchbar.h`, Beispiel in `api/example/`
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
@@ -86,6 +88,7 @@ Interval=250
 | `WindowKey` | Taste, die das nächste sichtbare Fenster aktiviert, mit Shift das vorige; Schreibweise wie `MenuKey` | `ctrl tab` |
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
 | `QuickLaunch` | Schnellstart neben dem Startknopf | `yes` |
+| `Symbols` | Symbole anderer Programme neben der Uhr | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
 | `RecentCount` | wie viele davon (1–10) | `5` |
 

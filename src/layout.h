@@ -1,7 +1,7 @@
 /**
  * @file layout.h
- * @brief Geometry of the bar: start button, quick launch, window buttons, clock
- *        (portable).
+ * @brief Geometry of the bar: start button, quick launch, window buttons,
+ *        symbols, clock (portable).
  */
 #ifndef LAYOUT_H
 #define LAYOUT_H
@@ -11,9 +11,17 @@
 #define LAYOUT_NONE  (-1)   /**< layout_hit(): no button */
 #define LAYOUT_START (-2)   /**< layout_hit(): the start button */
 #define LAYOUT_CLOCK (-3)   /**< layout_hit(): the clock */
-#define LAYOUT_QUICK (-4)   /**< layout_hit(): the first quick launch button; LAYOUT_QUICK - i is number i */
+#define LAYOUT_TRAY  (-4)   /**< layout_hit(): the first symbol; LAYOUT_TRAY - i is number i */
 
-#define QUICK_MAX 16        /**< most quick launch buttons */
+#define TRAY_MAX   16       /**< most symbols of other programs */
+#define TRAY_WIDTH 20       /**< width of a symbol with some space around it */
+#define QUICK_MAX  16       /**< most quick launch buttons */
+
+/** layout_hit(): the first quick launch button; LAYOUT_QUICK - i is number i. */
+#define LAYOUT_QUICK (LAYOUT_TRAY - TRAY_MAX)
+
+/** Whether a result of layout_hit() is a symbol. */
+#define LAYOUT_IS_TRAY(hit) ((hit) <= LAYOUT_TRAY && (hit) > LAYOUT_QUICK)
 
 /** A rectangle, right and bottom exclusive by way of width and height. */
 typedef struct Box {
@@ -27,6 +35,9 @@ typedef struct Box {
 typedef struct Layout {
     Box start;                  /**< the start button */
     Box clock;                  /**< the clock, width 0: none */
+    Box area;                   /**< the area around symbols and clock, width 0: neither */
+    int tray_count;             /**< number of symbols that fit */
+    Box tray[TRAY_MAX];         /**< the symbols, to the left of the clock */
     int quick_count;            /**< number of quick launch buttons that fit */
     Box quick[QUICK_MAX];       /**< the quick launch buttons */
     int count;                  /**< number of window buttons that fit */
@@ -40,7 +51,8 @@ typedef struct Layout {
  * is not enough room. They get no narrower than they are high; windows
  * beyond that have no button. The clock is at the right end; it is left out
  * if not even one window button would fit beside it. The quick launch buttons
- * follow the start button and take a third of the remaining room at most.
+ * follow the start button. They and the symbols beside the clock take a third
+ * of the remaining room each at most.
  *
  * @param[out] l The result.
  * @param width Width of the bar.
@@ -48,11 +60,12 @@ typedef struct Layout {
  * @param start_width Width of the start button.
  * @param button_width Wanted width of a window button.
  * @param clock_width Width of the clock, 0 for none.
+ * @param tray Wanted number of symbols.
  * @param quick Wanted number of quick launch buttons.
  * @param count Number of windows.
  */
 void layout_compute(Layout *l, int width, int height, int start_width, int button_width,
-                    int clock_width, int quick, int count);
+                    int clock_width, int tray, int quick, int count);
 
 /**
  * @brief Find the button at a position.
@@ -60,7 +73,7 @@ void layout_compute(Layout *l, int width, int height, int start_width, int butto
  * @param x Horizontal position in the bar.
  * @param y Vertical position in the bar.
  * @return Index of the window button, #LAYOUT_START, #LAYOUT_CLOCK,
- *         #LAYOUT_NONE, or #LAYOUT_QUICK and less.
+ *         #LAYOUT_NONE, a symbol (#LAYOUT_IS_TRAY), or #LAYOUT_QUICK and less.
  */
 int layout_hit(const Layout *l, int x, int y);
 

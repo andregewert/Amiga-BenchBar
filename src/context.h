@@ -23,6 +23,8 @@
 /** An item of the menu. */
 typedef struct ContextItem {
     LONG text;              /**< number of its label */
+    const char *label;      /**< the label itself, or NULL to use the number; it has to stay
+                                 until context_close() */
     BOOL enabled;           /**< whether it can be chosen */
 } ContextItem;
 
