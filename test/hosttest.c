@@ -10,6 +10,7 @@
 #include "calendar.h"
 #include "image.h"
 #include "layout.h"
+#include "motifs.h"
 #include "recent.h"
 #include "settings.h"
 #include "timeformat.h"
@@ -482,6 +483,27 @@ static void test_calendar(void)
     CHECK(y == CALENDAR_MAX_YEAR && m == 12);
 }
 
+/** @brief The built-in icons: complete, and with the menu's order. */
+static void test_motifs(void)
+{
+    Argb out[MOTIF_SIZE * MOTIF_SIZE + 1];
+    int m, i;
+
+    CHECK(MOTIF_RUN - MOTIF_UTILITY == CAT_COUNT);
+    CHECK(MOTIF_CATSETTINGS - MOTIF_UTILITY == CAT_SETTINGS);
+    for (m = 0; m < MOTIF_COUNT; m++) {
+        int opaque = 0;
+
+        for (i = 0; i <= MOTIF_SIZE * MOTIF_SIZE; i++) out[i] = 1;
+        motif_pixels(m, out);
+        for (i = 0; i < MOTIF_SIZE * MOTIF_SIZE; i++) {
+            CHECK(!out[i] || out[i] >> 24 == 255);
+            opaque += out[i] != 0;
+        }
+        CHECK(opaque > 80 && out[i] == 1);
+    }
+}
+
 /**
  * @brief Run all tests.
  * @return 0 if all checks passed.
@@ -497,6 +519,7 @@ int main(void)
     test_recent();
     test_appmatch();
     test_image();
+    test_motifs();
     test_settings();
     test_timeformat();
     test_calendar();

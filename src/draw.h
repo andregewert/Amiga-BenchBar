@@ -30,7 +30,6 @@ typedef struct Canvas {
     struct RastPort rp;         /**< draws into the bitmap */
     int width;                  /**< width of the bar */
     int height;                 /**< height of the bar, from the font */
-    int start_width;            /**< width of the start button */
     int row_height;             /**< height of a menu row, room for an icon */
 } Canvas;
 
@@ -40,7 +39,7 @@ typedef struct BarState {
     const void *current;        /**< the window shown as active, or NULL */
     int pressed;                /**< button held down (see layout_hit()) */
     BOOL menu;                  /**< whether the start menu is open */
-    BOOL icons;                 /**< whether the window buttons have icons */
+    BOOL icons;                 /**< whether window buttons and start button have icons */
     int quick_count;            /**< number of applications for quick launch */
     short quick[QUICK_MAX];     /**< these applications, places in the list */
     const char *clock;          /**< text of the clock; unused if the layout has none */
@@ -61,6 +60,14 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font);
  * @param c The canvas.
  */
 void draw_exit(Canvas *c);
+
+/**
+ * @brief Width of the start button.
+ * @param c The canvas.
+ * @param icon Whether it has an icon.
+ * @return The width.
+ */
+int draw_start_width(Canvas *c, BOOL icon);
 
 /**
  * @brief Wanted width of a window button.
@@ -103,7 +110,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 #define ROW_UP       4  /**< arrow for scrolling up, no label */
 #define ROW_DOWN     8  /**< arrow for scrolling down, no label */
 #define ROW_DISABLED 16 /**< cannot be chosen */
-#define ROW_SEPARATOR 32 /**< line at the upper edge, only for rows without icon */
+#define ROW_SEPARATOR 32 /**< line at the upper edge */
 #define ROW_PLAIN    128 /**< in a window with a plain frame, see draw_popup_frame() */
 /** @} */
 
@@ -149,7 +156,8 @@ void draw_popup_frame(Canvas *c, struct Window *win, BOOL plain);
  * @param win The window of the menu.
  * @param row Number of the row.
  * @param text The label.
- * @param app Application whose icon is shown, see icons_draw(), or #NO_ICON.
+ * @param app Application whose icon is shown or #ICON_MOTIF, see icons_draw(),
+ *            or #NO_ICON.
  * @param flags ROW_...
  */
 void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,

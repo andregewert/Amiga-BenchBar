@@ -92,14 +92,16 @@ static void forget(void)
     pen_map = NULL;
 }
 
-/** @brief Get memory for the icons, if screen and list are known. */
+/** @brief Get memory for the pens and, if the list is known, for the icons. */
 static void prepare(void)
 {
-    if (!screen || !apps || !apps->count || !IconBase) return;
+    if (!screen) return;
+    /* the motifs need the pens, too */
     if (!truecolor) {
         if (!(pen_map = AllocVec(4096 * sizeof *pen_map, MEMF_ANY))) return;
         memset(pen_map, 0xFF, 4096 * sizeof *pen_map);
     }
+    if (!apps || !apps->count || !IconBase) return;
     icons = AllocVec(apps->count * sizeof *icons, MEMF_CLEAR);
 }
 
@@ -240,7 +242,7 @@ static Argb *read_classic_icon(struct DiskObject *icon, ULONG *wp, ULONG *hp)
  * Both kinds of images are read without remapping. An icon with palette has
  * no classic image then, so the classic one is asked for separately.
  *
- * @param name Path without ".info", or NULL for the default icon of tools.
+ * @param name Path without ".info".
  * @param[out] wp Width.
  * @param[out] hp Height.
  * @return The pixels (FreeVec()) or NULL.
@@ -252,7 +254,6 @@ static Argb *read_info(const char *name, ULONG *wp, ULONG *hp)
 
     for (classic = 0; classic < 2 && !pix; classic++) {
         struct TagItem tags[] = {
-            { name ? TAG_IGNORE : ICONGETA_GetDefaultType, WBTOOL },
             { ICONGETA_FailIfUnavailable,    TRUE },
             { ICONGETA_GetPaletteMappedIcon, !classic },
             { ICONGETA_RemapIcon,            FALSE },
@@ -385,6 +386,25 @@ static UBYTE pen_for(Argb c)
 }
 
 /**
+ * @brief Prepare pixels for the screen.
+ * @param pix The pixels; without many colours a pixel is opaque or not.
+ * @param[out] out The result.
+ */
+static void convert(const Argb *pix, Pixels *out)
+{
+    int i;
+
+    if (truecolor) {
+        memcpy(out->argb, pix, sizeof out->argb);
+        return;
+    }
+    for (i = 0; i < PIXELS; i++) {
+        out->map.opaque[i] = pix[i] >> 31;
+        out->map.pen[i] = out->map.opaque[i] ? pen_for(pix[i]) : 0;
+    }
+}
+
+/**
  * @brief Read the icon of an application.
  * @param app The application.
  * @return The pixels (FreeVec()) or NULL.
@@ -395,24 +415,13 @@ static Pixels *read_icon(const AppEntry *app)
     Argb *pix = NULL;
     Pixels *out;
     ULONG w, h;
-    int i;
 
     if (app->icon) pix = read_named(app->icon, &w, &h);
     if (!pix && app->program && strpbrk(app->program, ":/")) pix = read_info(app->program, &w, &h);
-    if (!pix) pix = read_info(NULL, &w, &h);
     if (!pix) return NULL;
     image_fit(pix, w, h, small, ICON_SIZE);
     FreeVec(pix);
-
-    if (!(out = AllocVec(sizeof *out, MEMF_ANY))) return NULL;
-    if (truecolor) {
-        memcpy(out->argb, small, sizeof small);
-        return out;
-    }
-    for (i = 0; i < PIXELS; i++) {
-        out->map.opaque[i] = small[i] >> 31;
-        out->map.pen[i] = out->map.opaque[i] ? pen_for(small[i]) : 0;
-    }
+    if ((out = AllocVec(sizeof *out, MEMF_ANY))) convert(small, out);
     return out;
 }
 
@@ -435,22 +444,34 @@ int icons_load(void)
     icons[i].pixels = read_icon(&apps->entry[i]);
     self->pr_WindowPtr = old_window;
     icons[i].state = icons[i].pixels ? ICON_READY : ICON_MISSING;
-    return icons[i].pixels ? (int)i : -1;
+    return i;
 }
 
 void icons_draw(struct RastPort *rp, int x, int y, int app, UBYTE back)
 {
     static Argb buffer[PIXELS];
+    static Pixels built_in;
     UBYTE *chunky = (UBYTE *)buffer;
-    const Pixels *p;
+    const Pixels *p = NULL;
     int i;
 
-    if (!icons || app < 0 || (ULONG)app >= apps->count) return;
-    if (icons[app].state == ICON_UNKNOWN) {
-        icons[app].state = ICON_WANTED;
-        wanted++;
+    if (app >= 0) {
+        if (!apps || (ULONG)app >= apps->count) return;
+        if (icons && icons[app].state == ICON_UNKNOWN) {
+            icons[app].state = ICON_WANTED;
+            wanted++;
+        }
+        if (!icons || icons[app].state == ICON_MISSING) app = ICON_MOTIF(MOTIF_WINDOW);
+        else if (!(p = icons[app].pixels)) return;
     }
-    if (!(p = icons[app].pixels)) return;
+    if (app < 0) {
+        int motif = ICON_MOTIF(0) - app;
+
+        if (motif < 0 || motif >= MOTIF_COUNT || !screen || (!truecolor && !pen_map)) return;
+        motif_pixels(motif, buffer);
+        convert(buffer, &built_in);
+        p = &built_in;
+    }
 
     if (truecolor) {
         /* reading the background back keeps its exact colour on 15/16 bit screens */

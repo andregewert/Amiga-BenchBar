@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "desktop.h"
+#include "natsort.h"
 #include "packlist.h"
 
 /** Offsets of the strings in AppEntry. */
@@ -24,7 +25,7 @@ static const unsigned char strings[] = {
 
 void packlist_insert(AppNode **first, AppNode *node)
 {
-    while (*first && latin1_collate((*first)->app.name, node->app.name) <= 0)
+    while (*first && natural_compare((*first)->app.name, node->app.name) <= 0)
         first = &(*first)->next;
     node->next = *first;
     *first = node;

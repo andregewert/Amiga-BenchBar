@@ -49,7 +49,7 @@ def main():
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
     for d in ('src', 'common', 'prefs', 'appdb', 'test', 'tools', 'catalogs', 'package'):
-        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest'))
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))

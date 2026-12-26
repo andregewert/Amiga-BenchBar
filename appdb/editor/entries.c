@@ -16,6 +16,7 @@
 #include "deskio.h"
 #include "desktop.h"
 #include "entries.h"
+#include "natsort.h"
 
 #define SUFFIX     ".desktop"           /**< end of the file names */
 #define MAX_VALUE  512                  /**< longest name or command that is shown */
@@ -100,7 +101,7 @@ static BOOL insert(Entry **first, const char *file, char *text, const char *cons
     deskfile_get(text, "Categories", value, sizeof value);
     e->category = deskfile_category(value);
     e->note = judge(text, langs, nlangs);
-    while (*first && latin1_collate((*first)->name, e->name) <= 0) first = &(*first)->next;
+    while (*first && natural_compare((*first)->name, e->name) <= 0) first = &(*first)->next;
     e->next = *first;
     *first = e;
     return TRUE;

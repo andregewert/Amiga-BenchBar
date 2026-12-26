@@ -120,7 +120,6 @@ static void measure_font(Canvas *c)
 
 BOOL draw_init(Canvas *c, struct Screen *screen, const char *font)
 {
-    const char *start = S(MSG_START);
     const UWORD *pens;
 
     memset(c, 0, sizeof *c);
@@ -134,7 +133,6 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font)
     SetFont(&c->rp, c->font);
     c->width = screen->Width;
     c->height = c->font->tf_YSize + 11;
-    c->start_width = TextLength(&c->rp, start, strlen(start)) + 4 * PADDING;
     /* an icon fits into a button also when it moves with a pressed one */
     if (c->height < ICON_SIZE + 8) c->height = ICON_SIZE + 8;
     c->row_height = c->font->tf_YSize + 4;
@@ -196,7 +194,7 @@ static void draw_box(Canvas *c, struct RastPort *rp, const Box *b, BOOL sunken, 
  * @brief Draw an icon at the left of a box and make the box smaller.
  * @param rp Where to draw.
  * @param b The box, afterwards the rest for the label.
- * @param app The application.
+ * @param app The application or #ICON_MOTIF.
  * @param back Pen of the area behind the icon.
  * @param offset Moves the icon right and down (pressed button).
  */
@@ -246,6 +244,14 @@ static void draw_label(Canvas *c, struct RastPort *rp, const Box *b, const char 
     Move(rp, x, b->y + top + font->tf_Baseline + offset);
     Text(rp, text, len);
     if (dots) Text(rp, "...", 3);
+}
+
+int draw_start_width(Canvas *c, BOOL icon)
+{
+    const char *start = S(MSG_START);
+    int width = TextLength(&c->rp, start, strlen(start));
+
+    return icon ? 2 * ICON_GAP + ICON_SIZE + width + PADDING + 2 : width + 4 * PADDING;
 }
 
 int draw_button_width(const Canvas *c, int chars, BOOL icons)
@@ -318,7 +324,14 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     Draw(&c->rp, c->width - 1, 0);
 
     draw_box(c, &c->rp, &l->start, down, pens[BACKGROUNDPEN]);
-    draw_label(c, &c->rp, &l->start, S(MSG_START), pens[TEXTPEN], TRUE, down);
+    if (s->icons) {
+        Box b = l->start;
+
+        draw_icon(&c->rp, &b, ICON_MOTIF(MOTIF_START), pens[BACKGROUNDPEN], down);
+        draw_label(c, &c->rp, &b, S(MSG_START), pens[TEXTPEN], FALSE, down);
+    } else {
+        draw_label(c, &c->rp, &l->start, S(MSG_START), pens[TEXTPEN], TRUE, down);
+    }
 
     /* flat buttons, only a pressed one has a frame; a groove at the end */
     for (i = 0; i < l->quick_count; i++) {
@@ -350,7 +363,8 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
         if (e->hidden && !down) draw_flat(c, &b);
         else draw_box(c, &c->rp, &b, down || active, back);
         if (active && c->light_pen < 0) draw_dither(c, &b);
-        if (s->icons && e->app >= 0) draw_icon(&c->rp, &b, e->app, back, down);
+        if (s->icons)
+            draw_icon(&c->rp, &b, e->app >= 0 ? e->app : ICON_MOTIF(MOTIF_WINDOW), back, down);
         draw_label(c, &c->rp, &b, e->title, pens[TEXTPEN], FALSE, down);
     }
     if (l->clock.w > 0) {

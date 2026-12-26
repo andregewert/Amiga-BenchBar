@@ -5,6 +5,7 @@ dist/
 test/hosttest
 test/appdbtest
 test/deskfiletest
+test/natsorttest
 *.o
 *.debug
 

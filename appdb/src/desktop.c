@@ -25,30 +25,6 @@ int latin1_icmp(const char *a, const char *b)
     return lower(*p) - lower(*q);
 }
 
-/**
- * @brief Sort value of a character.
- * @param c The character.
- * @return The lower case letter without accent.
- */
-static int plain(int c)
-{
-    /* 0xE0-0xFF */
-    static const char base[] = "aaaaaaaceeeeiiiidnooooo/ouuuuypy";
-
-    c = lower(c);
-    if (c == 0xDF) return 's';
-    return c >= 0xE0 ? base[c - 0xE0] : c;
-}
-
-int latin1_collate(const char *a, const char *b)
-{
-    const unsigned char *p = (const unsigned char *)a, *q = (const unsigned char *)b;
-
-    while (*p && plain(*p) == plain(*q)) p++, q++;
-    if (plain(*p) != plain(*q)) return plain(*p) - plain(*q);
-    return latin1_icmp(a, b);
-}
-
 int desktop_has(const char *list, const char *item)
 {
     size_t len = strlen(item);

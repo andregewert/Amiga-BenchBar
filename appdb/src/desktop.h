@@ -80,12 +80,4 @@ int desktop_has(const char *list, const char *item);
  */
 int latin1_icmp(const char *a, const char *b);
 
-/**
- * @brief Compare two names for sorting: no case, accents like the plain letter.
- * @param a First string.
- * @param b Second string.
- * @return Less than, equal to or greater than 0.
- */
-int latin1_collate(const char *a, const char *b);
-
 #endif

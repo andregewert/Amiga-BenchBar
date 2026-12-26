@@ -12,8 +12,10 @@
 #include <proto/intuition.h>
 
 #include "draw.h"
+#include "icons.h"
 #include "locale.h"
 #include "menu.h"
+#include "natsort.h"
 #include "popup.h"
 #include "startmenu.h"
 
@@ -30,12 +32,12 @@ typedef struct Popup {
 
 static Canvas *canvas;              /**< pens and sizes */
 static const AppList *apps;         /**< the applications or NULL */
-static BOOL with_icons;             /**< whether applications have icons */
+static BOOL with_icons;             /**< whether the items have icons */
 static Popup root;                  /**< recent applications, categories, fixed commands */
 static Popup sub;                   /**< the applications of a category */
 static short recent_app[RECENT_MAX];    /**< recent applications in root, places in apps */
 static int first;                   /**< their number, and first item of root that is a category */
-static int cats[CAT_COUNT];         /**< categories in root */
+static int cats[CAT_COUNT];         /**< categories in root, sorted by their labels */
 static int ncats;                   /**< their number, 0: root shows a message */
 static int fixed;                   /**< first item of root that is a fixed command */
 static short sub_app[MAX_APPS];     /**< applications in sub, places in apps */
@@ -55,6 +57,20 @@ static int app_of(const Popup *p, int item)
     if (item < 0) return NO_ICON;
     if (p == &sub) return sub_app[item];
     return item < first ? recent_app[item] : NO_ICON;
+}
+
+/**
+ * @brief The icon of an item.
+ * @param p The window.
+ * @param item The item.
+ * @return See icons_draw(), or NO_ICON.
+ */
+static int icon_of(const Popup *p, int item)
+{
+    if (!with_icons || item < 0) return NO_ICON;
+    if (app_of(p, item) != NO_ICON) return app_of(p, item);
+    if (item >= fixed) return ICON_MOTIF(MOTIF_RUN + item - fixed);
+    return ncats ? ICON_MOTIF(MOTIF_UTILITY + cats[item - first]) : NO_ICON;
 }
 
 /**
@@ -89,8 +105,7 @@ static void draw_row(const Popup *p, int row)
     }
     if (p == &root && item >= first && item < fixed) flags |= ncats ? ROW_SUBMENU : ROW_DISABLED;
     if (p == &root && item && (item == first || item == fixed)) flags |= ROW_SEPARATOR;
-    draw_popup_row(canvas, p->win, row, label(p, item), with_icons ? app_of(p, item) : NO_ICON,
-                   flags);
+    draw_popup_row(canvas, p->win, row, label(p, item), icon_of(p, item), flags);
 }
 
 /**
@@ -143,7 +158,7 @@ static BOOL open_popup(Popup *p, int count, int left, int top, int bottom, BOOL 
     menuview_init(&p->view, count, (bottom - 2 * POPUP_BORDER) / canvas->row_height);
     if (p->view.rows < (count < 3 ? count : 3)) return FALSE;
     for (i = 0; i < count; i++) {
-        w = draw_popup_width(canvas, label(p, i), with_icons && app_of(p, i) != NO_ICON);
+        w = draw_popup_width(canvas, label(p, i), icon_of(p, i) != NO_ICON);
         if (w > width) width = w;
     }
     width += 2 * POPUP_BORDER;
@@ -198,10 +213,15 @@ static void open_sub(int item)
 BOOL menu_open(Canvas *c, struct Window *bar, const AppList *list, const Recent *recent, int max,
                BOOL icons)
 {
+    const char *names[CAT_COUNT];
+    int i;
+
     canvas = c;
     apps = list;
     with_icons = icons;
+    for (i = 0; i < CAT_COUNT; i++) names[i] = S(MSG_CAT_FIRST + i);
     ncats = apps ? startmenu_categories(apps, cats) : 0;
+    natural_order(names, cats, ncats);
     if (max > RECENT_MAX) max = RECENT_MAX;
     first = apps && recent ? recent_find(recent, apps, recent_app, max) : 0;
     fixed = first + (ncats ? ncats : 1);

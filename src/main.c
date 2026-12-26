@@ -442,7 +442,8 @@ static void redraw(void)
         bar.clock = clock_text();
         clock_width = draw_clock_width(&canvas, bar.clock);
     }
-    layout_compute(&layout, canvas.width, canvas.height, canvas.start_width,
+    layout_compute(&layout, canvas.width, canvas.height,
+                   draw_start_width(&canvas, settings.button_icons),
                    draw_button_width(&canvas, settings.button_width, settings.button_icons),
                    clock_width, bar.quick_count, bar.windows.count);
     draw_bar(&canvas, win, &layout, &bar);

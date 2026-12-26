@@ -16,21 +16,21 @@ endif
 CATCOMP := $(DEVKIT)/tools/catcomp.py
 
 CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter \
-           -Wno-pointer-sign -Icommon -Iappdb/include
+           -Wno-pointer-sign -Icommon -Iappdb/include -I$(DEVKIT)/src
 LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
-CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent
+CORE    := winlist layout startmenu appmatch image settings timeformat calendar recent motifs
 AMIGA   := main windows draw menu popup context clock calwin tip system icons prefsfile recentfile commodity wbnotify
-OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) locale appdb_client))
+OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale appdb_client))
 
 # the same for AppDb
 DBCORE  := desktop packlist deskfile
 DBAMIGA := main scan launch rexx deskio quick
-DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) locale appdb_client))
+DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) natsort locale appdb_client))
 
 # the editor of AppDb's desktop files
-EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o deskio.o desktop.o locale.o)
+EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o deskio.o desktop.o natsort.o locale.o)
 
 # the Shell command
 SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o desktop.o locale.o appdb_client.o)
@@ -38,7 +38,7 @@ SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o desktop.o locale.o appdb_clie
 # the preferences program
 PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o settings.o prefsfile.o locale.o)
 
-HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h) \
+HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h) $(DEVKIT)/src/natsort.h \
            src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h
 
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
@@ -116,16 +116,22 @@ $(B)/bar/%.o: common/%.c $(HEADERS)
 	$(BARCC)
 $(B)/bar/%.o: appdb/client/%.c $(HEADERS)
 	$(BARCC)
+$(B)/bar/%.o: $(DEVKIT)/src/%.c $(HEADERS)
+	$(BARCC)
 $(B)/appdb/%.o: appdb/src/%.c $(HEADERS)
 	$(DBCC)
 $(B)/appdb/%.o: common/%.c $(HEADERS)
 	$(DBCC)
 $(B)/appdb/%.o: appdb/client/%.c $(HEADERS)
 	$(DBCC)
+$(B)/appdb/%.o: $(DEVKIT)/src/%.c $(HEADERS)
+	$(DBCC)
 
 $(B)/editor/%.o: appdb/editor/%.c $(HEADERS)
 	$(EDCC)
 $(B)/editor/desk%.o: appdb/src/desk%.c $(HEADERS)
+	$(EDCC)
+$(B)/editor/%.o: $(DEVKIT)/src/%.c $(HEADERS)
 	$(EDCC)
 $(B)/editor/%.o: common/%.c $(HEADERS)
 	$(EDCC)
@@ -181,15 +187,19 @@ test/hosttest: test/hosttest.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADE
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Iappdb/include -o $@ test/hosttest.c \
 		$(addprefix src/,$(addsuffix .c,$(CORE)))
 
-test/appdbtest: appdb/test/appdbtest.c appdb/shell/lookup.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE))) $(HEADERS)
-	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/shell -Iappdb/include -o $@ \
-		appdb/test/appdbtest.c appdb/shell/lookup.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE)))
+test/appdbtest: appdb/test/appdbtest.c appdb/shell/lookup.c $(DEVKIT)/src/natsort.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE))) $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/shell -Iappdb/include -I$(DEVKIT)/src -o $@ \
+		appdb/test/appdbtest.c appdb/shell/lookup.c $(DEVKIT)/src/natsort.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE)))
 
 test/deskfiletest: appdb/test/deskfiletest.c appdb/src/deskfile.c appdb/src/desktop.c $(HEADERS)
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/include -o $@ \
 		appdb/test/deskfiletest.c appdb/src/deskfile.c appdb/src/desktop.c
 
-check: test/hosttest test/appdbtest test/deskfiletest
+test/natsorttest: $(DEVKIT)/src/natsort_test.c $(DEVKIT)/src/natsort.c $(DEVKIT)/src/natsort.h
+	cc -g -Wall -Wextra -fsanitize=address,undefined -o $@ $(DEVKIT)/src/natsort_test.c $(DEVKIT)/src/natsort.c
+
+check: test/hosttest test/appdbtest test/deskfiletest test/natsorttest
+	./test/natsorttest
 	./test/hosttest
 	./test/deskfiletest
 	./test/appdbtest $(EXAMPLES) prefs/BenchBarPrefs.desktop appdb/editor/AppDbEditor.desktop
@@ -206,11 +216,16 @@ $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src
 icons:
 	python3 tools/icons.py
 
+# enlarged preview of the built-in icons (src/motifs.c), needs Pillow
+motifs:
+	@mkdir -p $(B)
+	python3 tools/menuicons.py $(B)/motifs.png
+
 # Aminet archive dist/BenchBar.lha and dist/BenchBar.readme (tools/mkdist.py)
 dist: all
 	python3 tools/mkdist.py
 
 clean:
-	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest
+	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest
 
-.PHONY: all clean check icons dist
+.PHONY: all clean check icons motifs dist

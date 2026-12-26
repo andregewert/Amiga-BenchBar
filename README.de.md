@@ -25,7 +25,7 @@ In Entwicklung.
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
-- Icons der Programme im Startmenü und auf den Fensterknöpfen
+- Icons im Startmenü, auf dem Startknopf und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs
@@ -76,7 +76,7 @@ Interval=250
 | `AlwaysOnTop` | `yes`: Die Leiste bleibt vor allen Fenstern. `no`: Fenster dürfen sie verdecken; sie kommt nach vorn, wenn die Maus den unteren Bildschirmrand berührt | `yes` |
 | `AutoHide` | Leiste ausblenden, solange sie nicht benutzt wird; sie kommt wieder, wenn die Maus den unteren Bildschirmrand berührt | `no` |
 | `Interval` | wie das Argument `INTERVAL`, das Vorrang hat | `250` |
-| `ButtonIcons` | Icons auf den Fensterknöpfen | `yes` |
+| `ButtonIcons` | Icons auf den Fensterknöpfen und dem Startknopf | `yes` |
 | `MenuIcons` | Icons im Startmenü | `yes` |
 | `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `20` |
 | `Font` | Schrift mit Höhe, z. B. `helvetica.font/13`; leer: die Schrift des Bildschirms | leer |

@@ -34,6 +34,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/system.c/.h` | Dialog „Befehl ausführen“ über den ARexx-Port der Workbench, Neustart |
 | `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |
 | `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
+| `src/motifs.c/.h` | portabel: eingebaute Icons (Startknopf, Fenster ohne Icon, Kategorien, feste Einträge) als Textbilder; Vorschau mit `make motifs` |
 | `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen |
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
 | `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |
@@ -62,7 +63,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `desktop.c`, `packlist.c`, `deskfile.c` und `lookup.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `desktop.c`, `packlist.c`, `deskfile.c` und `lookup.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -76,7 +77,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping.
 - Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` und `appdb/shell/catalogs/AppRun.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
-  von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten).
+  von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt
+  werden sie nach ihrer Übersetzung sortiert.
+- Namen, die der Anwender sieht, mit `natsort.h` aus dem Devkit sortieren, nicht mit eigenen Vergleichen.
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.

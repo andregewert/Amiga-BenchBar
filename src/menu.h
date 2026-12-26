@@ -36,7 +36,7 @@ typedef enum MenuAction {
  *             NULL if AppDb does not answer.
  * @param recent The applications to show above the categories, or NULL.
  * @param max Most of them that are shown.
- * @param icons Whether applications have icons.
+ * @param icons Whether the items have icons.
  * @return FALSE if the window could not be opened.
  */
 BOOL menu_open(Canvas *c, struct Window *bar, const AppList *apps, const Recent *recent, int max,

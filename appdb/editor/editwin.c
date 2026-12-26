@@ -38,6 +38,7 @@
 #include "editwin.h"
 #include "entries.h"
 #include "locale.h"
+#include "natsort.h"
 #include "ui.h"
 
 #define NAME_SIZE 100   /**< longest name of a program, with NUL */
@@ -99,7 +100,8 @@ static Object *g_launch;        /**< chooser: kind of start */
 static Object *g_terminal;      /**< checkbox: console window */
 static Object *g_show;          /**< checkbox: show in the menu */
 static Object *g_quick;         /**< checkbox: show in the quick launch area */
-static STRPTR category_labels[MAIN_COUNT + 1];  /**< choices of g_category */
+static STRPTR category_labels[MAIN_COUNT + 1];  /**< choices of g_category, sorted */
+static int category_order[MAIN_COUNT];              /**< their values, enum MainCategory */
 static STRPTR launch_labels[LAUNCH_COUNT + 1];  /**< choices of g_launch */
 
 /**
@@ -243,7 +245,7 @@ static BOOL store(struct Window *win, char *file)
     copy_string(g_name, now.name, sizeof now.name);
     copy_string(g_exec, now.exec, sizeof now.exec);
     copy_string(g_icon, now.icon, sizeof now.icon);
-    now.category = ui_get(g_category, CHOOSER_Selected);
+    now.category = category_order[ui_get(g_category, CHOOSER_Selected)];
     now.launch = ui_get(g_launch, CHOOSER_Selected);
     now.terminal = ui_get(g_terminal, CHECKBOX_Checked) != 0;
     now.show = ui_get(g_show, CHECKBOX_Checked) != 0;
@@ -400,15 +402,24 @@ static Object *with_button(Object *string, ULONG id, LONG button)
  */
 static Object *build(void)
 {
-    int i;
+    const char *names[MAIN_COUNT];
+    int i, selected = 0;
 
-    for (i = 0; i < MAIN_COUNT; i++) category_labels[i] = (STRPTR)S(MSG_CAT_FIRST + i);
+    for (i = 0; i < MAIN_COUNT; i++) {
+        names[i] = S(MSG_CAT_FIRST + i);
+        category_order[i] = i;
+    }
+    natural_order(names, category_order, MAIN_COUNT);
+    for (i = 0; i < MAIN_COUNT; i++) {
+        category_labels[i] = (STRPTR)names[category_order[i]];
+        if (category_order[i] == now.category) selected = i;
+    }
     for (i = 0; i < LAUNCH_COUNT; i++) launch_labels[i] = (STRPTR)S(MSG_LAUNCH_AUTO + i);
     g_name = ui_string(ID_NAME, now.name, NAME_SIZE);
     g_exec = ui_string(ID_EXEC, now.exec, EXEC_SIZE);
     g_icon = ui_string(ID_ICON, now.icon, PATH_SIZE);
     icon_row = with_button(g_icon, ID_PICTURE, MSG_CHOOSE_ICON);
-    g_category = ui_chooser(ID_CATEGORY, category_labels, now.category);
+    g_category = ui_chooser(ID_CATEGORY, category_labels, selected);
     g_launch = ui_chooser(ID_LAUNCH, launch_labels, now.launch);
     g_terminal = ui_checkbox(ID_TERMINAL, MSG_TERMINAL, now.terminal);
     g_show = ui_checkbox(ID_SHOW, MSG_SHOW, now.show);

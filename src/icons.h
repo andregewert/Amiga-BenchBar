@@ -8,8 +8,9 @@
  *
  * Applications are named by their place in the list of AppDb. Where the icon
  * comes from: the file named by Icon (an .info file or a picture for which
- * there is a datatype), else the icon of the program, else the default icon
- * of tools.
+ * there is a datatype), else the icon of the program, else #MOTIF_WINDOW.
+ *
+ * The built-in motifs (motifs.h) are drawn at once, they need not be read.
  */
 #ifndef ICONS_H
 #define ICONS_H
@@ -18,8 +19,10 @@
 #include <intuition/screens.h>
 
 #include "applist.h"
+#include "motifs.h"
 
-#define ICON_SIZE 16    /**< width and height of an icon */
+#define ICON_SIZE MOTIF_SIZE        /**< width and height of an icon */
+#define ICON_MOTIF(m) (-100 - (m))  /**< icons_draw(): a built-in motif instead of an application */
 
 /**
  * @brief Use another screen; forgets all icons.
@@ -45,8 +48,8 @@ void icons_exit(void);
  * @param rp Where to draw.
  * @param x Left edge.
  * @param y Upper edge.
- * @param app Place of the application in the list; nothing is drawn if it is
- *            not in the list.
+ * @param app Place of the application in the list or #ICON_MOTIF; nothing is
+ *            drawn if it is neither.
  * @param back Pen of the area behind the icon, already filled with it.
  */
 void icons_draw(struct RastPort *rp, int x, int y, int app, UBYTE back);
@@ -59,7 +62,8 @@ BOOL icons_waiting(void);
 
 /**
  * @brief Read one icon that is needed.
- * @return Place of its application, or -1 if there is nothing new to draw.
+ * @return Place of its application, which has to be drawn again, or -1 if there
+ *         was nothing to read.
  */
 int icons_load(void);
 

@@ -24,7 +24,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Hides itself automatically if wanted
 - Font of your choice, or that of the screen
 - Hints: full title of the window or the long date when the mouse rests
-- Icons of the applications in the start menu and on the window buttons
+- Icons in the start menu, on the start button and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu
@@ -74,7 +74,7 @@ Interval=250
 | `AlwaysOnTop` | `yes`: the bar stays in front of all windows. `no`: windows may cover it; it comes to the front when the mouse touches the lower edge of the screen | `yes` |
 | `AutoHide` | hide the bar while it is not used; it comes back when the mouse touches the lower edge of the screen | `no` |
 | `Interval` | like the argument `INTERVAL`, which has priority | `250` |
-| `ButtonIcons` | icons on the window buttons | `yes` |
+| `ButtonIcons` | icons on the window buttons and the start button | `yes` |
 | `MenuIcons` | icons in the start menu | `yes` |
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `20` |
 | `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | empty |
