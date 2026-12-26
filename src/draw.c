@@ -27,6 +27,9 @@
 #define ICON_GAP 4              /**< space around an icon */
 struct Library *DiskfontBase = NULL;    /**< V36 for OpenDiskFont(), or NULL; opened by main.c */
 
+/** Half the height of an arrow in a menu; does not count the space around the text. */
+#define ARROW_SIZE(c) (((c)->row_height - 2) / 4)
+
 #define ROW_LEFT 64             /**< draw_arrow(): to the left, for the calendar */
 
 /**
@@ -149,11 +152,11 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font)
     InitRastPort(&c->rp);
     SetFont(&c->rp, c->font);
     c->width = screen->Width;
-    c->height = c->font->tf_YSize + 11;
+    c->height = c->font->tf_YSize + 13;
     /* an icon fits into a button also when it moves with a pressed one */
-    if (c->height < ICON_SIZE + 8) c->height = ICON_SIZE + 8;
-    c->row_height = c->font->tf_YSize + 4;
-    if (c->row_height < ICON_SIZE + 2) c->row_height = ICON_SIZE + 2;
+    if (c->height < ICON_SIZE + 10) c->height = ICON_SIZE + 10;
+    c->row_height = c->font->tf_YSize + 6;
+    if (c->row_height < ICON_SIZE + 4) c->row_height = ICON_SIZE + 4;
 
     c->bitmap = AllocBitMap(c->width, c->height, GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH),
                             BMF_MINPLANES, screen->RastPort.BitMap);
@@ -419,7 +422,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 int draw_popup_width(Canvas *c, const char *text, BOOL icon)
 {
     /* the arrow is about as wide as half a row */
-    return TextLength(&c->rp, text, strlen(text)) + 4 * PADDING + c->row_height / 2 +
+    return TextLength(&c->rp, text, strlen(text)) + 4 * PADDING + 2 * ARROW_SIZE(c) +
            (icon ? ICON_SIZE + ICON_GAP : 0);
 }
 
@@ -492,7 +495,7 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
     struct RastPort *rp = win->RPort;
     BOOL active = (flags & ROW_ACTIVE) && !(flags & ROW_DISABLED);
     UWORD pen = pens[active ? FILLTEXTPEN : TEXTPEN], back = pens[active ? FILLPEN : BACKGROUNDPEN];
-    int size = c->row_height / 4;
+    int size = ARROW_SIZE(c);
     Box b;
 
     if (flags & ROW_PLAIN) {    /* the chosen one is inverted, as in Intuition's menus */
@@ -605,7 +608,7 @@ void draw_calendar_title(Canvas *c, struct Window *win, const CalendarView *v)
             draw_label(c, rp, &b, v->title, pen, TRUE, 0);
         } else {
             SetAPen(rp, pen);
-            draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, c->row_height / 4,
+            draw_arrow(rp, b.x + b.w / 2, b.y + b.h / 2, ARROW_SIZE(c),
                        parts[i].part == CAL_NEXT ? ROW_SUBMENU : ROW_LEFT);
         }
     }
