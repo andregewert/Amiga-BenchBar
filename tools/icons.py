@@ -11,11 +11,14 @@
 #   appdb     a database (cylinder) with coloured programs on it
 #   editor    the database with a pencil in front of it
 #   netstatus two computers in a network
+# The NewIcons have motifs of their own, without a screen: a start button for
+# benchbar, the same with a cog wheel for prefs, blue layers for appdb and
+# editor, a globe with a network cable for netstatus.
 #
 # Run directly (or "make icons") to write sample icons of all styles to
 # icons/<Style>/ and a preview picture icons/preview.png.
 
-import os, sys
+import math, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'amiga-devkit', 'tools'))
@@ -194,46 +197,87 @@ def m_netstatus(s, c):
 
 # -------------------------------------------------------------- NewIcons ---
 
-def n_bar(c, box, u0, u1, t1, sel):
-    """ the bar at the lower edge of the glass; selected: another button """
-    for t in range(3):
-        box.face_line(c, t1 - t, u0, u1, gi.N_G204)
-    for t in (0, 1):
-        box.face_line(c, t1 - t, u0, u0 + 2, gi.N_GREEN)
-        box.face_line(c, t1 - t, u0 + 4, u0 + 7, WHITE if sel else gi.N_YELLOW)
-        box.face_line(c, t1 - t, u0 + 9, u0 + 12, gi.N_YELLOW if sel else WHITE)
+# colours that are not in the palette of the package
+N_SKY = (170, 204, 238)                         # light blue
+N_DGREEN = (17, 85, 34)
+
+
+# Free-standing objects on the green platform. The programs that belong
+# together share an object: BenchBar and its preferences the start button,
+# AppDb and its editor the blue layers.
+
+# the power symbol as an ellipse, a circle that lies in a top face
+POWER = ('........##........',
+         '....#...##...#....',
+         '..###...##...###..',
+         '.###....##....###.',
+         '.###....##....###.',
+         '.###..........###.',
+         '..###........###..',
+         '...############...',
+         '.....########.....')
+
+
+def start_button(c, x0, y0, a, h):
+    """ a big push button with a green power symbol, its left corner on
+        the ground at (x0, y0), h: how far it stands out                  """
+    ground = gi.Box(x0, y0, a, a, 0)
+    gi.platform(c, x0 - 4, y0 + 1, a + 3, a + 2, ground)
+    box = gi.Box(x0, y0 - h, a, a, h)
+    box.draw(c, gi.N_G204, gi.N_G102, gi.N_G170, edge=WHITE)
+    for u in range(1, 2 * a + 1):               # light on the upper left edges
+        c.put(box.x0 + u, box.ytop(u) + 1, WHITE)
+    left, top = box.x0 + a, box.y0 - 5
+    for y, row in enumerate(POWER):
+        for x, sign in enumerate(row):
+            if sign == '#':
+                c.put(left + x, top + y, gi.N_GREEN)
+                if y + 1 == len(POWER) or POWER[y + 1][x] != '#':
+                    c.put(left + x, top + y + 1, N_DGREEN)
 
 
 def n_benchbar(c, sel):
-    """ selected: the window has moved and the other button is active """
-    def glass(c, box, u0, u1, t0, t1, sel):
-        a = u0 + (5 if sel else 1)
-        box.face_line(c, t0 + 1, a, a + 7, gi.N_LBLUE)
-        for t in range(2, 7):
-            box.face_line(c, t0 + t, a, a + 7, WHITE)
-        n_bar(c, box, u0, u1, t1, sel)
-    gi.n_monitor(c, glass, sel)
+    """ the start button; selected: it is pressed """
+    start_button(c, 4, 29, 8, 4 if sel else 10)
+
+
+def cog(c, cx, cy, r, turned):
+    """ a cog wheel seen from the front, with its thickness on the left;
+        turned: by half a tooth                                          """
+    def solid(x, y):
+        d = math.hypot(x, y)
+        if d < r * 0.36:
+            return False
+        t = math.degrees(math.atan2(y, x)) + (22.5 if turned else 0)
+        return d <= (r + 0.3 if abs((t + 22.5) % 45 - 22.5) < 12 else r * 0.74)
+    R = range(-r - 3, r + 4)
+    front = {(x, y) for x in R for y in R if solid(x, y)}
+    side = {(x - d, y) for x, y in front for d in (1, 2)} - front
+    body = front | side
+    for x, y in body:
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in body:
+                c.put(cx + x + a, cy + y + b, BLACK)
+    for x, y in side:
+        c.put(cx + x, cy + y, gi.N_G51)
+    for x, y in front:
+        light = (x - 1, y) not in front or (x, y - 1) not in front
+        c.put(cx + x, cy + y, WHITE if light else gi.N_YELLOW)
 
 
 def n_prefs(c, sel):
-    """ selected: the sliders have moved """
-    def glass(c, box, u0, u1, t0, t1, sel):
-        for t, a, b, col in ((2, 9, 3, gi.N_RED), (6, 3, 8, gi.N_YELLOW)):
-            u = u0 + (b if sel else a)
-            box.face_line(c, t0 + t, u0 + 1, u1 - 1, WHITE)
-            for d in (-1, 0, 1):
-                box.face_line(c, t0 + t + d, u, u + 2, col)
-        n_bar(c, box, u0, u1, t1, sel)
-    gi.n_monitor(c, glass, sel)
+    """ the start button with a cog wheel; selected: the wheel has turned """
+    start_button(c, 4, 25, 8, 10)
+    cog(c, 30, 30, 9, sel)
 
 
 def n_appdb(c, sel):
     """ three layers with a program on each; selected: the top one lifts """
     base = gi.Box(9, 24, 8, 5, 5)
     gi.platform(c, 7, 33, 12, 5, base)
-    for i, col in enumerate((gi.N_LBLUE, gi.N_YELLOW, gi.N_RED)):
+    for i, col in enumerate((gi.N_YELLOW, gi.N_GREEN, gi.N_RED)):
         box = gi.Box(9, 24 - 7 * i - (2 if sel and i == 2 else 0), 8, 5, 5)
-        box.draw(c, WHITE, gi.N_G102, gi.N_G204, edge=WHITE)
+        box.draw(c, N_SKY, gi.N_BLUE, gi.N_LBLUE, edge=WHITE)
         for t in (2, 3, 4):
             box.face_line(c, t, 14, 19, col)
 
@@ -245,15 +289,61 @@ def n_editor(c, sel):
     pencil(c.put, 19 + d, 32 - d, gi.N_YELLOW, gi.N_G51, WHITE, 14)
 
 
+# a rough map of the world: 10 degrees per character, from 180 W, 80 N on
+WORLD = ('....####..#####.....................',
+         '..#########.###.......##.##########.',
+         '.###########.#....#..###############',
+         '.....#######.....####.############.#',
+         '.....######......##################.',
+         '......####.......##.#.##########.#..',
+         '......###.......#######.########....',
+         '.......##.......########.#.##.#.....',
+         '.........##......########..#..#.....',
+         '..........####....######....#.##....',
+         '.........######.....###......#.##...',
+         '.........######.....###.........#...',
+         '..........####......###.#.....####..',
+         '..........###.......##.......#####..',
+         '..........##.........#.......#..##..',
+         '..........#.........................')
+
+
 def n_netstatus(c, sel):
-    """ a small network on the glass; selected: the data has moved on """
-    def glass(c, box, u0, u1, t0, t1, sel):
-        for u in (u0 + 1, u1 - 4):
-            for t in range(3, 7):
-                box.face_line(c, t0 + t, u, u + 3, WHITE if t in (3, 6) else gi.N_YELLOW)
-        for u in range(u0 + 5, u1 - 4):
-            box.face_line(c, t0 + 5, u, u, WHITE if (u + (1 if sel else 0)) % 2 else gi.N_GREEN)
-    gi.n_monitor(c, glass, sel)
+    """ a globe with a network cable; selected: the globe has turned """
+    cx, cy, r = 18, 15, 14
+    p = gi.Rhombus(3, 34, 12, 5)
+    p.draw(c, gi.N_GREEN)
+    for x in range(12, 27):                     # shadow of the globe
+        for y in range(28, 34):
+            if ((x - 19) / 7) ** 2 + ((y - 31) / 2.5) ** 2 <= 1 and c.p[y][x] == gi.N_GREEN:
+                c.put(x, y, gi.N_G51)
+    cable = [(x, 14) for x in range(30, 35)] + [(35, 15), (36, 16)] + \
+            [(37, y) for y in range(17, 28)] + [(36, 28), (35, 29), (34, 30)]
+    for colour, d in ((BLACK, 1), (gi.N_YELLOW, 0)):
+        for x, y in cable:
+            c.rect(x - d, y - d, x + 1 + d, y + 1 + d, colour)
+    c.disc(cx, cy, r, gi.N_BLUE, BLACK)
+    for y in range(-r, r + 1):
+        for x in range(-r, r + 1):
+            if c.p[cy + y][cx + x] != gi.N_BLUE:
+                continue
+            lat = math.asin(y / (r + 0.5))
+            lon = math.degrees(math.asin(max(-1, min(1, x / ((r + 0.5) * math.cos(lat))))))
+            row = int((math.degrees(lat) + 80) // 10)
+            col = int((lon + (-60 if sel else 10) + 180) // 10) % 36
+            land = 0 <= row < len(WORLD) and WORLD[row][col] == '#'
+            bright = (x + 7) ** 2 + (y + 6) ** 2 < 14
+            if land:
+                c.put(cx + x, cy + y, gi.N_GREEN)
+            elif abs(math.degrees(lat)) > 72:
+                c.put(cx + x, cy + y, WHITE)
+            elif bright:
+                c.put(cx + x, cy + y, gi.N_LBLUE)
+    plug = gi.Box(20, 34, 6, 3, 4)
+    plug.draw(c, WHITE, gi.N_G102, gi.N_G204, edge=WHITE)
+    for i in range(3):                          # its contacts
+        for k in range(5):
+            c.put(plug.x0 + 3 + 2 * i + k, plug.y0 + i - k // 2, gi.N_YELLOW)
 
 
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
