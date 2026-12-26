@@ -43,7 +43,8 @@ typedef struct Canvas {
     int width;                  /**< width of the bar; at first that of the screen, the caller may reduce it */
     int height;                 /**< height of the bar, from the font */
     int button_height;          /**< height of the buttons */
-    int row_height;             /**< height of a menu row, room for an icon */
+    int row_height;             /**< height of a menu row without icon */
+    int icon_row_height;        /**< height of a row in a menu with icons */
     int border;                 /**< space between the edge of a menu and its rows */
     int arrow;                  /**< half the height of an arrow */
 } Canvas;
@@ -130,6 +131,8 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 #define ROW_DISABLED 16 /**< cannot be chosen */
 #define ROW_SEPARATOR 32 /**< line at the upper edge */
 #define ROW_PLAIN    128 /**< in a context menu */
+#define ROW_ICONS    256 /**< in a menu with icons, Canvas.icon_row_height high */
+/* 64 is ROW_LEFT in draw.c */
 /** @} */
 
 /**

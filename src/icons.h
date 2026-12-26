@@ -11,6 +11,9 @@
  * there is a datatype), else the icon of the program, else #MOTIF_WINDOW.
  *
  * The built-in motifs (motifs.h) are drawn at once, they need not be read.
+ *
+ * Bar and menu may show icons in different sizes. Each size is read when it is
+ * needed.
  */
 #ifndef ICONS_H
 #define ICONS_H
@@ -22,7 +25,8 @@
 #include "image.h"
 #include "motifs.h"
 
-#define ICON_SIZE MOTIF_SIZE        /**< width and height of an icon */
+#define ICON_SIZE MOTIF_SIZE        /**< usual width and height of an icon, always that of a symbol */
+#define ICON_MAX  (2 * MOTIF_SIZE)  /**< largest width and height of an icon */
 #define ICON_MOTIF(m) (-100 - (m))  /**< icons_draw(): a built-in motif instead of an application */
 
 /**
@@ -34,6 +38,13 @@
  * @param screen The screen or NULL.
  */
 void icons_screen(struct Screen *screen);
+
+/**
+ * @brief Set the sizes; forgets all icons if they are others than before.
+ * @param bar Width and height in the bar, #ICON_SIZE to #ICON_MAX.
+ * @param menu The same in the menu.
+ */
+void icons_sizes(int bar, int menu);
 
 /**
  * @brief Use another list; forgets all icons.
@@ -49,11 +60,12 @@ void icons_exit(void);
  * @param rp Where to draw.
  * @param x Left edge.
  * @param y Upper edge.
+ * @param size Width and height, one of those of icons_sizes().
  * @param app Place of the application in the list or #ICON_MOTIF; nothing is
  *            drawn if it is neither.
  * @param back Pen of the area behind the icon, already filled with it.
  */
-void icons_draw(struct RastPort *rp, int x, int y, int app, UBYTE back);
+void icons_draw(struct RastPort *rp, int x, int y, int size, int app, UBYTE back);
 
 /**
  * @brief Draw pixels that do not belong to an application.

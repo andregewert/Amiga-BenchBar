@@ -424,6 +424,12 @@ static void test_image(void)
     image_fit(big, 64, 64, out, 16);
     CHECK(out[7 * 16 + 7] == red);
 
+    /* enlarged by whole numbers and centred */
+    for (i = 0; i < 4; i++) big[i] = i + 1;
+    image_enlarge(big, 2, out, 5);
+    CHECK(out[0] == 1 && out[1] == 1 && out[2] == 2 && out[5] == 1 && out[4] == 0 && out[18] == 4 && out[24] == 0);
+    image_enlarge(big, 2, out, 3);
+    CHECK(out[0] == 1 && out[1] == 2 && out[4] == 4 && out[8] == 0);
     CHECK(image_over(0x00123456U, 0) == 0xFF123456U);
     CHECK(image_over(0xFF123456U, red) == red);
     CHECK(image_over(0xFF000000U, 0x80FFFFFFU) == 0xFF808080U);
@@ -456,7 +462,7 @@ static void test_theme(void)
 
     theme_parse("", &none);
     CHECK(none.bar_margin == 2 && none.bar_spacing == 2 && none.bar_pad_y == 4);
-    CHECK(none.menu_margin == 0 && none.menu_pad_y == 3);
+    CHECK(none.menu_margin == 0 && none.menu_pad_y == 3 && none.bar_icon == 16 && none.menu_icon == 16);
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) CHECK(none.look[e].color[i] == THEME_SCREEN);
         CHECK(!none.look[e].style && none.look[e].pad_x == 6);
@@ -479,6 +485,9 @@ static void test_theme(void)
         CHECK(look[e].pad_x == 6);
     }
     CHECK(t.bar_margin == 2 && t.bar_spacing == 2 && t.bar_pad_y == 4 && t.menu_pad_y == 3);
+    CHECK(t.bar_icon == 16 && t.menu_icon == 16);
+    theme_parse("[Bar]\nIconSize=32\n[Menu]\nIconSize=24\nIconSize=20\n[Clock]\nIconSize=16", &t);
+    CHECK(t.bar_icon == 32 && t.menu_icon == 24);
 
     /* one colour is enough, the rest follows; what has to stand out does not */
     theme_parse(" [bar] \r\nbackground = #102030\r\nText=#ffFFfe\nPaddingX=8\nPaddingY=99", &t);

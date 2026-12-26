@@ -104,7 +104,8 @@ Interval=250
 ## Themes
 
 Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatten, Outline) und Abstände
-von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt. Ausgewählt wird es in
+von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons (16, 24
+oder 32) in Leiste und Startmenü. Ausgewählt wird es in
 BenchBarPrefs. Mitgeliefert werden `Classic95`, `Midnight` und `Lagoon`.
 
 Für ein eigenes Theme `Example.theme` in `ENVARC:BenchBar/Themes` kopieren: Darin sind alle Schlüssel

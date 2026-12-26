@@ -44,6 +44,8 @@
 #Spacing=2
 # space above and below the text of a button, gives the height of the bar
 #PaddingY=4
+# width and height of the icons on the buttons: 16, 24 or 32
+#IconSize=16
 
 [StartButton]
 #Frame=raised
@@ -80,6 +82,8 @@
 #Style=plain
 # space above and below the text of a row
 #PaddingY=3
+# width and height of the icons in the start menu: 16, 24 or 32
+#IconSize=16
 #PaddingX=6
 # space between the frame and the rows
 #Margin=0

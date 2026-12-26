@@ -102,7 +102,8 @@ Interval=250
 ## Themes
 
 A theme is a text file with the colours, frames, text styles (bold, italic, shadow, outline) and spaces of
-the bar, the start menu, the context menus, the calendar and the hints. Choose it in BenchBarPrefs.
+the bar, the start menu, the context menus, the calendar and the hints, and with the size of the icons
+(16, 24 or 32) in the bar and the start menu. Choose it in BenchBarPrefs.
 `Classic95`, `Midnight` and `Lagoon` come along.
 
 For a theme of your own copy `Example.theme` in `ENVARC:BenchBar/Themes`: it describes all keys. A single

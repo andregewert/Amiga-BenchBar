@@ -29,12 +29,12 @@
  * @param left Its left edge.
  * @param top Its upper edge.
  * @param width Its width with the frame.
- * @param rows Number of rows.
+ * @param height Height of all rows together, without the frame.
  * @param activate Whether it becomes the active window.
  * @param element What it is, see draw_popup_frame().
  * @return The window or NULL.
  */
-struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOOL activate,
+struct Window *popup_open(Canvas *c, int left, int top, int width, int height, BOOL activate,
                           int element);
 
 /**

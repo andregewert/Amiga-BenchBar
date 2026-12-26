@@ -10,16 +10,13 @@ Wissen steht dann im Code.
 
 | Schritt | Punkt | Aufwand |
 |---|---|---|
-| 1 | Themes: Hintergrundmuster und Symbolgröße | mittel |
+| 1 | Themes: Hintergrundmuster | mittel |
 | 2 | Transparenz, zuerst für Menüs | mittel |
 
-## Hintergrundmuster und Symbolgröße (Schritt 1)
+## Hintergrundmuster (Schritt 1)
 
-Neue Schlüssel der Theme-Datei (`src/theme.h`), je für `Bar` und `Menu`:
-
-- **Hintergrundmuster:** ein Bild, für Leiste und Startmenü getrennt.
-- **Symbolgröße:** 16, 24 oder 32. Vorschlag: Die eingebauten Motive (16×16) werden bei 32 verdoppelt
-  und bei 24 mittig gezeigt; Symbole neben der Uhr bleiben bei 16.
+Neuer Schlüssel der Theme-Datei (`src/theme.h`), für `Bar` und `Menu` getrennt: ein Bild, das
+gekachelt wird, gelesen über Datatypes.
 
 Auf Bildschirmen mit bis zu 256 Farben sind Icons bisher mit einer festen Farbe hinterlegt, das geht
 auf einem Muster nicht.

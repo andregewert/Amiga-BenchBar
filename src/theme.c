@@ -113,6 +113,19 @@ static void read_space(const char *from, const char *to, int *value)
 }
 
 /**
+ * @brief Read the size of the icons.
+ * @param from Start of the value.
+ * @param to Its end.
+ * @param[out] value The size; stays if it is not one of the possible ones.
+ */
+static void read_size(const char *from, const char *to, int *value)
+{
+    if (same(from, to, "16")) *value = 16;
+    if (same(from, to, "24")) *value = 24;
+    if (same(from, to, "32")) *value = 32;
+}
+
+/**
  * @brief Read the styles of a text, unknown ones are ignored.
  * @param from Start of the value.
  * @param to Its end.
@@ -161,9 +174,11 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, "PaddingY")) read_space(from, to, &t->bar_pad_y);
         if (same(key, key_end, "Margin")) read_space(from, to, &t->bar_margin);
         if (same(key, key_end, "Spacing")) read_space(from, to, &t->bar_spacing);
+        if (same(key, key_end, "IconSize")) read_size(from, to, &t->bar_icon);
     } else if (e == EL_MENU) {
         if (same(key, key_end, "PaddingY")) read_space(from, to, &t->menu_pad_y);
         if (same(key, key_end, "Margin")) read_space(from, to, &t->menu_margin);
+        if (same(key, key_end, "IconSize")) read_size(from, to, &t->menu_icon);
     }
 }
 
@@ -256,6 +271,7 @@ void theme_parse(const char *text, Theme *t)
     t->bar_margin = t->bar_spacing = 2;
     t->bar_pad_y = 4;
     t->menu_pad_y = 3;
+    t->bar_icon = t->menu_icon = 16;
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) t->look[e].color[i] = THEME_SCREEN;
         t->look[e].frame = t->look[e].style = t->look[e].pad_x = UNSET;

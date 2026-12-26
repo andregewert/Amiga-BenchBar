@@ -50,8 +50,8 @@ static void show(Canvas *c, struct Window *bar, const char *text, int x)
     x += bar->LeftEdge;
     if (width > c->screen->Width) width = c->screen->Width;
     if (x > c->screen->Width - width) x = c->screen->Width - width;
-    win = popup_open(c, x, bar->TopEdge - c->row_height - 2 * c->border, width, 1, FALSE,
-                     EL_HINT);
+    win = popup_open(c, x, bar->TopEdge - c->row_height - 2 * c->border, width,
+                     c->row_height, FALSE, EL_HINT);
     if (win) draw_tip(c, win, shown);
 }
 

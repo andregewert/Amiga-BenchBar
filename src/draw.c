@@ -257,7 +257,7 @@ static void measure_font(Canvas *c)
 
 BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *theme)
 {
-    int least = ICON_SIZE + 2, size;
+    int icon = theme->bar_icon, least, size;
 
     memset(c, 0, sizeof *c);
     c->screen = screen;
@@ -269,17 +269,21 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *
     InitRastPort(&c->rp);
     SetFont(&c->rp, c->font);
     c->width = screen->Width;
-    if (least < size + EXTRA_HEIGHT) least = size + EXTRA_HEIGHT;
+    least = size + EXTRA_HEIGHT;
     /* an icon needs less space than a text; it fits also when it moves with a pressed button */
     c->button_height = size + 2 * theme->bar_pad_y;
-    if (c->button_height < ICON_SIZE + 2 * theme->bar_pad_y - 3)
-        c->button_height = ICON_SIZE + 2 * theme->bar_pad_y - 3;
+    if (c->button_height < icon + 2 * theme->bar_pad_y - 3)
+        c->button_height = icon + 2 * theme->bar_pad_y - 3;
     if (c->button_height < least) c->button_height = least;
+    if (c->button_height < icon + 2) c->button_height = icon + 2;
     c->height = c->button_height + 2 * theme->bar_margin + 1;
     c->row_height = size + 2 * theme->menu_pad_y;
     if (c->row_height < ICON_SIZE + 2 * theme->menu_pad_y - 2)
         c->row_height = ICON_SIZE + 2 * theme->menu_pad_y - 2;
     if (c->row_height < least) c->row_height = least;
+    if (c->row_height < ICON_SIZE + 2) c->row_height = ICON_SIZE + 2;
+    icon = theme->menu_icon + 2 * (theme->menu_pad_y > 2 ? theme->menu_pad_y - 1 : 1);
+    c->icon_row_height = c->row_height > icon ? c->row_height : icon;
     c->border = POPUP_BORDER + theme->menu_margin;
     /* the arrow does not grow with the space around the text */
     c->arrow = (size + 4 < ICON_SIZE + 2 ? ICON_SIZE + 2 : size + 4) / 4;
@@ -401,6 +405,17 @@ static int icon_space(const Canvas *c, int e)
 }
 
 /**
+ * @brief Size of the icons of an element.
+ * @param c The canvas.
+ * @param e The element.
+ * @return Width and height.
+ */
+static int icon_size(const Canvas *c, int e)
+{
+    return e == EL_MENU || e == EL_SELECTED ? c->theme.menu_icon : c->theme.bar_icon;
+}
+
+/**
  * @brief Draw an icon at the left of a box and make the box smaller.
  * @param c The canvas.
  * @param rp Where to draw.
@@ -411,11 +426,11 @@ static int icon_space(const Canvas *c, int e)
  */
 static void draw_icon(const Canvas *c, struct RastPort *rp, Box *b, int app, int e, int offset)
 {
-    int space = icon_space(c, e), used = space + ICON_SIZE;
+    int size = icon_size(c, e), space = icon_space(c, e), used = space + size;
 
     /* the bitmap of the bar has no clipping */
     if (b->w < used + 2) return;
-    icons_draw(rp, b->x + space + offset, b->y + (b->h - ICON_SIZE) / 2 + offset, app,
+    icons_draw(rp, b->x + space + offset, b->y + (b->h - size) / 2 + offset, size, app,
                c->pen[e][COL_BACK]);
     used += ICON_GAP - c->theme.look[e].pad_x;
     b->x += used;
@@ -543,7 +558,7 @@ static void draw_label(const Canvas *c, struct RastPort *rp, const Box *b, const
  */
 static int icon_button_width(const Canvas *c, int e)
 {
-    int width = ICON_SIZE + 2 * icon_space(c, e);
+    int width = c->theme.bar_icon + 2 * icon_space(c, e);
 
     return width < c->button_height + 5 ? c->button_height + 5 : width;
 }
@@ -554,14 +569,14 @@ int draw_start_width(Canvas *c, int content)
 
     if (content == CONTENT_ICONS) return icon_button_width(c, EL_START);
     if (content == CONTENT_TEXT) return width + 4 * pad;
-    return icon_space(c, EL_START) + ICON_SIZE + ICON_GAP + width + pad + 2;
+    return icon_space(c, EL_START) + c->theme.bar_icon + ICON_GAP + width + pad + 2;
 }
 
 int draw_button_width(const Canvas *c, int chars, int content)
 {
     if (content == CONTENT_ICONS) return icon_button_width(c, EL_BUTTON);
     /* with the usual space this is the width without a theme */
-    return chars * c->font->tf_XSize + (content == CONTENT_BOTH ? ICON_SIZE : 0) +
+    return chars * c->font->tf_XSize + (content == CONTENT_BOTH ? c->theme.bar_icon : 0) +
            2 * (c->theme.look[EL_BUTTON].pad_x - 6);
 }
 
@@ -613,13 +628,13 @@ static void draw_dither(Canvas *c, const Box *b)
 static void draw_content(Canvas *c, const Box *b, int content, int app, const char *text, int e,
                          BOOL center, BOOL down)
 {
+    int size = c->theme.bar_icon;
     Box rest = *b;
 
     if (content == CONTENT_ICONS) {
         /* the bitmap has no clipping */
-        if (b->w > ICON_SIZE + 2)
-            icons_draw(&c->rp, b->x + (b->w - ICON_SIZE) / 2 + down,
-                       b->y + (b->h - ICON_SIZE) / 2 + down, app, c->pen[e][COL_BACK]);
+        if (b->w > size + 2)
+            icons_draw(&c->rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size, app, c->pen[e][COL_BACK]);
         return;
     }
     if (content == CONTENT_BOTH) draw_icon(c, &c->rp, &rest, app, e, down);
@@ -651,9 +666,10 @@ static void draw_window_button(Canvas *c, const Box *b, const WinEntry *entry, c
 
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
+    static Argb window[MOTIF_SIZE * MOTIF_SIZE];    /* for symbols without a picture */
     const LONG *pen = c->pen[EL_BAR];
     BOOL down = s->menu || s->pressed == LAYOUT_START;
-    int i;
+    int size = c->theme.bar_icon, i;
 
     /* the bar with a bright line at its upper edge */
     SetAPen(&c->rp, pen[COL_BACK]);
@@ -682,8 +698,8 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 
         down = s->pressed == LAYOUT_QUICK - i;
         if (down) draw_box(c, &c->rp, b, EL_BAR, TRUE);
-        icons_draw(&c->rp, b->x + (b->w - ICON_SIZE) / 2 + down,
-                   b->y + (b->h - ICON_SIZE) / 2 + down, s->quick[i], pen[COL_BACK]);
+        icons_draw(&c->rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size,
+                   s->quick[i], pen[COL_BACK]);
     }
     if (i > 0) {
         const Box *b = &l->quick[i - 1];
@@ -698,7 +714,8 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     for (i = 0; i < l->count; i++)
         draw_window_button(c, &l->button[i], &s->windows.entry[i], s, s->pressed == i);
 
-    /* symbols and clock share an area */
+    /* symbols and clock share an area; symbols do not change their size */
+    motif_pixels(MOTIF_WINDOW, window);
     if (l->area.w > 0) draw_box(c, &c->rp, &l->area, EL_CLOCK, TRUE);
     for (i = 0; i < l->tray_count; i++) {
         const Symbol *symbol = s->tray->symbol[i];
@@ -708,7 +725,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 
         down = s->pressed == LAYOUT_TRAY - i;
         if (symbol->has_pixels) icons_draw_pixels(&c->rp, x + down, y + down, symbol->pixels, back);
-        else icons_draw(&c->rp, x + down, y + down, ICON_MOTIF(MOTIF_WINDOW), back);
+        else icons_draw_pixels(&c->rp, x + down, y + down, window, back);
     }
     if (l->clock.w > 0) draw_label(c, &c->rp, &l->clock, s->clock, EL_CLOCK, TRUE, 0);
     BltBitMapRastPort(c->bitmap, 0, 0, win->RPort, 0, 0, c->width, c->height, 0xC0);
@@ -718,7 +735,7 @@ int draw_popup_width(Canvas *c, const char *text, int element, BOOL icon)
 {
     /* the arrow is about as wide as half a row */
     return row_text_width(c, element, text) + 4 * c->theme.look[element].pad_x + 2 * c->arrow +
-           (icon ? ICON_SIZE + ICON_GAP : 0) + 2 * c->border;
+           (icon ? icon_size(c, element) + ICON_GAP : 0) + 2 * c->border;
 }
 
 int draw_tip_width(Canvas *c, const char *text)
@@ -781,10 +798,10 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
     int e = flags & ROW_PLAIN ? EL_CONTEXT : EL_MENU, pad = c->theme.look[e].pad_x;
     Box b;
 
+    b.h = flags & ROW_ICONS ? c->icon_row_height : c->row_height;
     b.x = c->border;
-    b.y = c->border + row * c->row_height;
+    b.y = c->border + row * b.h;
     b.w = win->Width - 2 * c->border;
-    b.h = c->row_height;
     if (flags & ROW_SEPARATOR) {
         SetAPen(rp, c->pen[e][COL_DARK]);
         RectFill(rp, b.x, b.y, b.x + b.w - 1, b.y);

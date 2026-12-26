@@ -26,6 +26,18 @@ typedef unsigned int Argb;
 void image_fit(const Argb *src, int w, int h, Argb *dst, int size);
 
 /**
+ * @brief Put a small square picture into a larger square.
+ *
+ * It is enlarged by a whole number, so that its pixels stay sharp, and centred.
+ *
+ * @param src The picture, n * n pixels.
+ * @param n Its width and height.
+ * @param[out] dst The result, size * size pixels.
+ * @param size Width and height of the square, not less than n.
+ */
+void image_enlarge(const Argb *src, int n, Argb *dst, int size);
+
+/**
  * @brief Draw a pixel over another one.
  * @param below The opaque pixel below.
  * @param above The pixel to draw.

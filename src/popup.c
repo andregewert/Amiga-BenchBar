@@ -20,7 +20,7 @@ struct Library *KeymapBase = NULL;  /**< V37 for MapRawKey(), or NULL; opened by
 
 static int typed;                   /**< character of the last key, see popup_char() */
 
-struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOOL activate,
+struct Window *popup_open(Canvas *c, int left, int top, int width, int height, BOOL activate,
                           int element)
 {
     struct Window *win = OpenWindowTags(NULL,
@@ -28,7 +28,7 @@ struct Window *popup_open(Canvas *c, int left, int top, int width, int rows, BOO
         WA_Left, left,
         WA_Top, top,
         WA_Width, width,
-        WA_Height, rows * c->row_height + 2 * c->border,
+        WA_Height, height + 2 * c->border,
         WA_Borderless, TRUE,
         WA_SmartRefresh, TRUE,
         WA_NoCareRefresh, TRUE,

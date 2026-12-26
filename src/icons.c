@@ -33,7 +33,7 @@
 #include "icons.h"
 #include "image.h"
 
-#define PIXELS    (ICON_SIZE * ICON_SIZE)   /**< pixels of an icon */
+#define PIXELS    (ICON_MAX * ICON_MAX)     /**< pixels of the largest icon */
 #define MAX_PENS  64                        /**< most pens taken from the screen */
 #define NO_PEN    0xFFFF                    /**< pen_map: not looked up yet */
 #define MAX_PATH  256                       /**< longest path of an icon */
@@ -50,25 +50,25 @@ enum State {
     ICON_READY      /**< can be drawn */
 };
 
-/** The pixels of an icon, depending on the screen. */
-typedef union Pixels {
-    Argb argb[PIXELS];          /**< many colours */
-    struct {
-        UBYTE pen[PIXELS];      /**< the pens */
-        UBYTE opaque[PIXELS];   /**< 0 where the background is visible */
-    } map;                      /**< up to 256 colours */
-} Pixels;
+/**
+ * The pixels of an icon, depending on the screen. With many colours they are
+ * Argb. With up to 256 there is a byte with the pen for each pixel, and after
+ * all of them a byte for each that is 0 where the background is visible.
+ */
+typedef void Pixels;
 
-/** The icon of an application. */
+/** The icon of an application in the sizes for bar and menu; if these are the same, the first one. */
 typedef struct Icon {
-    UBYTE state;                /**< enum State */
-    Pixels *pixels;             /**< the pixels if it is ready */
+    UBYTE state[2];             /**< enum State */
+    Pixels *pixels[2];          /**< the pixels if it is ready */
 } Icon;
 
 static struct Screen *screen;   /**< the screen or NULL */
 static BOOL truecolor;          /**< whether pixels are drawn as ARGB */
 static const AppList *apps;     /**< the applications or NULL */
 static Icon *icons;             /**< one icon per application or NULL */
+static int sizes[2] = { ICON_SIZE, ICON_SIZE };     /**< width and height in bar and menu */
+static Argb work[PIXELS];       /**< pixels before convert() */
 static ULONG wanted;            /**< number of icons in state ICON_WANTED */
 static UWORD *pen_map;          /**< pen for each colour of 4 bits per gun */
 static LONG pens[MAX_PENS];     /**< pens to give back */
@@ -81,7 +81,8 @@ static void forget(void)
 
     if (icons) {
         for (i = 0; i < apps->count; i++) {
-            if (icons[i].pixels) FreeVec(icons[i].pixels);
+            if (icons[i].pixels[0]) FreeVec(icons[i].pixels[0]);
+            if (icons[i].pixels[1]) FreeVec(icons[i].pixels[1]);
         }
         FreeVec(icons);
         icons = NULL;
@@ -113,6 +114,15 @@ void icons_screen(struct Screen *s)
     if (!IconBase) IconBase = OpenLibrary((STRPTR)"icon.library", 44);
     if (!CyberGfxBase) CyberGfxBase = OpenLibrary((STRPTR)"cybergraphics.library", 40);
     truecolor = CyberGfxBase && GetBitMapAttr(s->RastPort.BitMap, BMA_DEPTH) > 8;
+    prepare();
+}
+
+void icons_sizes(int bar, int menu)
+{
+    if (bar == sizes[0] && menu == sizes[1]) return;
+    forget();
+    sizes[0] = bar;
+    sizes[1] = menu;
     prepare();
 }
 
@@ -388,30 +398,32 @@ static UBYTE pen_for(Argb c)
 /**
  * @brief Prepare pixels for the screen.
  * @param pix The pixels; without many colours a pixel is opaque or not.
- * @param[out] out The result.
+ * @param n Their number.
+ * @param[out] out The result, room for n Argb.
  */
-static void convert(const Argb *pix, Pixels *out)
+static void convert(const Argb *pix, int n, Pixels *out)
 {
+    UBYTE *pen = out, *opaque = pen + n;
     int i;
 
     if (truecolor) {
-        memcpy(out->argb, pix, sizeof out->argb);
+        memcpy(out, pix, n * sizeof *pix);
         return;
     }
-    for (i = 0; i < PIXELS; i++) {
-        out->map.opaque[i] = pix[i] >> 31;
-        out->map.pen[i] = out->map.opaque[i] ? pen_for(pix[i]) : 0;
+    for (i = 0; i < n; i++) {
+        opaque[i] = pix[i] >> 31;
+        pen[i] = opaque[i] ? pen_for(pix[i]) : 0;
     }
 }
 
 /**
  * @brief Read the icon of an application.
  * @param app The application.
+ * @param size Wanted width and height.
  * @return The pixels (FreeVec()) or NULL.
  */
-static Pixels *read_icon(const AppEntry *app)
+static Pixels *read_icon(const AppEntry *app, int size)
 {
-    static Argb small[PIXELS];
     Argb *pix = NULL;
     Pixels *out;
     ULONG w, h;
@@ -419,9 +431,9 @@ static Pixels *read_icon(const AppEntry *app)
     if (app->icon) pix = read_named(app->icon, &w, &h);
     if (!pix && app->program && strpbrk(app->program, ":/")) pix = read_info(app->program, &w, &h);
     if (!pix) return NULL;
-    image_fit(pix, w, h, small, ICON_SIZE);
+    image_fit(pix, w, h, work, size);
     FreeVec(pix);
-    if ((out = AllocVec(sizeof *out, MEMF_ANY))) convert(small, out);
+    if ((out = AllocVec(size * size * sizeof(Argb), MEMF_ANY))) convert(work, size * size, out);
     return out;
 }
 
@@ -435,15 +447,17 @@ int icons_load(void)
     struct Process *self = (struct Process *)FindTask(NULL);
     APTR old_window = self->pr_WindowPtr;
     ULONG i;
+    int slot;
 
     if (!wanted) return -1;
-    for (i = 0; icons[i].state != ICON_WANTED; i++) ;
+    for (i = 0; icons[i].state[0] != ICON_WANTED && icons[i].state[1] != ICON_WANTED; i++) ;
+    slot = icons[i].state[0] != ICON_WANTED;
     wanted--;
     /* a missing volume must not bring up a requester */
     self->pr_WindowPtr = (APTR)-1;
-    icons[i].pixels = read_icon(&apps->entry[i]);
+    icons[i].pixels[slot] = read_icon(&apps->entry[i], sizes[slot]);
     self->pr_WindowPtr = old_window;
-    icons[i].state = icons[i].pixels ? ICON_READY : ICON_MISSING;
+    icons[i].state[slot] = icons[i].pixels[slot] ? ICON_READY : ICON_MISSING;
     return i;
 }
 
@@ -452,33 +466,50 @@ int icons_load(void)
  * @param rp Where to draw.
  * @param x Left edge.
  * @param y Upper edge.
+ * @param size Width and height.
  * @param p The pixels.
  * @param back Pen of the area behind them.
  */
-static void paint(struct RastPort *rp, int x, int y, const Pixels *p, UBYTE back)
+static void paint(struct RastPort *rp, int x, int y, int size, const Pixels *p, UBYTE back)
 {
     static Argb buffer[PIXELS];
+    const Argb *argb = p;
+    const UBYTE *pen = p;
     UBYTE *chunky = (UBYTE *)buffer;
-    int i;
+    int n = size * size, i;
 
     if (truecolor) {
         /* reading the background back keeps its exact colour on 15/16 bit screens */
-        ReadPixelArray(buffer, 0, 0, ICON_SIZE * 4, rp, x, y, ICON_SIZE, ICON_SIZE, RECTFMT_ARGB);
-        for (i = 0; i < PIXELS; i++) buffer[i] = image_over(buffer[i], p->argb[i]);
-        WritePixelArray(buffer, 0, 0, ICON_SIZE * 4, rp, x, y, ICON_SIZE, ICON_SIZE, RECTFMT_ARGB);
+        ReadPixelArray(buffer, 0, 0, size * 4, rp, x, y, size, size, RECTFMT_ARGB);
+        for (i = 0; i < n; i++) buffer[i] = image_over(buffer[i], argb[i]);
+        WritePixelArray(buffer, 0, 0, size * 4, rp, x, y, size, size, RECTFMT_ARGB);
     } else {
-        for (i = 0; i < PIXELS; i++) chunky[i] = p->map.opaque[i] ? p->map.pen[i] : back;
-        WriteChunkyPixels(rp, x, y, x + ICON_SIZE - 1, y + ICON_SIZE - 1, chunky, ICON_SIZE);
+        for (i = 0; i < n; i++) chunky[i] = pen[n + i] ? pen[i] : back;
+        WriteChunkyPixels(rp, x, y, x + size - 1, y + size - 1, chunky, size);
     }
+}
+
+/**
+ * @brief Convert pixels and draw them.
+ * @param rp Where to draw.
+ * @param x Left edge.
+ * @param y Upper edge.
+ * @param size Width and height.
+ * @param pixels The pixels.
+ * @param back Pen of the area behind them.
+ */
+static void draw_pixels(struct RastPort *rp, int x, int y, int size, const Argb *pixels, UBYTE back)
+{
+    static Argb converted[PIXELS];
+
+    if (!screen || (!truecolor && !pen_map)) return;
+    convert(pixels, size * size, converted);
+    paint(rp, x, y, size, converted, back);
 }
 
 void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, UBYTE back)
 {
-    static Pixels converted;
-
-    if (!screen || (!truecolor && !pen_map)) return;
-    convert(pixels, &converted);
-    paint(rp, x, y, &converted, back);
+    draw_pixels(rp, x, y, ICON_SIZE, pixels, back);
 }
 
 BOOL icons_read(const char *path, Argb *pixels)
@@ -499,27 +530,29 @@ BOOL icons_read(const char *path, Argb *pixels)
     return TRUE;
 }
 
-void icons_draw(struct RastPort *rp, int x, int y, int app, UBYTE back)
+void icons_draw(struct RastPort *rp, int x, int y, int size, int app, UBYTE back)
 {
-    static Argb buffer[PIXELS];
     const Pixels *p = NULL;
+    int slot = size != sizes[0];
 
     if (app >= 0) {
         if (!apps || (ULONG)app >= apps->count) return;
-        if (icons && icons[app].state == ICON_UNKNOWN) {
-            icons[app].state = ICON_WANTED;
+        if (icons && icons[app].state[slot] == ICON_UNKNOWN) {
+            icons[app].state[slot] = ICON_WANTED;
             wanted++;
         }
-        if (!icons || icons[app].state == ICON_MISSING) app = ICON_MOTIF(MOTIF_WINDOW);
-        else if (!(p = icons[app].pixels)) return;
+        if (!icons || icons[app].state[slot] == ICON_MISSING) app = ICON_MOTIF(MOTIF_WINDOW);
+        else if (!(p = icons[app].pixels[slot])) return;
     }
     if (app < 0) {
+        Argb small[MOTIF_SIZE * MOTIF_SIZE];
         int motif = ICON_MOTIF(0) - app;
 
         if (motif < 0 || motif >= MOTIF_COUNT) return;
-        motif_pixels(motif, buffer);
-        icons_draw_pixels(rp, x, y, buffer, back);
+        motif_pixels(motif, small);
+        image_enlarge(small, MOTIF_SIZE, work, size);
+        draw_pixels(rp, x, y, size, work, back);
         return;
     }
-    paint(rp, x, y, p, back);
+    paint(rp, x, y, size, p, back);
 }

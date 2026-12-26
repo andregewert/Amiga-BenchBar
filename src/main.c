@@ -329,6 +329,7 @@ static LONG open_bar(void)
     }
     strcpy(font, settings.font);
     restyle = FALSE;
+    icons_sizes(theme.bar_icon, theme.menu_icon);
     icons_screen(screen);
     server_reload();
     bar.pressed = LAYOUT_NONE;
@@ -374,6 +375,7 @@ static void renew_bar(void)
     CloseWindow(win);
     draw_exit(&canvas);
     canvas = c;
+    icons_sizes(theme.bar_icon, theme.menu_icon);
     win = fresh;
     held = bar.pressed = LAYOUT_NONE;
     tucked = FALSE;

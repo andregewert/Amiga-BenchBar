@@ -113,6 +113,17 @@ void image_fit(const Argb *src, int w, int h, Argb *dst, int size)
     }
 }
 
+void image_enlarge(const Argb *src, int n, Argb *dst, int size)
+{
+    int factor = size / n, edge = (size - n * factor) / 2, x, y;
+
+    memset(dst, 0, sizeof *dst * size * size);
+    for (y = 0; y < n * factor; y++) {
+        for (x = 0; x < n * factor; x++)
+            dst[(edge + y) * size + edge + x] = src[y / factor * n + x / factor];
+    }
+}
+
 Argb image_over(Argb below, Argb above)
 {
     unsigned int a = ALPHA(above), i;
