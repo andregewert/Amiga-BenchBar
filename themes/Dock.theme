@@ -7,6 +7,7 @@ Name=Dock
 BarWidth=auto
 BarPosition=center
 ButtonContent=icons
+GroupWindows=always
 QuickLaunch=yes
 
 [Bar]
@@ -40,6 +41,13 @@ Frame=none
 [AlertButton]
 Background=#FFC25C
 Frame=none
+
+[Badge]
+Background=#2F6FD0
+Text=#FFFFFF
+Dark=#FFFFFF
+Shape=round
+Frame=flat
 
 [Clock]
 Background=none

@@ -11,6 +11,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   close it
 - Right click on the start button, the clock or the free area of the bar: menu for hiding all windows and getting them back, with
   AppDbEditor, settings and quit
+- Windows of the same program can share a button that shows their number, always or only when space is
+  short; a click opens the list of the windows, right click shows, hides or closes all of them
 - Key for switching from window to window (default Ctrl-Tab, backwards with Shift)
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
   cursor keys, Return and Esc
@@ -19,6 +21,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Right click on a program in the start menu: start it, edit it, add it to the quick launch area
 - Drop icons of the Workbench on a quick launch icon: the program starts with these files, if it accepts
   any; dropped on a window button they bring the window to the front
+  (or open the list of windows)
 - Also in the start menu: run a command (window of the Workbench), settings, restart
 - Recently used programs at the top of the start menu (can be switched off)
 - Quick launch: icons beside the start button for programs you often use, chosen in AppDbEditor;
@@ -30,7 +33,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Programs can report that a window needs attention, its button is highlighted then
 - Hides itself automatically if wanted
 - Font of your choice, or that of the screen
-- Themes for the look, five come along; your own ones are simple text files
+- Themes for the look, six come along; your own ones are simple text files
 - Hints: full title of the window or the long date when the mouse rests
 - Icons in the start menu, on the start button and on the window buttons, there also for programs that
   are not in the start menu (can be switched off) and for drawers
@@ -103,6 +106,7 @@ Interval=250
 | `ButtonContent` | what start button and window buttons show: `both` (icon and text), `icons` or `text` | `theme` (`both`) |
 | `MenuIcons` | icons in the start menu | `theme` (`yes`) |
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `theme` (`20`) |
+| `GroupWindows` | windows of the same program share a button: `never`, `full` (when they do not fit any more) or `always` | `theme` (`never`) |
 | `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | `theme` (empty) |
 | `Theme` | look: name of a file in the drawer `Themes` beside BenchBar or in `ENVARC:BenchBar/Themes`, or its path, see [Themes](#themes); empty: the colours of the screen | empty |
 | `Clock` | clock at the right end of the bar | `yes` |
@@ -122,9 +126,9 @@ Interval=250
 
 A theme is a text file with the colours, frames, text styles (bold, italic, shadow, outline) and spaces of
 the bar, the start menu, the context menus, the calendar and the hints, and with the size of the icons and symbols
-(16, 24 or 32) and background patterns for the bar, the start menu and its search field.
+(16, 24 or 32), the number on buttons of several windows and background patterns for the bar, the start menu and its search field.
 Buttons and menus can be translucent (menus only with more than 256 colours). Choose it in BenchBarPrefs.
-A theme can also suggest width and position of the bar, contents and width of the buttons, the quick launch
+A theme can also suggest width and position of the bar, contents, width and grouping of the buttons, the quick launch
 area, icons in the start menu and the font. That counts wherever BenchBarPrefs says "Like the theme" (`theme`
 in the file, the default); the table has the value for themes that suggest nothing in brackets.
 `Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` and `Dock` (large icons in the middle of the screen, as wide as needed) come along.

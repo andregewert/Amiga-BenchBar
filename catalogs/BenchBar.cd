@@ -136,3 +136,17 @@ Add to quick launch
 ;
 MSG_SEARCH_NONE (//)
 Nothing found
+;
+; several windows of a program that share a button
+MSG_GROUP_SHOW (//)
+Show all
+;
+MSG_GROUP_HIDE (//)
+Hide all
+;
+MSG_GROUP_CLOSE (//)
+Close all
+;
+; name of such a button for the windows of drawers
+MSG_GROUP_DRAWERS (//)
+Drawers

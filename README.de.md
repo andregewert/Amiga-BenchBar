@@ -12,6 +12,8 @@ In Entwicklung.
   Größe und Schließen des Fensters
 - Rechtsklick auf den Startknopf, die Uhr oder die freie Fläche der Leiste: Menü zum Verstecken und Zurückholen aller Fenster, mit
   AppDbEditor, Einstellungen und Beenden
+- Fenster desselben Programms können sich einen Knopf mit ihrer Anzahl teilen, immer oder nur bei
+  Platzmangel; ein Klick öffnet die Liste der Fenster, ein Rechtsklick zeigt, versteckt oder schließt alle
 - Taste zum Durchschalten der Fenster (Vorgabe Ctrl-Tab, mit Shift rückwärts)
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
@@ -21,7 +23,8 @@ In Entwicklung.
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Zuletzt benutzte Programme oben im Startmenü (abschaltbar)
 - Icons der Workbench auf den Schnellstart ziehen: Das Programm startet mit diesen Dateien, sofern es
-  Dateien annimmt; auf einen Fensterknopf gezogen, kommt das Fenster nach vorn
+  Dateien annimmt; auf einen Fensterknopf gezogen, kommt das Fenster nach vorn (oder die
+  Liste der Fenster öffnet sich)
 - Schnellstart: Icons neben dem Startknopf für häufig benutzte Programme, ausgewählt im AppDbEditor;
   Rechtsklick auf ein Icon zum Verschieben, Bearbeiten und Entfernen
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
@@ -31,7 +34,7 @@ In Entwicklung.
 - Programme können melden, dass ein Fenster Aufmerksamkeit braucht; sein Knopf wird hervorgehoben
 - Auf Wunsch automatisches Ausblenden der Leiste
 - Schrift wählbar, sonst die des Bildschirms
-- Themes für das Aussehen, fünf liegen bei; eigene sind einfache Textdateien
+- Themes für das Aussehen, sechs liegen bei; eigene sind einfache Textdateien
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
 - Icons im Startmenü, auf dem Startknopf und auf den Fensterknöpfen, dort auch für Programme, die nicht
   im Startmenü stehen (abschaltbar), und für Schubladen
@@ -105,6 +108,7 @@ Interval=250
 | `ButtonContent` | was Startknopf und Fensterknöpfe zeigen: `both` (Symbol und Text), `icons` oder `text` | `theme` (`both`) |
 | `MenuIcons` | Icons im Startmenü | `theme` (`yes`) |
 | `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `theme` (`20`) |
+| `GroupWindows` | Fenster desselben Programms teilen sich einen Knopf: `never` (nie), `full` (wenn sie nicht mehr passen) oder `always` (immer) | `theme` (`never`) |
 | `Font` | Schrift mit Höhe, z. B. `helvetica.font/13`; leer: die Schrift des Bildschirms | `theme` (leer) |
 | `Theme` | Aussehen: Name einer Datei in der Schublade `Themes` neben BenchBar oder in `ENVARC:BenchBar/Themes`, oder ihr Pfad, siehe [Themes](#themes); leer: die Farben des Bildschirms | leer |
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
@@ -124,10 +128,10 @@ Interval=250
 
 Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatten, Outline) und Abstände
 von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons und Symbole (16, 24
-oder 32) und Hintergrundmuster für Leiste, Startmenü und Suchfeld. Knöpfe
+oder 32), die Zahl auf Knöpfen mehrerer Fenster und Hintergrundmuster für Leiste, Startmenü und Suchfeld. Knöpfe
 und Menüs können durchscheinen (Menüs nur mit mehr als 256 Farben). Ausgewählt wird es in
 BenchBarPrefs. Ein Theme kann außerdem Breite und
-Ausrichtung der Leiste, Inhalt und Breite der Knöpfe, Schnellstart, Icons im Startmenü und die Schrift
+Ausrichtung der Leiste, Inhalt, Breite und Gruppierung der Knöpfe, Schnellstart, Icons im Startmenü und die Schrift
 vorschlagen. Das gilt überall dort, wo in BenchBarPrefs „Wie Theme“ eingestellt ist (in der Datei `theme`,
 die Vorgabe); in Klammern steht in der Tabelle der Wert, falls das Theme nichts vorschlägt. Mitgeliefert werden
 `Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` und `Dock` (große Symbole in der Mitte des Bildschirms, so breit wie nötig).

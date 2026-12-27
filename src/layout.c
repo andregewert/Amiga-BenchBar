@@ -25,7 +25,7 @@ int layout_compute(Layout *l, int width, int widest, int height, int margin, int
     int y = margin + 1;
     int left = margin + start_width + GROUP;
     int room = width - margin - left;
-    int spare = widest - width, squeezed = 0;
+    int spare = widest - width;
     int w = button_width, third, extra, i;
 
     l->start.x = margin;
@@ -81,9 +81,10 @@ int layout_compute(Layout *l, int width, int widest, int height, int margin, int
         room -= GROUP;
     }
 
+    l->squeezed = 0;
     if (count > WINLIST_MAX) count = WINLIST_MAX;
     if (count > 0 && count * (w + spacing) - spacing > room) {
-        squeezed = 1;
+        l->squeezed = 1;
         w = (room + spacing) / count - spacing;
         if (w < h) {
             w = h;
@@ -97,7 +98,7 @@ int layout_compute(Layout *l, int width, int widest, int height, int margin, int
         l->button[i].w = w;
         l->button[i].h = h;
     }
-    if (squeezed || room < 0) return width;
+    if (l->squeezed || room < 0) return width;
     return width - room + (count > 0 ? count * (w + spacing) - spacing : 0);
 }
 

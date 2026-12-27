@@ -36,6 +36,11 @@ Text=#A7ACB8
 [AlertButton]
 Style=plain
 
+[Badge]
+Background=#B5622B
+Text=#FFFFFF
+Shape=round
+
 [Clock]
 Background=none
 Style=shadow

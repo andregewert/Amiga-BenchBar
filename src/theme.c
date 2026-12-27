@@ -11,19 +11,19 @@
 /** The sections, in the order of enum ThemeElement. */
 static const char *const sections[EL_SECTIONS] = {
     "Bar", "StartButton", "WindowButton", "ActiveButton", "HiddenButton", "AlertButton", "Clock",
-    "Menu", "MenuSelected", "SearchField", "ContextMenu", "Hint"
+    "Menu", "MenuSelected", "SearchField", "ContextMenu", "Hint", "Badge"
 };
 
 /** The element that has what another one lacks, or UNSET. */
 static const signed char parents[EL_SECTIONS] = {
     UNSET, EL_BAR, EL_BAR, EL_BUTTON, EL_BUTTON, EL_BUTTON, EL_BAR, EL_BAR, EL_MENU, EL_MENU,
-    UNSET, UNSET
+    UNSET, UNSET, UNSET
 };
 
 /** The frames without a theme, UNSET: that of the parent. */
 static const signed char frames[EL_SECTIONS] = {
     FRAME_RAISED, FRAME_RAISED, FRAME_RAISED, UNSET, FRAME_FLAT, UNSET, FRAME_RAISED,
-    FRAME_RAISED, FRAME_NONE, FRAME_RAISED, FRAME_FLAT, FRAME_FLAT
+    FRAME_RAISED, FRAME_NONE, FRAME_RAISED, FRAME_FLAT, FRAME_FLAT, FRAME_NONE
 };
 
 /** The keys for the colours, in the order of enum ThemeColor. */
@@ -191,8 +191,8 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, color_keys[i])) read_color(from, to, &look->color[i]);
     }
     /* only for what is inside the bar or the menu */
-    if (same(key, key_end, color_keys[COL_BACK]) && same(from, to, "none") && parents[e] != UNSET &&
-        e != EL_MENU)
+    if (same(key, key_end, color_keys[COL_BACK]) && same(from, to, "none") && e != EL_MENU &&
+        (parents[e] != UNSET || e == EL_BADGE))
         look->color[COL_BACK] = THEME_NONE;
     if (same(key, key_end, "Frame")) {
         for (i = 0; i < FRAME_COUNT; i++) {
@@ -201,7 +201,7 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
     }
     if (same(key, key_end, "Style")) look->style = read_style(from, to);
     if (same(key, key_end, "PaddingX")) read_space(from, to, &look->pad_x);
-    if (same(key, key_end, "Opacity") && e != EL_BAR && e != EL_HINT)
+    if (same(key, key_end, "Opacity") && e != EL_BAR && e != EL_HINT && e != EL_BADGE)
         read_number(from, to, 100, &look->opacity);
     if (e == EL_BAR) {
         if (same(key, key_end, "PaddingY")) read_space(from, to, &t->bar_pad_y);
@@ -216,6 +216,12 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, "Pattern")) read_path(from, to, t->menu_pattern);
     } else if (e == EL_CLOCK) {
         if (same(key, key_end, "IconSize")) read_size(from, to, &t->symbol_size);
+    } else if (e == EL_BADGE && same(key, key_end, "Visible")) {
+        if (same(from, to, "yes")) t->badge_visible = 1;
+        if (same(from, to, "no")) t->badge_visible = 0;
+    } else if (e == EL_BADGE && same(key, key_end, "Shape")) {
+        if (same(from, to, "rectangle")) t->badge_round = 0;
+        if (same(from, to, "round")) t->badge_round = 1;
     } else if (e == EL_SEARCH) {
         if (same(key, key_end, "Pattern")) read_path(from, to, t->search_pattern);
     }
@@ -302,6 +308,32 @@ static void complete_field(ThemeLook *field, const ThemeLook *menu)
 }
 
 /**
+ * @brief Black or white, whichever can be read together with a colour.
+ * @param rgb The colour.
+ * @return The other one.
+ */
+static long contrast(long rgb)
+{
+    return brightness(rgb) < 140 ? 0xFFFFFF : 0;
+}
+
+/**
+ * @brief What the number of windows lacks, apart from the colours of its button.
+ * @param t The theme.
+ */
+static void complete_badge(Theme *t)
+{
+    ThemeLook *look = &t->look[EL_BADGE];
+
+    if (look->color[COL_TEXT] == THEME_SCREEN && look->color[COL_BACK] >= 0)
+        look->color[COL_TEXT] = contrast(look->color[COL_BACK]);
+    if (look->color[COL_BACK] == THEME_SCREEN && look->color[COL_TEXT] >= 0)
+        look->color[COL_BACK] = contrast(look->color[COL_TEXT]);
+    /* the corners of a round area need some room */
+    if (look->pad_x == UNSET) look->pad_x = t->badge_round ? 2 : 1;
+}
+
+/**
  * @brief Fill in what an element lacks.
  * @param t The theme; the elements before this one are complete.
  * @param e The element.
@@ -310,8 +342,10 @@ static void complete(Theme *t, int e)
 {
     ThemeLook *look = &t->look[e];
     const ThemeLook *parent = parents[e] == UNSET ? NULL : &t->look[parents[e]];
-    int own = look->color[COL_BACK] >= 0, i;
+    int own, i;
 
+    if (e == EL_BADGE) complete_badge(t);
+    own = look->color[COL_BACK] >= 0;
     if (own) {
         if (look->color[COL_LIGHT] == THEME_SCREEN)
             look->color[COL_LIGHT] = mix(look->color[COL_BACK], 255, 45);
@@ -350,6 +384,7 @@ void theme_parse(const char *text, Theme *t)
     settings_defaults(&t->suggested);
     t->bar_margin = t->bar_spacing = 2;
     t->bar_pad_y = 4;
+    t->badge_visible = 1;
     t->menu_pad_y = 3;
     t->bar_icon = t->menu_icon = t->symbol_size = 16;
     for (e = 0; e < EL_COUNT; e++) {

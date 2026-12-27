@@ -1,9 +1,10 @@
 /**
  * @file context.h
- * @brief The context menu: a single window with a few commands.
+ * @brief The context menu: a single window with a few commands, or a list of windows.
  *
  * It opens after a click with the right button, on the bar or in the start menu. What it offers
- * and what a command does is up to main.c.
+ * and what a command does is up to main.c. A list too long for the screen can be
+ * scrolled like the start menu.
  */
 #ifndef CONTEXT_H
 #define CONTEXT_H
@@ -12,7 +13,7 @@
 
 #include "draw.h"
 
-#define CONTEXT_MAX 8       /**< most items of a menu */
+#define CONTEXT_MAX WINLIST_MAX       /**< most items of a menu */
 
 /** @name Results of context_events() besides the number of an item */
 /** @{ */
@@ -26,6 +27,8 @@ typedef struct ContextItem {
     const char *label;      /**< the label itself, or NULL to use the number; it has to stay
                                  until context_close() */
     BOOL enabled;           /**< whether it can be chosen */
+    int mark;               /**< #ROW_WINDOW with the state of a window, or 0; the same menu has
+                                 marks for all items or for none */
 } ContextItem;
 
 /**

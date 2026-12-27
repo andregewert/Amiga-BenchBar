@@ -55,6 +55,9 @@
 #ButtonContent=both
 # largest width of a window button in characters, 4 to 80
 #ButtonWidth=20
+# windows of a program share a button: never, full (when space is short) or
+# always
+#GroupWindows=never
 #QuickLaunch=yes
 #MenuIcons=yes
 # name and height, e.g. helvetica.font/13; empty: the font of the screen
@@ -151,6 +154,25 @@
 #Dark=screen
 #Frame=flat
 #Opacity=100
+
+# the number on the button of several windows; "screen" stands for the colours
+# of that button the other way round. If only one of Background and Text is
+# given, the other one is black or white.
+[Badge]
+# no: buttons of several windows show no number
+#Visible=yes
+# also possible: none, best with Style=outline
+#Background=screen
+#Text=screen
+# rectangle or round
+#Shape=rectangle
+# flat without a colour for Dark looks like a gap around the area
+#Frame=none
+#Light=screen
+#Dark=screen
+#Style=plain
+# space beside the number, 2 if it is round
+#PaddingX=1
 
 [Hint]
 #Background=screen

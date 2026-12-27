@@ -155,6 +155,15 @@ void windows_activate(struct Screen *screen, const void *id)
     Permit();
 }
 
+void windows_raise(struct Screen *screen, const void *id)
+{
+    struct Window *w;
+
+    Forbid();
+    if ((w = find_window(screen, id))) WindowToFront(w);
+    Permit();
+}
+
 void windows_focus(struct Screen *screen, const void *id)
 {
     struct Window *w;
@@ -329,7 +338,7 @@ static void task_program(const struct Task *task, char *path)
     path[255] = 0;
 }
 
-BOOL windows_program(struct Screen *screen, const void *id, char *name, int size)
+const void *windows_program(struct Screen *screen, const void *id, char *name, int size)
 {
     const struct Task *task;
     char path[256];
@@ -340,7 +349,7 @@ BOOL windows_program(struct Screen *screen, const void *id, char *name, int size
     Permit();
     strncpy(name, appmatch_file(path), size - 1);
     name[size - 1] = 0;
-    return task != NULL;
+    return task;
 }
 
 /**

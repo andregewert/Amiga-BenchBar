@@ -46,6 +46,11 @@ Opacity=80
 Text=#0E2C40
 Style=plain
 
+[Badge]
+Background=#FFB43C
+Text=#0E2C40
+Shape=round
+
 [Clock]
 Background=#0E2C40
 Opacity=35

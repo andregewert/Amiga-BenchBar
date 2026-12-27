@@ -14,6 +14,8 @@ of Windows 95/98. English and German.
    to the front, hides it ("minimise") or shows it again
  - Context menus with the right mouse button, e.g. for closing a window or
    hiding all windows
+ - Windows of the same program can share a button, always or only when
+   space is short; a click on it lists them
  - Switching from window to window with a key
  - Start menu with your applications, sorted by category, and the
    recently used ones at the top; just type to search all of them
@@ -78,6 +80,8 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
    Fenster nach vorn, versteckt es ("minimieren") oder zeigt es wieder
  - Kontextmenüs mit der rechten Maustaste, z. B. zum Schließen eines
    Fensters oder zum Verstecken aller Fenster
+ - Fenster desselben Programms können sich einen Knopf teilen, immer oder
+   nur bei Platzmangel; ein Klick darauf listet sie auf
  - Durchschalten der Fenster mit einer Taste
  - Startmenü mit Ihren Programmen, nach Kategorien geordnet, die
    zuletzt benutzten ganz oben; lostippen durchsucht alle

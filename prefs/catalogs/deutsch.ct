@@ -176,3 +176,15 @@ Automatisch
 ;
 MSG_PROGRAMICONS
 Icons anderer Pro_gramme suchen
+;
+MSG_GROUPING
+Fenster gruppieren 
+;
+MSG_GROUPING_NEVER
+Nie
+;
+MSG_GROUPING_FULL
+Bei Platzmangel
+;
+MSG_GROUPING_ALWAYS
+Immer

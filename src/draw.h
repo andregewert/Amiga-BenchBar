@@ -13,6 +13,7 @@
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 
+#include "groups.h"
 #include "layout.h"
 #include "pattern.h"
 #include "theme.h"
@@ -64,6 +65,9 @@ typedef struct Canvas {
 /** What the bar shows. */
 typedef struct BarState {
     WinList windows;            /**< the windows */
+    Groups groups;              /**< which of them share a button; as many buttons as in the layout, or more */
+    const char *label[WINLIST_MAX]; /**< text of each button */
+    BOOL programs;              /**< whether icons of program files (#ICON_PROGRAM) are shown */
     const void *current;        /**< the window shown as active, or NULL */
     int pressed;                /**< button held down (see layout_hit()) */
     BOOL flash;                 /**< whether WinEntry.urgent is visible at the moment */
@@ -157,6 +161,10 @@ void draw_pressed(Canvas *c, const Layout *l, const BarState *s);
 #define ROW_SEPARATOR 32 /**< line at the upper edge */
 #define ROW_PLAIN    128 /**< in a context menu */
 #define ROW_ICONS    256 /**< in a menu with icons, Canvas.icon_row_height high */
+#define ROW_WINDOW   512 /**< a window, with a mark for its state; the others are such states */
+#define ROW_HIDDEN   1024 /**< it is hidden */
+#define ROW_CURRENT  2048 /**< it is the active one */
+#define ROW_ALERT    4096 /**< it needs attention */
 /* 64 is ROW_LEFT in draw.c */
 /** @} */
 
@@ -169,6 +177,13 @@ void draw_pressed(Canvas *c, const Layout *l, const BarState *s);
  * @return The width with all spaces, the arrow and the frame.
  */
 int draw_popup_width(Canvas *c, const char *text, int element, BOOL icon);
+
+/**
+ * @brief Additional width of rows with #ROW_WINDOW.
+ * @param c The canvas.
+ * @return The width of the mark with the space beside it.
+ */
+int draw_mark_width(const Canvas *c);
 
 /**
  * @brief Width of a hint, which has one row without icon and arrow.

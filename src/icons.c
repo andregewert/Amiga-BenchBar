@@ -156,6 +156,11 @@ void icons_apps(const AppList *list)
     prepare();
 }
 
+const char *icons_program_file(int app)
+{
+    return app <= ICON_PROGRAM(0) && app > ICON_PROGRAM(ICON_PROGRAMS) ? programs[ICON_PROGRAM(0) - app].file : NULL;
+}
+
 int icons_program(const char *file)
 {
     int i, place = -1;

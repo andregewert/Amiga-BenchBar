@@ -26,6 +26,9 @@ static const char *const content_words[CONTENT_COUNT] = { "both", "icons", "text
 /** The words for enum BarPosition. */
 static const char *const position_words[POSITION_COUNT] = { "left", "center", "right" };
 
+/** The words for enum GroupMode. */
+static const char *const group_words[GROUP_COUNT] = { "never", "full", "always" };
+
 /** The word for #BAR_WIDTH_AUTO. */
 static const char *const auto_words[] = { "auto" };
 
@@ -52,7 +55,8 @@ static const Key keys[] = {
     { "BarPosition", offsetof(Settings, bar_position), CHOICE, POSITION_COUNT, position_words, 1 },
     { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL, 0 },
     { "Applets",     offsetof(Settings, applets), TEXT, APPLETS_SIZE, NULL, 0 },
-    { "ProgramIcons", offsetof(Settings, program_icons), 0, 0, NULL, 0 }
+    { "ProgramIcons", offsetof(Settings, program_icons), 0, 0, NULL, 0 },
+    { "GroupWindows", offsetof(Settings, group), CHOICE, GROUP_COUNT, group_words, 1 }
 };
 
 void settings_defaults(Settings *s)
@@ -63,6 +67,7 @@ void settings_defaults(Settings *s)
     s->button_content = SETTING_THEME;
     s->bar_width = SETTING_THEME;
     s->bar_position = SETTING_THEME;
+    s->group = SETTING_THEME;
     s->menu_icons = SETTING_THEME;
     s->button_width = SETTING_THEME;
     s->clock = 1;
@@ -288,6 +293,7 @@ void settings_merge(Settings *s, const Settings *theme)
     merge(&s->bar_width, theme->bar_width, BAR_WIDTH_MAX);
     merge(&s->button_content, theme->button_content, CONTENT_BOTH);
     merge(&s->button_width, theme->button_width, 20);
+    merge(&s->group, theme->group, GROUP_NEVER);
     merge(&s->menu_icons, theme->menu_icons, 1);
     merge(&s->quick, theme->quick, 1);
     if (s != theme && theme_font(s->font)) strcpy(s->font, theme->font);

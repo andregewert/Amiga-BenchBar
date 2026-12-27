@@ -57,7 +57,11 @@
 #define MSG_DOWN                     52
 #define MSG_AUTOMATIC                53
 #define MSG_PROGRAMICONS             54
-#define MSG_COUNT                    55
+#define MSG_GROUPING                 55
+#define MSG_GROUPING_NEVER           56
+#define MSG_GROUPING_FULL            57
+#define MSG_GROUPING_ALWAYS          58
+#define MSG_COUNT                    59
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -117,6 +121,10 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Mov_e down",
     "Automatic",
     "Automaticall_y find icons of other programs",
+    "Group windows ",
+    "Never",
+    "When space is short",
+    "Always",
 };
 #endif
 

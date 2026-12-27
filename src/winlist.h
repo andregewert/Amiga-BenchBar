@@ -27,6 +27,8 @@ typedef struct WinEntry {
                                      the smallest number; else 0 (unused in a snapshot) */
     int urgent;                 /**< non-zero if it needs attention (unused in a snapshot) */
     int app;                    /**< its application in the list of AppDb, or WIN_APP_... */
+    const void *owner;          /**< the task it belongs to, only for comparing, NULL if not known
+                                     (unused in a snapshot) */
     int picture;                /**< what icons_draw() shows without an application, 0: not looked up
                                      yet; stays when the title changes (unused in a snapshot) */
 } WinEntry;

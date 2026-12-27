@@ -37,6 +37,11 @@ Frame=flat
 Background=#C8553D
 Text=#FFFFFF
 
+[Badge]
+Background=#2F6FB0
+Text=#FFFFFF
+Shape=round
+
 [Clock]
 Frame=none
 

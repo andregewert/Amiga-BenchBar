@@ -144,6 +144,7 @@ enum GadgetId {
     ID_PROGRAMS,    /**< icons of unknown programs */
     ID_ATTENTION,   /**< windows that need attention */
     ID_CONTENT,     /**< what the buttons show */
+    ID_GROUPING,    /**< when windows share a button */
     ID_BARWIDTH,    /**< width of the bar */
     ID_BARKIND,     /**< whose width and place of the bar */
     ID_POSITION,    /**< place of a narrower bar */
@@ -170,6 +171,7 @@ static Object *interval;        /**< number: interval */
 static Object *button_width;    /**< number: width of the buttons, disabled with the next one */
 static Object *width_kind;      /**< choice: this width like the theme or an own one */
 static Object *content;         /**< choice: what the buttons show */
+static Object *grouping;        /**< choice: when windows share a button */
 static Object *bar_width;       /**< number: width of the bar in percent, disabled with the next one */
 static Object *bar_kind;        /**< choice: width and place of the bar like the theme or own ones */
 static Object *bar_position;    /**< choice: place of a narrower bar, disabled as the width */
@@ -664,16 +666,20 @@ static Object *theme_field(const char *setting)
 static Object *build(const Settings *s)
 {
     Settings standard;
-    static STRPTR contents[CONTENT_COUNT + 2], positions[POSITION_COUNT + 1], fonts[4], themes[3];
+    static STRPTR contents[CONTENT_COUNT + 2], groupings[GROUP_COUNT + 2], positions[POSITION_COUNT + 1], fonts[4], themes[3];
     BOOL bar_as_theme = s->bar_width == SETTING_THEME, width_as_theme = s->button_width == SETTING_THEME;
 
     settings_defaults(&standard);
     settings_merge(&standard, &standard);
-    /* one place later than in enum ButtonContent */
+    /* one place later than in enum ButtonContent and enum GroupMode */
     contents[0] = (STRPTR)S(MSG_AS_THEME);
     contents[1 + CONTENT_BOTH] = (STRPTR)S(MSG_CONTENT_BOTH);
     contents[1 + CONTENT_ICONS] = (STRPTR)S(MSG_CONTENT_ICONS);
     contents[1 + CONTENT_TEXT] = (STRPTR)S(MSG_CONTENT_TEXT);
+    groupings[0] = contents[0];
+    groupings[1 + GROUP_NEVER] = (STRPTR)S(MSG_GROUPING_NEVER);
+    groupings[1 + GROUP_FULL] = (STRPTR)S(MSG_GROUPING_FULL);
+    groupings[1 + GROUP_ALWAYS] = (STRPTR)S(MSG_GROUPING_ALWAYS);
     positions[POSITION_LEFT] = (STRPTR)S(MSG_POSITION_LEFT);
     positions[POSITION_CENTER] = (STRPTR)S(MSG_POSITION_CENTER);
     positions[POSITION_RIGHT] = (STRPTR)S(MSG_POSITION_RIGHT);
@@ -691,6 +697,7 @@ static Object *build(const Settings *s)
     if (button_width) SetAttrs(button_width, GA_Disabled, width_as_theme, TAG_DONE);
     width_kind = number_kind(ID_WIDTHKIND, !width_as_theme);
     content = chooser(ID_CONTENT, contents, s->button_content == SETTING_THEME ? 0 : 1 + s->button_content);
+    grouping = chooser(ID_GROUPING, groupings, s->group == SETTING_THEME ? 0 : 1 + s->group);
     bar_width = integer(ID_BARWIDTH, s->bar_width > 0 ? s->bar_width : standard.bar_width,
                         BAR_WIDTH_MIN, BAR_WIDTH_MAX, 5);
     if (bar_width) SetAttrs(bar_width, GA_Disabled, s->bar_width <= 0, TAG_DONE);
@@ -733,6 +740,7 @@ static Object *build(const Settings *s)
             LABELLED_ROW(bar_position, MSG_POSITION),
             LABELLED_ROW(halves(width_kind, button_width), MSG_WIDTH),
             LABELLED_ROW(content, MSG_CONTENT),
+            LABELLED_ROW(grouping, MSG_GROUPING),
             LABELLED_ROW(quick, MSG_QUICK),
             LABELLED_ROW(menu_icons, MSG_MENUICONS),
             LAYOUT_AddChild, (ULONG)filler(),
@@ -964,6 +972,7 @@ static BOOL store(BOOL permanent)
     /* the settings that the theme decides have this as their default */
     if (get(width_kind, CHOOSER_Selected)) s.button_width = get(button_width, INTEGER_Number);
     if ((n = get(content, CHOOSER_Selected))) s.button_content = n - 1;
+    if ((n = get(grouping, CHOOSER_Selected))) s.group = n - 1;
     if (get(bar_kind, CHOOSER_Selected)) {
         s.bar_width = get(bar_kind, CHOOSER_Selected) == BAR_AUTOMATIC ? BAR_WIDTH_AUTO :
                       get(bar_width, INTEGER_Number);

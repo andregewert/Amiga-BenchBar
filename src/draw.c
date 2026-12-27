@@ -18,6 +18,7 @@
 
 #include <string.h>
 
+#include "badge.h"
 #include "draw.h"
 #include "icons.h"
 #include "tint.h"
@@ -817,27 +818,117 @@ static void draw_content(Canvas *c, const Box *b, int content, int app, const ch
 }
 
 /**
- * @brief Draw the button of a window.
+ * @brief Fill the dots of a mask.
+ * @param rp Where to draw.
+ * @param x Left edge of the mask.
+ * @param y Its upper edge.
+ * @param mask The mask.
+ * @param height Its number of rows.
+ * @param pen The colour.
+ */
+static void fill_mask(struct RastPort *rp, int x, int y, const BadgeMask mask, int height, LONG pen)
+{
+    int row, from, to;
+
+    SetAPen(rp, pen);
+    for (row = 0; row < height; row++) {
+        ULONG bits = mask[row];
+
+        /* neighbours together: single dots would take long */
+        for (from = 0; bits; from = to) {
+            for (; !(bits & 0x80000000UL); from++) bits <<= 1;
+            for (to = from; bits & 0x80000000UL; to++) bits <<= 1;
+            RectFill(rp, x + from, y + row, x + to - 1, y + row);
+        }
+    }
+}
+
+/**
+ * @brief Draw the number of windows on a button.
+ *
+ * Colours that the theme leaves open are those of the button the other way
+ * round, so the number can be read on any icon.
+ *
+ * @param c The canvas.
+ * @param x Its left edge.
+ * @param y Its upper edge.
+ * @param badge Its picture.
+ * @param e The element of the button.
+ */
+static void draw_badge(Canvas *c, int x, int y, const Badge *badge, int e)
+{
+    const ThemeLook *look = &c->theme.look[EL_BADGE];
+    const LONG *own = c->pen[EL_BADGE], *button = c->pen[e];
+    BOOL empty = look->color[COL_BACK] == THEME_NONE;
+    LONG text = own[COL_TEXT], effect = own[COL_EFFECT], light = own[COL_LIGHT], dark = own[COL_DARK];
+    struct RastPort *rp = &c->rp;
+    int h = badge->height;
+
+    if (look->color[COL_TEXT] == THEME_SCREEN) text = button[empty ? COL_TEXT : COL_BACK];
+    if (look->color[COL_EFFECT] == THEME_SCREEN) effect = button[empty ? COL_BACK : COL_TEXT];
+    /* around the area this looks like a gap between it and the icon */
+    if (look->color[COL_DARK] == THEME_SCREEN && look->frame == FRAME_FLAT) dark = button[COL_BACK];
+    if (look->frame == FRAME_FLAT) light = dark;
+    SetDrMd(rp, JAM1);
+    if (!empty)
+        fill_mask(rp, x, y, badge->area, h, look->color[COL_BACK] == THEME_SCREEN ? button[COL_TEXT] : own[COL_BACK]);
+    fill_mask(rp, x, y, badge->light, h, light);
+    fill_mask(rp, x, y, badge->dark, h, dark);
+    fill_mask(rp, x, y, badge->effect, h, effect);
+    fill_mask(rp, x, y, badge->text, h, text);
+}
+
+/**
+ * @brief Draw the button of a window or of several ones.
+ *
+ * It looks like the active window if that is one of them, and like a hidden one
+ * only if all are hidden.
+ *
  * @param c The canvas.
  * @param b The button.
- * @param entry The window.
+ * @param k Its number.
  * @param s What the bar shows.
  * @param down Whether the button is pressed.
  */
-static void draw_window_button(Canvas *c, const Box *b, const WinEntry *entry, const BarState *s,
-                               BOOL down)
+static void draw_window_button(Canvas *c, const Box *b, int k, const BarState *s, BOOL down)
 {
-    BOOL active = entry->id == s->current && !entry->hidden;
-    BOOL flat = entry->hidden && !down;
-    int frame = active ? EL_ACTIVE : flat ? EL_HIDDEN : EL_BUTTON, e = frame;
+    const WinEntry *entry = &s->windows.entry[s->groups.first[k]];
+    BOOL number = s->groups.size[k] > 1 && c->theme.badge_visible;
+    BOOL active = FALSE, hidden = TRUE, urgent = FALSE, flat;
+    int count = s->groups.size[k], picture = entry->picture, size = c->theme.bar_icon;
+    int frame, e, i;
+    Box rest = *b;
+    Badge badge;
 
-    if (entry->urgent && s->flash && !active) e = EL_ALERT;
+    for (i = 0; i < count; i++) {
+        if (entry[i].id == s->current && !entry[i].hidden) active = TRUE;
+        if (!entry[i].hidden) hidden = FALSE;
+        if (entry[i].urgent) urgent = TRUE;
+    }
+    flat = hidden && !down;
+    e = frame = active ? EL_ACTIVE : flat ? EL_HIDDEN : EL_BUTTON;
+    if (urgent && s->flash && !active) e = EL_ALERT;
     fill_box(c, &c->rp, b, e);
     draw_frame(c, &c->rp, b, flat ? frame : e, down || active);
     if (active && c->dither) draw_dither(c, b);
-    draw_content(c, b, s->content, entry->app >= 0 ? entry->app : entry->picture ? entry->picture :
-                 ICON_MOTIF(MOTIF_WINDOW),
-                 entry->title, e, FALSE, down);
+    if (!picture || (picture <= ICON_PROGRAM(0) && !s->programs)) picture = ICON_MOTIF(MOTIF_WINDOW);
+    if (number) badge_make(&badge, count, size >= 24, &c->theme);
+    /* without an icon the number stands at the right */
+    if (number && s->content == CONTENT_TEXT) rest.w -= badge.width + 2;
+    draw_content(c, &rest, s->content, entry->app >= 0 ? entry->app : picture, s->label[k], e, FALSE, down);
+    /* the frame stays free */
+    if (number && b->w > badge.width + 4 && b->h > badge.height + 2) {
+        int x = b->x + (s->content == CONTENT_TEXT ? b->w - 4 :
+                        (s->content == CONTENT_BOTH ? icon_space(c, e) : (b->w - size) / 2) + size + 1) -
+                badge.width + down;
+        int y = b->y + (s->content == CONTENT_TEXT ? (b->h + badge.height) / 2 : (b->h + size) / 2 + 1) -
+                badge.height + down;
+
+        if (y > b->y + b->h - 1 - badge.height) y = b->y + b->h - 1 - badge.height;
+        if (x > b->x + b->w - 1 - badge.width) x = b->x + b->w - 1 - badge.width;
+        if (x < b->x + 1) x = b->x + 1;
+        draw_badge(c, x, y, &badge, e);
+    }
 }
 
 /**
@@ -928,7 +1019,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     }
 
     for (i = 0; i < l->count; i++)
-        draw_window_button(c, &l->button[i], &s->windows.entry[i], s, s->pressed == i);
+        draw_window_button(c, &l->button[i], i, s, s->pressed == i);
 
     /* symbols and clock share an area */
     if (l->area.w > 0) draw_box(c, &c->rp, &l->area, EL_CLOCK, TRUE);
@@ -1016,6 +1107,44 @@ static void draw_arrow(struct RastPort *rp, int x, int y, int size, int flags)
     }
 }
 
+int draw_mark_width(const Canvas *c)
+{
+    return c->ink_height + 2 + ICON_GAP;
+}
+
+/**
+ * @brief Draw the mark of a window in a row and make the row smaller.
+ *
+ * It is a small window; the active one is filled, of a hidden one only the
+ * lower edge is left.
+ *
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param b The row, afterwards the rest for the label.
+ * @param e Its element.
+ * @param flags #ROW_HIDDEN, #ROW_CURRENT.
+ */
+static void draw_mark(const Canvas *c, struct RastPort *rp, Box *b, int e, int flags)
+{
+    int h = c->ink_height, w = h + 2, x = b->x + c->theme.look[e].pad_x, y = b->y + (b->h - h) / 2;
+
+    SetDrMd(rp, JAM1);
+    SetAPen(rp, c->pen[e][COL_TEXT]);
+    if (flags & ROW_HIDDEN) {
+        RectFill(rp, x, y + h - 2, x + w - 1, y + h - 1);
+    } else if (flags & ROW_CURRENT) {
+        RectFill(rp, x, y, x + w - 1, y + h - 1);
+    } else {
+        RectFill(rp, x, y, x + w - 1, y + 1);
+        Move(rp, x, y + 2);
+        Draw(rp, x, y + h - 1);
+        Draw(rp, x + w - 1, y + h - 1);
+        Draw(rp, x + w - 1, y + 2);
+    }
+    b->x += w + ICON_GAP;
+    b->w -= w + ICON_GAP;
+}
+
 void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,
                     int flags)
 {
@@ -1038,7 +1167,9 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         b.h -= 2;
     }
     if (active) e = flags & ROW_PLAIN ? EL_CONTEXT_SELECTED : EL_SELECTED;
+    else if (flags & ROW_ALERT) e = EL_ALERT;
     fill_box(c, rp, &b, e);
+    if (flags & ROW_WINDOW) draw_mark(c, rp, &b, e, flags);
     if (app != NO_ICON) draw_icon(c, rp, &b, app, e, 0);
     if (flags & ROW_SUBMENU) {
         SetAPen(rp, c->pen[e][COL_TEXT]);

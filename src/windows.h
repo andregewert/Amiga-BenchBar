@@ -101,6 +101,13 @@ void windows_show(struct Screen *screen, const void *id);
 void windows_activate(struct Screen *screen, const void *id);
 
 /**
+ * @brief Bring a visible window to the front without activating it.
+ * @param screen The screen.
+ * @param id The window.
+ */
+void windows_raise(struct Screen *screen, const void *id);
+
+/**
  * @brief Activate a window without moving it.
  * @param screen The screen.
  * @param id The window or NULL.
@@ -172,11 +179,12 @@ void windows_cleanup(void);
  * @param id The window; may have been closed in the meantime.
  * @param[out] name The name without path, "" if it is unknown.
  * @param size Size of the buffer.
- * @return FALSE if the window belongs to nobody. That may change: some programs,
+ * @return The task, only for comparing; it may end at any time. NULL if the
+ *         window belongs to nobody. That may change: some programs,
  *         Final Writer for example, open a window without a port for messages
  *         and add it when everything in the window is set up.
  */
-BOOL windows_program(struct Screen *screen, const void *id, char *name, int size);
+const void *windows_program(struct Screen *screen, const void *id, char *name, int size);
 
 /**
  * @brief File of the program a window belongs to.

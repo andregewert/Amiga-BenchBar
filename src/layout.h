@@ -40,6 +40,8 @@ typedef struct Layout {
     Box tray[TRAY_MAX];         /**< the symbols, to the left of the clock */
     int quick_count;            /**< number of quick launch buttons that fit */
     Box quick[QUICK_MAX];       /**< the quick launch buttons */
+    int squeezed;               /**< non-zero if the window buttons are narrower than wanted, or some
+                                     do not fit */
     int count;                  /**< number of window buttons that fit */
     Box button[WINLIST_MAX];    /**< the window buttons */
 } Layout;
@@ -83,7 +85,7 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * @param tray_width Width of a symbol with #TRAY_SPACE.
  * @param tray Wanted number of symbols.
  * @param quick Wanted number of quick launch buttons.
- * @param count Number of windows.
+ * @param count Number of window buttons.
  * @return The width that is really needed, at most width.
  */
 int layout_compute(Layout *l, int width, int widest, int height, int margin, int spacing, int start_width,

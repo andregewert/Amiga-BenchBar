@@ -18,6 +18,8 @@
 #include "startmenu.h"
 #include "theme.h"
 #include "tray.h"
+#include "badge.h"
+#include "groups.h"
 #include "winlist.h"
 
 static int failed;  /**< number of failed checks */
@@ -79,6 +81,59 @@ static void test_winlist(void)
     for (i = 0; i < WINLIST_MAX + 8; i++) put(&s[i], i, "x", 0);
     CHECK(winlist_update(&l, s, WINLIST_MAX + 8) && l.count == WINLIST_MAX);
     CHECK(winlist_update(&l, s, 0) && l.count == 0);
+}
+
+/** Windows of the same program that share a button. */
+static void test_groups(void)
+{
+    enum { COMMON = -101, DRAWER = -115, FILE1 = -1000 };
+    static const struct { int app, owner, picture; } w[] = {
+        { 3, 1, 0 },                    /* 0: a program of AppDb */
+        { WIN_APP_NONE, 2, FILE1 },     /* 1: a program file */
+        { WIN_APP_NONE, 3, DRAWER },    /* 2 */
+        { 3, 4, FILE1 },                /* 3: AppDb comes first */
+        { WIN_APP_NONE, 5, FILE1 },     /* 4: started twice */
+        { WIN_APP_NONE, 3, COMMON },    /* 5: a requester of the Workbench */
+        { WIN_APP_NONE, 6, COMMON },    /* 6: unknown, the same task as 8 */
+        { WIN_APP_NONE, 3, DRAWER },    /* 7 */
+        { WIN_APP_NONE, 6, 0 },         /* 8 */
+        { WIN_APP_UNKNOWN, 0, 0 },      /* 9 and 10: belong to nobody */
+        { WIN_APP_UNKNOWN, 0, 0 }
+    };
+    static const short of[] = { 0, 1, 2, 0, 1, 3, 4, 2, 4, 5, 6 };
+    static const short order[] = { 0, 3, 1, 4, 2, 7, 5, 6, 8, 9, 10 };
+    static WinList l;
+    Groups g;
+    int i, n = sizeof w / sizeof *w;
+
+    l.count = n;
+    for (i = 0; i < n; i++) {
+        l.entry[i].id = &ids[i];
+        l.entry[i].app = w[i].app;
+        l.entry[i].picture = w[i].picture;
+        l.entry[i].owner = w[i].owner ? &ids[w[i].owner] : NULL;
+    }
+    groups_build(&g, &l, 0, COMMON);
+    CHECK(g.count == n);
+    for (i = 0; i < n; i++) CHECK(g.of[i] == i && g.first[i] == i && g.size[i] == 1);
+    CHECK(!groups_collect(&g, &l));
+    for (i = 0; i < n; i++) CHECK(l.entry[i].id == &ids[i]);
+
+    groups_build(&g, &l, 1, COMMON);
+    CHECK(g.count == 7 && g.size[0] == 2 && g.size[2] == 2 && g.size[3] == 1);
+    for (i = 0; i < n; i++) CHECK(g.of[i] == of[i]);
+    CHECK(groups_find(&g, &l, &ids[7]) == 2 && groups_find(&g, &l, &g) == -1);
+
+    /* together, and nothing else changes */
+    CHECK(groups_collect(&g, &l));
+    for (i = 0; i < n; i++) CHECK(l.entry[i].id == &ids[order[i]] && g.of[i] == of[order[i]]);
+    CHECK(g.first[1] == 2 && g.first[4] == 7 && g.first[6] == 10);
+    CHECK(!groups_collect(&g, &l));
+    for (i = 0; i < n; i++) CHECK(l.entry[i].id == &ids[order[i]]);
+
+    l.count = 0;
+    groups_build(&g, &l, 1, COMMON);
+    CHECK(g.count == 0);
 }
 
 /** @brief Going through the visible windows in both directions. */
@@ -166,6 +221,8 @@ static void test_layout(void)
             tray = n * 7 % 19;
             tray_width = 20 + n % 3 * 8;
             needed = layout_compute(&l, width, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2);
+            /* the caller groups the windows if this says that they do not fit */
+            CHECK(l.squeezed ? l.count < n / 2 || l.button[0].w < 160 : l.count == n / 2);
             CHECK(l.tray_count <= tray && l.tray_count <= TRAY_MAX);
             CHECK(l.tray_count >= (tray < 4 ? tray : 4) || width < 640);
             CHECK(!l.area.w == !(l.clock.w || l.tray_count));
@@ -574,7 +631,7 @@ static void test_theme(void)
     CHECK(none.menu_margin == 0 && none.menu_pad_y == 3 && none.bar_icon == 16 && none.menu_icon == 16 && none.symbol_size == 16);
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) CHECK(none.look[e].color[i] == THEME_SCREEN);
-        CHECK(!none.look[e].style && none.look[e].pad_x == 6);
+        CHECK(!none.look[e].style && none.look[e].pad_x == (e == EL_BADGE ? 1 : 6));
         CHECK(none.look[e].frame >= 0 && none.look[e].frame < FRAME_COUNT);
     }
     CHECK(none.look[EL_HIDDEN].frame == FRAME_FLAT && none.look[EL_ALERT].frame == FRAME_RAISED);
@@ -592,7 +649,7 @@ static void test_theme(void)
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) CHECK(e == EL_ALERT || look[e].color[i] == THEME_SCREEN);
         CHECK(look[e].frame == none.look[e].frame && look[e].style == none.look[e].style);
-        CHECK(look[e].pad_x == 6);
+        CHECK(look[e].pad_x == (e == EL_BADGE ? 1 : 6));
     }
     CHECK(t.bar_margin == 2 && t.bar_spacing == 2 && t.bar_pad_y == 4 && t.menu_pad_y == 3);
     CHECK(t.bar_icon == 16 && t.menu_icon == 16);
@@ -683,6 +740,53 @@ static void test_theme(void)
         for (e = 0; e < EL_COUNT; e++) CHECK(look[e].color[COL_BACK] != look[e].color[COL_TEXT] ||
                                              look[e].color[COL_TEXT] == THEME_SCREEN || look[e].opacity < 100);
     }
+
+    /* the number of windows: what is not given comes from its button */
+    theme_parse("[Bar]\nBackground=#102030\nText=#FFFFFF\n[Badge]\nShape=round\nOpacity=20", &t);
+    CHECK(t.badge_visible && t.badge_round && t.look[EL_BADGE].pad_x == 2 && t.look[EL_BADGE].opacity == 100);
+    CHECK(t.look[EL_BADGE].color[COL_BACK] == THEME_SCREEN && t.look[EL_BADGE].color[COL_TEXT] == THEME_SCREEN);
+    theme_parse("[Badge]\nBackground=#102030\nPaddingX=4", &t);
+    CHECK(t.look[EL_BADGE].color[COL_TEXT] == 0xFFFFFF && t.look[EL_BADGE].pad_x == 4 && !t.badge_round);
+    theme_parse("[Badge]\nVisible=No\nVisible=x\n[Clock]\nVisible=yes", &t);
+    CHECK(!t.badge_visible);
+    theme_parse("[Badge]\nText=#FFFFFF\nFrame=flat", &t);
+    CHECK(t.look[EL_BADGE].color[COL_BACK] == 0 && t.look[EL_BADGE].frame == FRAME_FLAT);
+    theme_parse("[Badge]\nBackground=none\nStyle=outline", &t);
+    CHECK(t.look[EL_BADGE].color[COL_BACK] == THEME_NONE && t.look[EL_BADGE].color[COL_TEXT] == THEME_SCREEN);
+}
+
+/** @brief The number on a button stays inside its area, whatever the theme wants. */
+static void test_badge(void)
+{
+    static Theme t;
+    Badge b;
+    int n, y;
+
+    theme_parse("", &t);
+    badge_make(&b, 1, 0, &t);
+    CHECK(b.width == 5 && b.height == 7 && b.text[1] == 0x20000000UL && b.area[0] == 0xF8000000UL);
+    badge_make(&b, 200, 1, &t);
+    CHECK(b.width == 13 && b.height == 9);
+    for (n = 0; n < 2 * 2 * 16 * FRAME_COUNT * 4; n++) {
+        static const int counts[] = { 0, 7, 10, 99 };
+        int i = n;
+        unsigned long seen = 0;
+
+        t.badge_round = i & 1, i >>= 1;
+        t.look[EL_BADGE].style = i & 15, i >>= 4;
+        t.look[EL_BADGE].frame = i % FRAME_COUNT, i /= FRAME_COUNT;
+        t.look[EL_BADGE].pad_x = i & 1 ? THEME_SPACE_MAX : t.badge_round + 1;
+        badge_make(&b, counts[i >> 1 & 3], i & 1, &t);
+        CHECK(b.width <= BADGE_WIDTH && b.height <= BADGE_ROWS && (!t.badge_round || b.width >= b.height));
+        for (y = 0; y < BADGE_ROWS; y++) {
+            unsigned long edge = b.light[y] | b.dark[y];
+
+            seen |= b.area[y];
+            CHECK(!((b.text[y] | edge) & ~b.area[y]) && !(b.text[y] & (b.effect[y] | edge)));
+            CHECK(!(b.effect[y] & ~b.area[y]) && !(b.light[y] & b.dark[y]) && b.area[y] <= 0xFFFFFFFFUL);
+        }
+        CHECK(seen == (b.width == 32 ? 0xFFFFFFFFUL : 0xFFFFFFFFUL & ~(0xFFFFFFFFUL >> b.width)));
+    }
 }
 
 /** @brief Settings file. */
@@ -746,7 +850,7 @@ static void test_settings(void)
                         "AlwaysOnTop=yes\nButtonContent=theme\nButtonWidth=theme\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
                         "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=theme\nAutoHide=no\nFont=theme\nSymbols=yes\nAttention=yes\n"
-                        "BarWidth=theme\nBarPosition=theme\nTheme=\nApplets=\nProgramIcons=yes\n"));
+                        "BarWidth=theme\nBarPosition=theme\nTheme=\nApplets=\nProgramIcons=yes\nGroupWindows=theme\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -760,6 +864,8 @@ static void test_settings(void)
     settings_suggest("BarWidth=60\nBarPosition=right", &t);
     CHECK(t.bar_width == 60 && t.bar_position == SETTING_THEME);
     settings_suggest("BarPosition=center", &t);
+    settings_suggest("GroupWindows=Always", &t);
+    CHECK(t.group == GROUP_ALWAYS);
     settings_suggest("Interval=1000", &t);
     settings_suggest("Theme=x", &t);
     settings_suggest("#QuickLaunch=yes", &t);
@@ -898,6 +1004,7 @@ static void test_motifs(void)
 int main(void)
 {
     test_winlist();
+    test_groups();
     test_together();
     test_next();
     test_layout();
@@ -912,6 +1019,7 @@ int main(void)
     test_motifs();
     test_settings();
     test_theme();
+    test_badge();
     test_timeformat();
     test_calendar();
     puts(failed ? "FAILED" : "all tests passed");

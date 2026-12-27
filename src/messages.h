@@ -45,7 +45,11 @@
 #define MSG_CTX_REMOVE               40
 #define MSG_CTX_ADD                  41
 #define MSG_SEARCH_NONE              42
-#define MSG_COUNT                    43
+#define MSG_GROUP_SHOW               43
+#define MSG_GROUP_HIDE               44
+#define MSG_GROUP_CLOSE              45
+#define MSG_GROUP_DRAWERS            46
+#define MSG_COUNT                    47
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -93,6 +97,10 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Remove from quick launch",
     "Add to quick launch",
     "Nothing found",
+    "Show all",
+    "Hide all",
+    "Close all",
+    "Drawers",
 };
 #endif
 

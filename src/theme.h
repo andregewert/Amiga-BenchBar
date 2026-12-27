@@ -35,6 +35,7 @@ enum ThemeElement {
     EL_SEARCH,          /**< the text field of the search in the start menu */
     EL_CONTEXT,         /**< context menus */
     EL_HINT,            /**< hints */
+    EL_BADGE,           /**< the number of windows on a button, see badge.h */
     EL_SECTIONS,        /**< number of elements with a section in the file */
     EL_CONTEXT_SELECTED = EL_SECTIONS,  /**< the row under the mouse in a context menu */
     EL_COUNT            /**< number of all elements */
@@ -89,6 +90,8 @@ typedef struct Theme {
     int bar_icon;               /**< width and height of the icons in the bar: 16, 24 or 32 */
     int menu_icon;              /**< the same in the start menu */
     int symbol_size;            /**< the same for the symbols beside the clock */
+    int badge_visible;          /**< whether #EL_BADGE is shown at all */
+    int badge_round;            /**< whether the area of #EL_BADGE is round */
     int menu_margin;            /**< space between frame and rows of a menu */
     int menu_pad_y;             /**< space above and below the text of a row */
     Settings suggested;         /**< settings from the section Settings, see settings_merge() */
@@ -114,6 +117,11 @@ typedef struct Theme {
  *
  * Context menus show the selected row like the start menu if the theme has
  * colours for both, else inverted.
+ *
+ * The number of windows has the colours of its button the other way round. That
+ * is known only when it is drawn, so colours that the theme does not give stay
+ * #THEME_SCREEN. If there is only one for area or text, the other one is black
+ * or white.
  *
  * @param text The text of the file; "" gives the look without a theme.
  * @param[out] t The theme. All its bytes are set, so themes can be compared

@@ -132,3 +132,15 @@ Zum Schnellstart hinzufügen
 ;
 MSG_SEARCH_NONE
 Nichts gefunden
+;
+MSG_GROUP_SHOW
+Alle zeigen
+;
+MSG_GROUP_HIDE
+Alle verstecken
+;
+MSG_GROUP_CLOSE
+Alle schließen
+;
+MSG_GROUP_DRAWERS
+Schubladen

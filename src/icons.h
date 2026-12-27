@@ -68,6 +68,13 @@ void icons_apps(const AppList *apps);
 int icons_program(const char *file);
 
 /**
+ * @brief The file of a program.
+ * @param app Its #ICON_PROGRAM.
+ * @return The path, valid until icons_programs_used(); NULL if it is none.
+ */
+const char *icons_program_file(int app);
+
+/**
  * @brief Forget the icons of all other programs.
  * @param used Those that are still needed; other values than #ICON_PROGRAM do no harm.
  * @param count Their number.

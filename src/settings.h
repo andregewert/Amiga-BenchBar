@@ -11,10 +11,11 @@
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
  * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
- * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent, or auto), BarPosition (left, center or right), ProgramIcons. Switches are yes or no (also true/false, on/off, 1/0).
+ * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent, or auto), BarPosition (left, center or right), ProgramIcons,
+ * GroupWindows (never, full or always). Switches are yes or no (also true/false, on/off, 1/0).
  *
- * ButtonContent, BarWidth, BarPosition, MenuIcons, ButtonWidth, QuickLaunch and
- * Font may also have the value "theme", which is their default: the theme
+ * ButtonContent, BarWidth, BarPosition, MenuIcons, ButtonWidth, QuickLaunch,
+ * GroupWindows and Font may also have the value "theme", which is their default: the theme
  * decides, see settings_merge().
  *
  * ButtonIcons of older files is read as ButtonContent: yes is both, no is text.
@@ -63,6 +64,14 @@ enum BarPosition {
     POSITION_COUNT      /**< their number */
 };
 
+/** When the windows of a program share a button, in the order of the words in settings.c. */
+enum GroupMode {
+    GROUP_NEVER,        /**< each window has its own */
+    GROUP_FULL,         /**< if there is not enough room for that */
+    GROUP_ALWAYS,       /**< always */
+    GROUP_COUNT         /**< their number */
+};
+
 /** The user's settings. Those that a theme may suggest are marked with (T) and may be #SETTING_THEME. */
 typedef struct Settings {
     int on_top;         /**< whether the bar stays in front of all windows */
@@ -71,6 +80,7 @@ typedef struct Settings {
     int button_content; /**< what the buttons show, enum ButtonContent (T) */
     int bar_width;      /**< width of the bar (percent of the screen) or #BAR_WIDTH_AUTO (T) */
     int bar_position;   /**< where a narrower bar is, enum BarPosition (T) */
+    int group;          /**< when windows share a button, enum GroupMode (T) */
     int menu_icons;     /**< whether the start menu has icons (T) */
     int button_width;   /**< largest width of a window button (characters) (T) */
     int clock;          /**< whether the bar has a clock */

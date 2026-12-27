@@ -181,3 +181,16 @@ Automatic
 ;
 MSG_PROGRAMICONS (//)
 Automaticall_y find icons of other programs
+;
+; when the windows of a program share a button
+MSG_GROUPING (//)
+Group windows 
+;
+MSG_GROUPING_NEVER (//)
+Never
+;
+MSG_GROUPING_FULL (//)
+When space is short
+;
+MSG_GROUPING_ALWAYS (//)
+Always
