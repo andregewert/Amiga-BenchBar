@@ -25,10 +25,11 @@ static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION
 
 /**
  * @brief Look at the network, see AppletProgram.look.
+ * @param size Width and height of the picture.
  * @param[out] pixels The picture.
  * @param[out] hint The state, with the interfaces and their addresses.
  */
-static void look(ULONG *pixels, char *hint)
+static void look(int size, ULONG *pixels, char *hint)
 {
     static const LONG labels[NET_STATES] = { MSG_NOSTACK, MSG_DOWN, MSG_UP, MSG_UNKNOWN };
     NetInterface list[NET_INTERFACES];
@@ -36,7 +37,7 @@ static void look(ULONG *pixels, char *hint)
     NetState state = net_query(list, &count);
 
     net_describe(hint, BAR_HINT_SIZE, S(labels[state]), list, count);
-    net_picture(state, pixels);
+    net_picture(state, size, pixels);
 }
 
 /**

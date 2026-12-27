@@ -5,8 +5,6 @@
 #ifndef FACES_H
 #define FACES_H
 
-#define FACE_SIZE 16    /**< width and height, as BAR_SYMBOL_SIZE */
-
 /** The colours of a clock, pixels 0xAARRGGBB, 0 is transparent. */
 typedef struct FaceColours {
     unsigned int ground;    /**< ground and outline */
@@ -30,9 +28,10 @@ extern const FaceColours face_colours;
  * @param hour The hour, 0 to 23.
  * @param minute The minute.
  * @param c The colours.
- * @param[out] out #FACE_SIZE lines of as many pixels 0xAARRGGBB, 0 is transparent.
+ * @param size Width and height: 16, 24 or 32.
+ * @param[out] out As many lines of as many pixels 0xAARRGGBB, 0 is transparent.
  */
-void face_polar(int hour, int minute, const FaceColours *c, unsigned int *out);
+void face_polar(int hour, int minute, const FaceColours *c, int size, unsigned int *out);
 
 /**
  * @brief Draw a clock of four columns of dots, one for each digit of HH:MM.
@@ -43,8 +42,9 @@ void face_polar(int hour, int minute, const FaceColours *c, unsigned int *out);
  * @param hour The hour, 0 to 23.
  * @param minute The minute.
  * @param c The colours.
+ * @param size See face_polar().
  * @param[out] out See face_polar().
  */
-void face_binary(int hour, int minute, const FaceColours *c, unsigned int *out);
+void face_binary(int hour, int minute, const FaceColours *c, int size, unsigned int *out);
 
 #endif

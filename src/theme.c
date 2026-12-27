@@ -214,6 +214,8 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, "Margin")) read_space(from, to, &t->menu_margin);
         if (same(key, key_end, "IconSize")) read_size(from, to, &t->menu_icon);
         if (same(key, key_end, "Pattern")) read_path(from, to, t->menu_pattern);
+    } else if (e == EL_CLOCK) {
+        if (same(key, key_end, "IconSize")) read_size(from, to, &t->symbol_size);
     } else if (e == EL_SEARCH) {
         if (same(key, key_end, "Pattern")) read_path(from, to, t->search_pattern);
     }
@@ -349,7 +351,7 @@ void theme_parse(const char *text, Theme *t)
     t->bar_margin = t->bar_spacing = 2;
     t->bar_pad_y = 4;
     t->menu_pad_y = 3;
-    t->bar_icon = t->menu_icon = 16;
+    t->bar_icon = t->menu_icon = t->symbol_size = 16;
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) t->look[e].color[i] = THEME_SCREEN;
         t->look[e].frame = t->look[e].style = t->look[e].pad_x = t->look[e].opacity = UNSET;

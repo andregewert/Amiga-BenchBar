@@ -7,13 +7,12 @@
 
 #include "netinfo.h"
 
-#define PICTURE_SIZE 16     /**< width and height, BAR_SYMBOL_SIZE */
-
 /**
  * @brief The picture for a state: two computers, with a mark for the state.
  * @param state The state.
- * @param[out] pixels #PICTURE_SIZE * #PICTURE_SIZE pixels 0xAARRGGBB, opaque or 0.
+ * @param size Width and height: 16, 24 or 32.
+ * @param[out] pixels size * size pixels 0xAARRGGBB, opaque or 0.
  */
-void net_picture(NetState state, unsigned int *pixels);
+void net_picture(NetState state, int size, unsigned int *pixels);
 
 #endif

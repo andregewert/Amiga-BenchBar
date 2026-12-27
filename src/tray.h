@@ -14,6 +14,7 @@
 #include "layout.h"
 #include "motifs.h"
 
+#define SYMBOL_MAX    (2 * MOTIF_SIZE)  /**< largest picture, see BAR_SIZE_MAX */
 #define SYMBOL_ITEMS  8     /**< most items of a menu, see BAR_MENU_MAX */
 #define SYMBOL_EVENTS 8     /**< most events that are kept */
 
@@ -48,7 +49,8 @@ typedef struct Symbol {
     char command[256];                  /**< command for a click, only of a script; "" for none */
     int load;                           /**< whether the file has to be read */
     int has_pixels;                     /**< whether there is a picture */
-    Argb pixels[MOTIF_SIZE * MOTIF_SIZE];   /**< the picture */
+    int size;                           /**< its width and height */
+    Argb pixels[SYMBOL_MAX * SYMBOL_MAX];   /**< size lines of as many pixels */
     int item_count;                     /**< number of items in the menu */
     SymbolItem item[SYMBOL_ITEMS];      /**< its menu */
     int event_count;                    /**< number of events that are kept */

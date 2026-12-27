@@ -119,7 +119,7 @@ Interval=250
 ## Themes
 
 A theme is a text file with the colours, frames, text styles (bold, italic, shadow, outline) and spaces of
-the bar, the start menu, the context menus, the calendar and the hints, and with the size of the icons
+the bar, the start menu, the context menus, the calendar and the hints, and with the size of the icons and symbols
 (16, 24 or 32) and background patterns for the bar, the start menu and its search field.
 Buttons and menus can be translucent (menus only with more than 256 colours). Choose it in BenchBarPrefs.
 A theme can also suggest width and position of the bar, contents and width of the buttons, the quick launch

@@ -157,16 +157,17 @@ static void test_together(void)
 static void test_layout(void)
 {
     static Layout l, m;
-    int width, n, i, clock, quick, tray, needed, now;
+    int width, n, i, clock, quick, tray, tray_width, needed, now;
 
     for (width = 60; width <= 1920; width += 31) {
         for (n = 0; n <= 2 * WINLIST_MAX + 1; n++) {
             clock = n & 1 ? 70 : 0;
             quick = n % 20;
             tray = n * 7 % 19;
-            needed = layout_compute(&l, width, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2);
+            tray_width = 20 + n % 3 * 8;
+            needed = layout_compute(&l, width, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2);
             CHECK(l.tray_count <= tray && l.tray_count <= TRAY_MAX);
-            CHECK(l.tray_count >= (tray < 5 ? tray : 5) || width < 640);
+            CHECK(l.tray_count >= (tray < 4 ? tray : 4) || width < 640);
             CHECK(!l.area.w == !(l.clock.w || l.tray_count));
             CHECK(l.area.x + l.area.w == l.clock.x + l.clock.w);
             if (l.tray_count) CHECK(l.area.x < l.tray[0].x);
@@ -201,12 +202,12 @@ static void test_layout(void)
             }
             /* a bar of the needed width has the same buttons; a narrower one stays in order */
             CHECK(needed <= width);
-            CHECK(layout_compute(&m, needed, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2) == needed);
+            CHECK(layout_compute(&m, needed, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2) == needed);
             CHECK(m.count == l.count && m.quick_count == l.quick_count && m.tray_count == l.tray_count);
             CHECK(m.clock.w == l.clock.w && (!l.count || m.button[0].w == l.button[0].w));
             now = 60 + (n * 37 + width) % 400;
             if (now < needed && now >= 200) {
-                layout_compute(&m, now, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2);
+                layout_compute(&m, now, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2);
                 i = m.start.x + m.start.w;
                 if (m.quick_count) i = m.quick[m.quick_count - 1].x + m.quick[m.quick_count - 1].w;
                 if (m.count) i = m.button[m.count - 1].x + m.button[m.count - 1].w;
@@ -220,7 +221,7 @@ static void test_layout(void)
     CHECK(layout_place(640, 50, 2, 200, &i) == 320 && i == 320);
     CHECK(layout_place(640, 20, 2, 200, &i) == 200 && i == 440);
     CHECK(layout_place(640, 20, 1, 900, &i) == 640 && i == 0);
-    layout_compute(&l, 640, 640, 20, 2, 2, 50, 160, 0, 0, 0, 2);
+    layout_compute(&l, 640, 640, 20, 2, 2, 50, 160, 0, 20, 0, 0, 2);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
@@ -570,7 +571,7 @@ static void test_theme(void)
 
     theme_parse("", &none);
     CHECK(none.bar_margin == 2 && none.bar_spacing == 2 && none.bar_pad_y == 4);
-    CHECK(none.menu_margin == 0 && none.menu_pad_y == 3 && none.bar_icon == 16 && none.menu_icon == 16);
+    CHECK(none.menu_margin == 0 && none.menu_pad_y == 3 && none.bar_icon == 16 && none.menu_icon == 16 && none.symbol_size == 16);
     for (e = 0; e < EL_COUNT; e++) {
         for (i = 0; i < COL_COUNT; i++) CHECK(none.look[e].color[i] == THEME_SCREEN);
         CHECK(!none.look[e].style && none.look[e].pad_x == 6);
@@ -595,8 +596,8 @@ static void test_theme(void)
     }
     CHECK(t.bar_margin == 2 && t.bar_spacing == 2 && t.bar_pad_y == 4 && t.menu_pad_y == 3);
     CHECK(t.bar_icon == 16 && t.menu_icon == 16);
-    theme_parse("[Bar]\nIconSize=32\n[Menu]\nIconSize=24\nIconSize=20\n[Clock]\nIconSize=16", &t);
-    CHECK(t.bar_icon == 32 && t.menu_icon == 24);
+    theme_parse("[Bar]\nIconSize=32\n[Menu]\nIconSize=24\nIconSize=20\n[Clock]\nIconSize=24", &t);
+    CHECK(t.bar_icon == 32 && t.menu_icon == 24 && t.symbol_size == 24);
     CHECK(look[EL_MENU].opacity == 100 && look[EL_CONTEXT].opacity == 100);
     theme_parse("[Bar]\nOpacity=5\n[Menu]\nOpacity=70\nOpacity=x\n[ContextMenu]\nOpacity=900\nOpacity=0", &t);
     CHECK(look[EL_MENU].opacity == 70 && look[EL_CONTEXT].opacity == 0 && look[EL_BAR].opacity == 100);

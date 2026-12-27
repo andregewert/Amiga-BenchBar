@@ -102,6 +102,12 @@ LONG server_script_set(const char *name, const char *image, const char *hint, co
  */
 LONG server_script_remove(const char *name);
 
+/**
+ * @brief Set the size of the symbols; tells the programs and reads files again.
+ * @param size Width and height: 16, 24 or 32.
+ */
+void server_size(int size);
+
 /** @brief Read all files again, since classic icons depend on the screen. */
 void server_reload(void);
 

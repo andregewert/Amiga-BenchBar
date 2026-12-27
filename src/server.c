@@ -22,7 +22,8 @@
 #include "system.h"
 
 /** The sizes in tray.h, which has no Amiga headers, have to be those of the interface. */
-typedef char sizes_match[BAR_SYMBOL_SIZE == MOTIF_SIZE && BAR_MENU_MAX == SYMBOL_ITEMS &&
+typedef char sizes_match[BAR_SYMBOL_SIZE == MOTIF_SIZE && BAR_SIZE_MAX == SYMBOL_MAX &&
+                         BAR_MENU_MAX == SYMBOL_ITEMS &&
                          BAR_NAME_SIZE == sizeof ((Symbol *)0)->name &&
                          BAR_NAME_SIZE == APPLET_NAME_SIZE &&
                          BAR_HINT_SIZE == sizeof ((Symbol *)0)->hint &&
@@ -31,6 +32,7 @@ typedef char sizes_match[BAR_SYMBOL_SIZE == MOTIF_SIZE && BAR_MENU_MAX == SYMBOL
 static struct MsgPort *port;            /**< the port or NULL */
 static LONG (*report_window)(const void *window, BOOL on);  /**< see server_open() */
 static Tray tray;                       /**< the symbols */
+static int symbol_size = BAR_SYMBOL_SIZE;       /**< size in which symbols are shown */
 static ULONG last_number;               /**< number of the newest symbol */
 static ULONG removed[8];                /**< symbols removed by the user last, 0: none */
 static int next_removed;                /**< place for the next one */
@@ -106,6 +108,27 @@ static void report(Symbol *s, const SymbolEvent *e)
 }
 
 /**
+ * @brief Report the size of the symbols.
+ *
+ * Only the last one counts, so it replaces one that is still kept.
+ *
+ * @param s The symbol of a program.
+ */
+static void report_size(Symbol *s)
+{
+    SymbolEvent e = { BAR_EV_SIZE, 0, { 0, 0, 0, 0 } };
+    int i;
+
+    e.value = symbol_size;
+    for (i = 0; i < s->event_count; i++) {
+        if (s->event[i].type != BAR_EV_SIZE) continue;
+        s->event[i] = e;
+        return;
+    }
+    report(s, &e);
+}
+
+/**
  * @brief Remove a symbol and tell its program.
  * @param i Its place.
  * @param reason enum BarGone.
@@ -160,15 +183,20 @@ static void copy_text(char *dst, const char *src, ULONG size)
 static BOOL set_symbol(Symbol *s, const struct TagItem *tags)
 {
     struct TagItem *state = (struct TagItem *)tags, *tag;
+    ULONG size = GetTagData(BAR_Size, BAR_SYMBOL_SIZE, tags);
     BOOL drawn = FALSE;
 
     while ((tag = NextTagItem(&state))) {
         const void *data = (const void *)tag->ti_Data;
 
         if (tag->ti_Tag == BAR_Pixels && data) {
-            if (!s->has_pixels || memcmp(s->pixels, data, sizeof s->pixels)) drawn = TRUE;
-            memcpy(s->pixels, data, sizeof s->pixels);
+            ULONG bytes = size * size * sizeof *s->pixels;
+
+            if (size != 16 && size != 24 && size != 32) continue;
+            if (!s->has_pixels || s->size != (int)size || memcmp(s->pixels, data, bytes)) drawn = TRUE;
+            memcpy(s->pixels, data, bytes);
             s->has_pixels = 1;
+            s->size = size;
             s->file[0] = 0;
             s->load = 0;
         } else if (tag->ti_Tag == BAR_ImageFile && data) {
@@ -244,6 +272,8 @@ static BOOL handle(struct BarMessage *m)
         changed = TRUE;
     } else if (m->command == BAR_CMD_ATTENTION) {
         result = report_window(m->window, m->on != 0);
+    } else if (m->command == BAR_CMD_SIZE) {
+        m->event.value = symbol_size;
     } else if (m->command < BAR_CMD_OPEN || m->command > BAR_CMD_CLOSE) {
         result = BAR_UNKNOWN;
     } else {
@@ -410,6 +440,18 @@ LONG server_script_remove(const char *name)
     return BAR_OK;
 }
 
+void server_size(int size)
+{
+    int i;
+
+    if (size == symbol_size) return;
+    symbol_size = size;
+    server_reload();
+    for (i = 0; i < tray.count; i++) {
+        if (tray.symbol[i]->client) report_size(tray.symbol[i]);
+    }
+}
+
 void server_reload(void)
 {
     int i;
@@ -436,7 +478,8 @@ void server_load(void)
 
         if (!s->load) continue;
         s->load = 0;
-        s->has_pixels = icons_read(s->file, s->pixels);
+        s->has_pixels = icons_read(s->file, s->pixels, symbol_size);
+        s->size = symbol_size;
         return;
     }
 }

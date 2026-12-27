@@ -44,9 +44,9 @@ static void add(const char *name, int length, int family, int a, int d)
 int main(void)
 {
     NetInterface list[NET_INTERFACES];
-    unsigned int pixels[NET_STATES][PICTURE_SIZE * PICTURE_SIZE];
+    unsigned int pixels[NET_STATES][32 * 32];
     char text[80], small[30];
-    int i, k;
+    int i, k, size;
 
     CHECK(net_parse(data, 0, list, NET_INTERFACES) == 0);
     add("lo0", 16, 2, 127, 1);
@@ -70,11 +70,12 @@ int main(void)
     net_describe(small, 5, "Connected", list, 2);
     CHECK(!strcmp(small, "Conn"));
 
-    for (i = 0; i < NET_STATES; i++) {
-        net_picture(i, pixels[i]);
-        for (k = 0; k < PICTURE_SIZE * PICTURE_SIZE; k++)
-            CHECK(!pixels[i][k] || pixels[i][k] >> 24 == 255);
-        for (k = 0; k < i; k++) CHECK(memcmp(pixels[i], pixels[k], sizeof pixels[i]));
+    for (size = 16; size <= 32; size += 8) {
+        for (i = 0; i < NET_STATES; i++) {
+            net_picture(i, size, pixels[i]);
+            for (k = 0; k < size * size; k++) CHECK(!pixels[i][k] || pixels[i][k] >> 24 == 255);
+            for (k = 0; k < i; k++) CHECK(memcmp(pixels[i], pixels[k], size * size * sizeof *pixels[i]));
+        }
     }
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;

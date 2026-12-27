@@ -25,7 +25,7 @@
 #include "image.h"
 #include "motifs.h"
 
-#define ICON_SIZE MOTIF_SIZE        /**< usual width and height of an icon, always that of a symbol */
+#define ICON_SIZE MOTIF_SIZE        /**< usual width and height of an icon */
 #define ICON_MAX  (2 * MOTIF_SIZE)  /**< largest width and height of an icon */
 #define ICONS_OVER (-1)             /**< instead of a pen: what is behind the icon stays visible */
 #define ICON_MOTIF(m) (-100 - (m))  /**< icons_draw(): a built-in motif instead of an application */
@@ -61,7 +61,7 @@ void icons_exit(void);
  * @param rp Where to draw.
  * @param x Left edge.
  * @param y Upper edge.
- * @param size Width and height, one of those of icons_sizes().
+ * @param size Width and height, one of those of icons_sizes() for an application.
  * @param app Place of the application in the list or #ICON_MOTIF; nothing is
  *            drawn if it is neither.
  * @param back Pen of the area behind the icon, already filled with it, or
@@ -74,11 +74,13 @@ void icons_draw(struct RastPort *rp, int x, int y, int size, int app, int back);
  * @param rp Where to draw.
  * @param x Left edge.
  * @param y Upper edge.
- * @param pixels #ICON_SIZE lines of as many pixels.
+ * @param size Width and height to draw.
+ * @param pixels The picture; it is fitted into that size.
+ * @param given Its width and height, up to #ICON_MAX.
  * @param back Pen of the area behind them, already filled with it, or
  *             #ICONS_OVER.
  */
-void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, int back);
+void icons_draw_pixels(struct RastPort *rp, int x, int y, int size, const Argb *pixels, int given, int back);
 
 /**
  * @brief Read an icon or a picture from a file at once.
@@ -86,10 +88,11 @@ void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, in
  * Needs the screen, see icons_screen().
  *
  * @param path The file.
- * @param[out] pixels #ICON_SIZE lines of as many pixels.
+ * @param[out] pixels size * size pixels.
+ * @param size The wanted width and height, up to #ICON_MAX.
  * @return FALSE if it cannot be read; the pixels stay as they are then.
  */
-BOOL icons_read(const char *path, Argb *pixels);
+BOOL icons_read(const char *path, Argb *pixels, int size);
 
 /**
  * @brief Test whether icons have to be read.

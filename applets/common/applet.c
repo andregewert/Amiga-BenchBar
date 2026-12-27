@@ -36,7 +36,9 @@ static struct MsgPort *timer_port;  /**< replies of the timer */
 static struct timerequest *timer;   /**< the timer, NULL if not open */
 static BOOL timer_running;          /**< whether a request is under way */
 static struct BarSymbol *symbol;    /**< the symbol, NULL while there is no BenchBar */
-static ULONG shown_pixels[BAR_SYMBOL_SIZE * BAR_SYMBOL_SIZE];   /**< picture it shows */
+static LONG size;                   /**< width and height of its picture */
+static ULONG shown_pixels[BAR_SIZE_MAX * BAR_SIZE_MAX];     /**< picture it shows */
+static LONG shown_size;             /**< size of this picture */
 static char shown_hint[BAR_HINT_SIZE];      /**< hint it shows */
 
 /**
@@ -199,21 +201,24 @@ static void next_look(void)
  */
 static LONG look(void)
 {
-    static ULONG pixels[BAR_SYMBOL_SIZE * BAR_SYMBOL_SIZE];
+    static ULONG pixels[BAR_SIZE_MAX * BAR_SIZE_MAX];
     struct BarMenuItem menu[3], *item = menu;
     char hint[BAR_HINT_SIZE];
-    struct TagItem tags[4];
+    struct TagItem tags[5];
     LONG result = BAR_OK;
 
-    program->look(pixels, hint);
-    if (symbol && !memcmp(pixels, shown_pixels, sizeof pixels) && !strcmp(hint, shown_hint))
+    if (!symbol) size = bar_size();
+    program->look(size, pixels, hint);
+    if (symbol && size == shown_size && !memcmp(pixels, shown_pixels, size * size * sizeof *pixels) && !strcmp(hint, shown_hint))
         return BAR_OK;
 
     tags[0].ti_Tag = BAR_Pixels;
     tags[0].ti_Data = (ULONG)pixels;
     tags[1].ti_Tag = BAR_Hint;
     tags[1].ti_Data = (ULONG)hint;
-    tags[2].ti_Tag = TAG_DONE;
+    tags[2].ti_Tag = BAR_Size;
+    tags[2].ti_Data = size;
+    tags[3].ti_Tag = TAG_DONE;
     if (symbol) {
         result = bar_set(symbol, tags);
     } else {
@@ -224,13 +229,14 @@ static LONG look(void)
         }
         item->id = ITEM_QUIT;
         item->label = S(MSG_QUIT);
-        tags[2].ti_Tag = BAR_Menu;
-        tags[2].ti_Data = (ULONG)menu;
-        tags[3].ti_Tag = TAG_DONE;
+        tags[3].ti_Tag = BAR_Menu;
+        tags[3].ti_Data = (ULONG)menu;
+        tags[4].ti_Tag = TAG_DONE;
         symbol = bar_open(program->name, tags, &result);
     }
     if (result == BAR_OK) {
-        memcpy(shown_pixels, pixels, sizeof pixels);
+        memcpy(shown_pixels, pixels, size * size * sizeof *pixels);
+        shown_size = size;
         strcpy(shown_hint, hint);
     }
     return result;
@@ -263,6 +269,7 @@ static BOOL handle_events(void)
             return event.value == BAR_GONE_QUIT;
         }
         if (event.type == BAR_EV_MENU && event.value == ITEM_QUIT) return FALSE;
+        if (event.type == BAR_EV_SIZE) size = event.value;
         if (event.type == BAR_EV_CLICK && *click) run_click();
         else again = TRUE;
     }

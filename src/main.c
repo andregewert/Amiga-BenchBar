@@ -293,7 +293,7 @@ static int arrange(Canvas *c, Layout *l, int width, int widest)
                           draw_start_width(c, settings.button_content),
                           draw_button_width(c, settings.button_width, settings.button_content),
                           settings.clock ? draw_clock_width(c, clock_text()) : 0,
-                          settings.symbols ? server_tray()->count : 0, bar.quick_count,
+                          theme.symbol_size + TRAY_SPACE, settings.symbols ? server_tray()->count : 0, bar.quick_count,
                           bar.windows.count);
 }
 
@@ -377,6 +377,7 @@ static LONG open_bar(void)
     restyle = FALSE;
     icons_sizes(theme.bar_icon, theme.menu_icon);
     icons_screen(screen);
+    server_size(theme.symbol_size);
     server_reload();
     bar.pressed = LAYOUT_NONE;
     tucked = FALSE;
@@ -423,6 +424,7 @@ static void renew_bar(void)
     draw_exit(&canvas);
     canvas = c;
     icons_sizes(theme.bar_icon, theme.menu_icon);
+    server_size(theme.symbol_size);
     win = fresh;
     held = bar.pressed = LAYOUT_NONE;
     tucked = FALSE;

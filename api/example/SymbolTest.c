@@ -43,25 +43,26 @@ static const struct BarMenuItem menu[] = {
 struct IntuitionBase *IntuitionBase = NULL;     /**< only for the active window */
 static const struct Window *shell;      /**< the window that was active at the start */
 
-static ULONG pixels[BAR_SYMBOL_SIZE * BAR_SYMBOL_SIZE];     /**< the disc */
+static ULONG pixels[BAR_SIZE_MAX * BAR_SIZE_MAX];   /**< the disc */
 
 /**
  * @brief Draw the disc.
  * @param colour Number of the colour.
+ * @param size Its width and height.
  */
-static void draw_disc(int colour)
+static void draw_disc(int colour, int size)
 {
     static const ULONG colours[] = { 0xFFD03030, 0xFF30A040, 0xFF3060D0, 0xFFE0B020 };
     int x, y;
 
-    for (y = 0; y < BAR_SYMBOL_SIZE; y++) {
-        for (x = 0; x < BAR_SYMBOL_SIZE; x++) {
+    for (y = 0; y < size; y++) {
+        for (x = 0; x < size; x++) {
             /* twice the distance from the centre, squared */
-            int dx = 2 * x - BAR_SYMBOL_SIZE + 1, dy = 2 * y - BAR_SYMBOL_SIZE + 1;
+            int dx = 2 * x - size + 1, dy = 2 * y - size + 1;
             int d = dx * dx + dy * dy;
 
-            pixels[y * BAR_SYMBOL_SIZE + x] = d < 130 ? colours[colour & 3] :
-                                              d < 200 ? 0xFF202020 : 0;
+            pixels[y * size + x] = d < size * size / 2 ? colours[colour & 3] :
+                                   d < size * size * 3 / 4 ? 0xFF202020 : 0;
         }
     }
 }
@@ -79,9 +80,10 @@ static BOOL show(const char *name, const char *image, BOOL leave)
         { image ? BAR_ImageFile : BAR_Pixels, image ? (ULONG)image : (ULONG)pixels },
         { BAR_Hint, (ULONG)name },
         { BAR_Menu, (ULONG)menu },
+        { BAR_Size, bar_size() },
         { TAG_DONE, 0 }
     };
-    struct TagItem change[] = { { BAR_Pixels, (ULONG)pixels }, { TAG_DONE, 0 } };
+    struct TagItem change[] = { { BAR_Pixels, (ULONG)pixels }, { BAR_Size, tags[3].ti_Data }, { TAG_DONE, 0 } };
     struct TagItem no_menu[] = { { BAR_Menu, 0 }, { TAG_DONE, 0 } };
     struct BarEvent event;
     struct BarSymbol *symbol;
@@ -89,7 +91,7 @@ static BOOL show(const char *name, const char *image, BOOL leave)
     LONG result;
     int colour = 0;
 
-    draw_disc(colour);
+    draw_disc(colour, tags[3].ti_Data);
     if (!(symbol = bar_open(name, tags, &result))) {
         if (result == BAR_NOTRUNNING) return TRUE;
         Printf((STRPTR)"No symbol, result %ld\n", result);
@@ -110,8 +112,13 @@ static BOOL show(const char *name, const char *image, BOOL leave)
             if (event.type == BAR_EV_MENU) Printf((STRPTR)"Menu item %ld\n", event.value);
             if (event.type == BAR_EV_CLICK ||
                 (event.type == BAR_EV_MENU && event.value == ITEM_COLOUR)) {
-                draw_disc(++colour);
+                draw_disc(++colour, change[1].ti_Data);
                 bar_set(symbol, change);
+            } else if (event.type == BAR_EV_SIZE) {
+                Printf((STRPTR)"Symbols have %ld pixels now\n", event.value);
+                change[1].ti_Data = event.value;
+                draw_disc(colour, event.value);
+                if (!image) bar_set(symbol, change);
             } else if (event.type == BAR_EV_GONE) {
                 again = event.value == BAR_GONE_QUIT;
                 PutStr((STRPTR)(again ? "BenchBar has ended\n" : "Removed by the user\n"));

@@ -422,6 +422,7 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *
         c->button_height = icon + 2 * theme->bar_pad_y - 3;
     if (c->button_height < least) c->button_height = least;
     if (c->button_height < icon + 2) c->button_height = icon + 2;
+    if (c->button_height < theme->symbol_size + 2) c->button_height = theme->symbol_size + 2;
     c->height = c->button_height + 2 * theme->bar_margin + 1;
     c->row_height = size + 2 * theme->menu_pad_y;
     if (c->row_height < ICON_SIZE + 2 * theme->menu_pad_y - 2)
@@ -883,7 +884,6 @@ void draw_pressed(Canvas *c, const Layout *l, const BarState *s)
 
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
-    static Argb window[MOTIF_SIZE * MOTIF_SIZE];    /* for symbols without a picture */
     const LONG *pen = c->pen[EL_BAR];
     BOOL down = s->menu || s->pressed == LAYOUT_START;
     int i;
@@ -929,18 +929,19 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     for (i = 0; i < l->count; i++)
         draw_window_button(c, &l->button[i], &s->windows.entry[i], s, s->pressed == i);
 
-    /* symbols and clock share an area; symbols do not change their size */
-    motif_pixels(MOTIF_WINDOW, window);
+    /* symbols and clock share an area */
     if (l->area.w > 0) draw_box(c, &c->rp, &l->area, EL_CLOCK, TRUE);
     for (i = 0; i < l->tray_count; i++) {
         const Symbol *symbol = s->tray->symbol[i];
         const Box *b = &l->tray[i];
-        int x = b->x + (b->w - ICON_SIZE) / 2, y = b->y + (b->h - ICON_SIZE) / 2;
+        int size = c->theme.symbol_size;
+        int x = b->x + (b->w - size) / 2, y = b->y + (b->h - size) / 2;
         int back = icon_back(c, EL_CLOCK);
 
         down = s->pressed == LAYOUT_TRAY - i;
-        if (symbol->has_pixels) icons_draw_pixels(&c->rp, x + down, y + down, symbol->pixels, back);
-        else icons_draw_pixels(&c->rp, x + down, y + down, window, back);
+        if (symbol->has_pixels)
+            icons_draw_pixels(&c->rp, x + down, y + down, size, symbol->pixels, symbol->size, back);
+        else icons_draw(&c->rp, x + down, y + down, size, ICON_MOTIF(MOTIF_WINDOW), back);
     }
     if (l->clock.w > 0) draw_label(c, &c->rp, &l->clock, s->clock, EL_CLOCK, TRUE, 0);
     BltBitMapRastPort(c->bitmap, 0, 0, win->RPort, 0, 0, c->width, c->height, 0xC0);

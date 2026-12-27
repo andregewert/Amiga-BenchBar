@@ -19,7 +19,7 @@ int layout_place(int screen, int percent, int position, int least, int *left)
 }
 
 int layout_compute(Layout *l, int width, int widest, int height, int margin, int spacing, int start_width,
-                    int button_width, int clock_width, int tray, int quick, int count)
+                    int button_width, int clock_width, int tray_width, int tray, int quick, int count)
 {
     int h = height - 2 * margin - 1;  /* one more line for the bar's upper edge */
     int y = margin + 1;
@@ -42,24 +42,24 @@ int layout_compute(Layout *l, int width, int widest, int height, int margin, int
 
     third = room + spare > 0 ? (room + spare) / 3 : 0;
     if (tray > TRAY_MAX) tray = TRAY_MAX;
-    if (tray * TRAY_WIDTH > third) tray = third / TRAY_WIDTH;
+    if (tray * tray_width > third) tray = third / tray_width;
     /* the bar may still be too narrow for what the widest one has room for */
     extra = INSET + (clock_width > 0 ? 0 : INSET + GROUP);
-    if (tray * TRAY_WIDTH + extra > room) tray = room > extra ? (room - extra) / TRAY_WIDTH : 0;
+    if (tray * tray_width + extra > room) tray = room > extra ? (room - extra) / tray_width : 0;
     l->tray_count = tray;
     l->area = l->clock;
     if (tray > 0) {
         /* without a clock the same space on both sides, and that to the buttons */
-        int more = tray * TRAY_WIDTH + INSET + (clock_width > 0 ? 0 : INSET);
+        int more = tray * tray_width + INSET + (clock_width > 0 ? 0 : INSET);
 
         l->area.x -= more;
         l->area.w += more;
         room -= more + (clock_width > 0 ? 0 : GROUP);
     }
     for (i = 0; i < tray; i++) {
-        l->tray[i].x = l->area.x + INSET + i * TRAY_WIDTH;
+        l->tray[i].x = l->area.x + INSET + i * tray_width;
         l->tray[i].y = y;
-        l->tray[i].w = TRAY_WIDTH;
+        l->tray[i].w = tray_width;
         l->tray[i].h = h;
     }
 

@@ -7,6 +7,7 @@
 
 #include "meter.h"
 
+static int size = 16;   /**< width and height of the picture */
 static int failed;  /**< number of failed checks */
 
 /** Check a condition and report it if it does not hold. */
@@ -22,7 +23,7 @@ static int count(const unsigned int *p, unsigned int colour)
 {
     int i, n = 0;
 
-    for (i = 0; i < METER_SIZE * METER_SIZE; i++) n += p[i] == colour;
+    for (i = 0; i < size * size; i++) n += p[i] == colour;
     return n;
 }
 
@@ -33,23 +34,23 @@ static int count(const unsigned int *p, unsigned int colour)
 int main(void)
 {
     const MeterColours *c = &meter_colours;
-    unsigned int p[METER_SIZE * METER_SIZE];
+    unsigned int p[32 * 32];
     MeterValues v = { 50, 1016, 2032, 0, 65536 };
     char text[80], small[12];
     int i;
 
-    meter_draw(&v, c, p);
+    meter_draw(&v, c, size, p);
     CHECK(count(p, c->cpu) == 4 * 7 && count(p, c->chip) == 4 * 7 && count(p, c->fast) == 4 * 14);
     CHECK(count(p, c->off) == 2 * 4 * 7 && !count(p, c->high));
-    for (i = 0; i < METER_SIZE; i++) CHECK(p[i] == c->ground && p[i * METER_SIZE] == c->ground &&
-                                           p[i * METER_SIZE + METER_SIZE - 1] == c->ground);
+    for (i = 0; i < size; i++) CHECK(p[i] == c->ground && p[i * size] == c->ground &&
+                                           p[i * size + size - 1] == c->ground);
     meter_describe(&v, "%1 of %2 free", text, sizeof text);
     CHECK(!strcmp(text, "CPU 50 %, Chip 1016 of 2032 KB free, Fast 0 of 64 MB free"));
 
     v.cpu = 100;
     v.fast_free = 509997;
     v.fast_total = 524288;
-    meter_draw(&v, c, p);
+    meter_draw(&v, c, size, p);
     CHECK(count(p, c->high) == 4 * 14 && !count(p, c->cpu) && !count(p, c->fast));
     meter_describe(&v, "%1 von %2 frei", text, sizeof text);
     CHECK(!strcmp(text, "CPU 100 %, Chip 1016 von 2032 KB frei, Fast 498 von 512 MB frei"));
@@ -59,9 +60,9 @@ int main(void)
     /* no fast memory: two wider bars */
     v.cpu = 0;
     v.fast_free = v.fast_total = 0;
-    meter_draw(&v, c, p);
+    meter_draw(&v, c, size, p);
     CHECK(count(p, c->chip) == 6 * 7 && count(p, c->off) == 6 * 14 + 6 * 7);
-    for (i = 0; i < METER_SIZE; i++) CHECK(p[i * METER_SIZE + METER_SIZE - 1] == c->ground);
+    for (i = 0; i < size; i++) CHECK(p[i * size + size - 1] == c->ground);
     meter_describe(&v, "%1 of %2 free", text, sizeof text);
     CHECK(!strcmp(text, "CPU 0 %, Chip 1016 of 2032 KB free"));
 
@@ -69,8 +70,20 @@ int main(void)
     v.fast_total = 4194304;
     v.fast_free = 1048576;
     v.chip_free = 5000;
-    meter_draw(&v, c, p);
+    meter_draw(&v, c, size, p);
     CHECK(count(p, c->fast) == 4 * 11 && !count(p, c->chip));
+
+    /* the larger ones: columns of 6 * 22 and 8 * 28 pixels, or two of 10 and 13 */
+    v.cpu = 50;
+    size = 24;
+    meter_draw(&v, c, size, p);
+    CHECK(count(p, c->cpu) == 6 * 11 && count(p, c->ground) == 24 * 24 - 3 * 6 * 22);
+    size = 32;
+    meter_draw(&v, c, size, p);
+    CHECK(count(p, c->cpu) == 8 * 14 && count(p, c->ground) == 32 * 32 - 3 * 8 * 28);
+    v.fast_total = 0;
+    meter_draw(&v, c, size, p);
+    CHECK(count(p, c->cpu) == 13 * 14 && count(p, c->ground) == 32 * 32 - 2 * 13 * 28);
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;
 }

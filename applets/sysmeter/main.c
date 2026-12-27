@@ -50,10 +50,11 @@ static BOOL set_option(int i, const char *value)
 
 /**
  * @brief Look at the system, see AppletProgram.look.
+ * @param size Width and height of the picture.
  * @param[out] pixels The bars.
  * @param[out] hint The values.
  */
-static void look(ULONG *pixels, char *hint)
+static void look(int size, ULONG *pixels, char *hint)
 {
     MeterValues v;
 
@@ -63,7 +64,7 @@ static void look(ULONG *pixels, char *hint)
     v.chip_total = AvailMem(MEMF_CHIP | MEMF_TOTAL) >> 10;
     v.fast_free = AvailMem(MEMF_FAST) >> 10;
     v.fast_total = AvailMem(MEMF_FAST | MEMF_TOTAL) >> 10;
-    meter_draw(&v, &colours, pixels);
+    meter_draw(&v, &colours, size, pixels);
     meter_describe(&v, S(MSG_FREE), hint, BAR_HINT_SIZE);
 }
 

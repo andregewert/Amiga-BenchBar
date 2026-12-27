@@ -14,7 +14,7 @@
 #define LAYOUT_TRAY  (-4)   /**< layout_hit(): the first symbol; LAYOUT_TRAY - i is number i */
 
 #define TRAY_MAX   16       /**< most symbols of other programs */
-#define TRAY_WIDTH 20       /**< width of a symbol with some space around it */
+#define TRAY_SPACE 4        /**< space around a symbol, both sides together */
 #define QUICK_MAX  16       /**< most quick launch buttons */
 
 /** layout_hit(): the first quick launch button; LAYOUT_QUICK - i is number i. */
@@ -80,13 +80,14 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * @param start_width Width of the start button.
  * @param button_width Wanted width of a window button.
  * @param clock_width Width of the clock, 0 for none.
+ * @param tray_width Width of a symbol with #TRAY_SPACE.
  * @param tray Wanted number of symbols.
  * @param quick Wanted number of quick launch buttons.
  * @param count Number of windows.
  * @return The width that is really needed, at most width.
  */
 int layout_compute(Layout *l, int width, int widest, int height, int margin, int spacing, int start_width,
-                    int button_width, int clock_width, int tray, int quick, int count);
+                    int button_width, int clock_width, int tray_width, int tray, int quick, int count);
 
 /**
  * @brief Find the button at a position.

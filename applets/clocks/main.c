@@ -73,15 +73,16 @@ static void describe(char *hint, struct DateStamp *now)
 
 /**
  * @brief Draw the clock, see AppletProgram.look.
+ * @param size Width and height of the picture.
  * @param[out] pixels The picture.
  * @param[out] hint The date and the time.
  */
-static void look(ULONG *pixels, char *hint)
+static void look(int size, ULONG *pixels, char *hint)
 {
     struct DateStamp now;
 
     DateStamp(&now);
-    CLOCK_FACE(now.ds_Minute / 60, now.ds_Minute % 60, &colours, pixels);
+    CLOCK_FACE(now.ds_Minute / 60, now.ds_Minute % 60, &colours, size, pixels);
     describe(hint, &now);
 }
 

@@ -4,7 +4,6 @@
  */
 #include "meter.h"
 
-#define BAR_HEIGHT (METER_SIZE - 2)     /**< height of a full bar */
 #define MB_FROM    10240                /**< from this size on (KB) memory is given in MB */
 
 const MeterColours meter_colours = {
@@ -27,30 +26,35 @@ static int used(unsigned long free, unsigned long total)
 /**
  * @brief Draw a bar.
  * @param out The picture.
- * @param x Its left edge.
+ * @param size Its width and height.
+ * @param x Left edge of the bar.
  * @param width Its width.
  * @param percent Its value.
  * @param on Its colour.
  * @param off Colour of the rest.
  */
-static void draw_bar(unsigned int *out, int x, int width, int percent, unsigned int on, unsigned int off)
+static void draw_bar(unsigned int *out, int size, int x, int width, int percent, unsigned int on,
+                     unsigned int off)
 {
-    int full = (percent * BAR_HEIGHT + 50) / 100, y, i;
+    int edge = size / 16, height = size - 2 * edge, full = (percent * height + 50) / 100, y, i;
 
-    for (y = 0; y < BAR_HEIGHT; y++) {
+    for (y = 0; y < height; y++) {
         for (i = 0; i < width; i++)
-            out[(METER_SIZE - 2 - y) * METER_SIZE + x + i] = y < full ? on : off;
+            out[(size - 1 - edge - y) * size + x + i] = y < full ? on : off;
     }
 }
 
-void meter_draw(const MeterValues *v, const MeterColours *c, unsigned int *out)
+void meter_draw(const MeterValues *v, const MeterColours *c, int size, unsigned int *out)
 {
-    int width = v->fast_total ? 4 : 6, step = v->fast_total ? 5 : 8, i;
+    int bars = v->fast_total ? 3 : 2, edge = size / 16, gap = size < 24 && bars == 3 ? 1 : 2;
+    int width = (size - 2 * edge - (bars - 1) * gap) / bars, step = width + gap, i;
 
-    for (i = 0; i < METER_SIZE * METER_SIZE; i++) out[i] = c->ground;
-    draw_bar(out, 1, width, v->cpu, v->cpu >= METER_HIGH ? c->high : c->cpu, c->off);
-    draw_bar(out, 1 + step, width, v->chip_total ? used(v->chip_free, v->chip_total) : 0, c->chip, c->off);
-    if (v->fast_total) draw_bar(out, 1 + 2 * step, width, used(v->fast_free, v->fast_total), c->fast, c->off);
+    for (i = 0; i < size * size; i++) out[i] = c->ground;
+    draw_bar(out, size, edge, width, v->cpu, v->cpu >= METER_HIGH ? c->high : c->cpu, c->off);
+    draw_bar(out, size, edge + step, width, v->chip_total ? used(v->chip_free, v->chip_total) : 0, c->chip,
+             c->off);
+    if (bars == 3)
+        draw_bar(out, size, edge + 2 * step, width, used(v->fast_free, v->fast_total), c->fast, c->off);
 }
 
 /** Text that is being written. */

@@ -38,10 +38,11 @@ typedef struct AppletProgram {
     LONG (*pause)(void);
     /**
      * @brief Look and describe the symbol. Only what has changed is sent.
+     * @param size Width and height of the picture: 16, 24 or 32.
      * @param[out] pixels The picture, see BAR_Pixels.
      * @param[out] hint The hint, room for BAR_HINT_SIZE characters.
      */
-    void (*look)(ULONG *pixels, char *hint);
+    void (*look)(int size, ULONG *pixels, char *hint);
     /** Names of its own options, NULL at the end, or NULL; #APPLET_OPTIONS at most. */
     const char *const *options;
     /**

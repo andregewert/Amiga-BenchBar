@@ -44,6 +44,7 @@ Frame=none
 [Clock]
 Background=none
 Frame=none
+IconSize=32
 
 [Menu]
 Background=#F4F6F9

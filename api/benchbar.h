@@ -46,6 +46,12 @@
  * - After #BAR_GONE_REMOVED the user does not want to see the symbol any more.
  *   A program that is only useful with its symbol should end.
  *
+ * Sizes: the theme of the user decides whether symbols have 16, 24 or 32 pixels.
+ * A program may always send a picture of 16 pixels: it is doubled for 32 and
+ * centred for 24. For a better one it asks for bar_size() before bar_open(),
+ * sends its pixels with #BAR_Size and draws them again after #BAR_EV_SIZE.
+ * Files are always read in the right size. Unknown events are to be ignored.
+ *
  * Applets: BenchBar can start such a program itself, if its file is in the
  * drawer Applets beside BenchBar or in SYS:Tools/Applets. The user chooses in
  * BenchBarPrefs which ones are started and in which order they are shown. For
@@ -69,7 +75,8 @@
 #include <exec/ports.h>
 #include <utility/tagitem.h>
 
-#define BAR_SYMBOL_SIZE 16      /**< width and height of a symbol */
+#define BAR_SYMBOL_SIZE 16      /**< usual width and height of a symbol, and the smallest one */
+#define BAR_SIZE_MAX    32      /**< largest width and height of a symbol */
 #define BAR_NAME_SIZE   32      /**< longest name of a symbol, with its end */
 #define BAR_HINT_SIZE   80      /**< longest hint, with its end; more is cut off */
 #define BAR_LABEL_SIZE  40      /**< longest label in a menu, with its end; more is cut off */
@@ -82,8 +89,8 @@
 /**
  * @brief The picture as pixels.
  *
- * #BAR_SYMBOL_SIZE lines of as many pixels, each an ULONG 0xAARRGGBB; alpha
- * 0xFF is opaque. On screens with up to 256 colours a pixel is either opaque
+ * #BAR_Size lines of as many pixels, each an ULONG 0xAARRGGBB; alpha 0xFF is
+ * opaque. On screens with up to 256 colours a pixel is either opaque
  * (from 0x80 on) or transparent.
  *
  * Type: const ULONG *.
@@ -118,6 +125,16 @@
  * Type: const struct BarMenuItem *. Default: none.
  */
 #define BAR_Menu        (BAR_Dummy + 4)
+
+/**
+ * @brief Width and height of the picture in #BAR_Pixels, in the same call.
+ *
+ * 16, 24 or 32; pixels with another size are ignored. If it is not the size in
+ * which symbols are shown, see bar_size(), BenchBar fits the picture into that.
+ *
+ * Type: ULONG. Default: #BAR_SYMBOL_SIZE.
+ */
+#define BAR_Size        (BAR_Dummy + 5)
 /** @} */
 
 /** An item of a context menu. */
@@ -131,8 +148,10 @@ struct BarMenuItem {
 enum BarEventType {
     BAR_EV_CLICK = 1,       /**< click with the left button; BarEvent.left and so on are set */
     BAR_EV_MENU,            /**< an item of the menu was chosen; BarEvent.value is its id */
-    BAR_EV_GONE             /**< the symbol does not exist any more; BarEvent.value is the
+    BAR_EV_GONE,            /**< the symbol does not exist any more; BarEvent.value is the
                                  reason, enum BarGone. Only bar_close() is left to be called */
+    BAR_EV_SIZE             /**< symbols are shown in another size now, see bar_size();
+                                 BarEvent.value is this size */
 };
 
 /** Reasons for #BAR_EV_GONE. */
@@ -195,6 +214,15 @@ struct BarSymbol *bar_open(const char *name, const struct TagItem *tags, LONG *r
 LONG bar_set(struct BarSymbol *symbol, const struct TagItem *tags);
 
 /**
+ * @brief Ask in which size symbols are shown.
+ *
+ * No symbol is necessary, and any task may call this.
+ *
+ * @return Width and height: 16, 24 or 32; #BAR_SYMBOL_SIZE if BenchBar is not running.
+ */
+LONG bar_size(void);
+
+/**
  * @brief The signal that announces events.
  * @param symbol The symbol.
  * @return The signal mask for Wait().
@@ -253,7 +281,8 @@ enum BarCommand {
     BAR_CMD_SET,            /**< BarMessage.symbol, tags */
     BAR_CMD_WAIT,           /**< BarMessage.symbol; sets BarMessage.event */
     BAR_CMD_CLOSE,          /**< BarMessage.symbol; a waiting #BAR_CMD_WAIT is replied first */
-    BAR_CMD_ATTENTION       /**< BarMessage.window, on */
+    BAR_CMD_ATTENTION,      /**< BarMessage.window, on */
+    BAR_CMD_SIZE            /**< sets BarEvent.value of BarMessage.event, see bar_size() */
 };
 
 /** A message to BenchBar. */
@@ -266,7 +295,7 @@ struct BarMessage {
     ULONG symbol;                   /**< number of the symbol, given by BenchBar */
     const char *name;               /**< name of the symbol */
     const struct TagItem *tags;     /**< its attributes, may be NULL */
-    struct BarEvent event;          /**< answer to #BAR_CMD_WAIT */
+    struct BarEvent event;          /**< answer to #BAR_CMD_WAIT and #BAR_CMD_SIZE */
     const struct Window *window;    /**< #BAR_CMD_ATTENTION: the window */
     LONG on;                        /**< #BAR_CMD_ATTENTION: whether it needs attention */
 };

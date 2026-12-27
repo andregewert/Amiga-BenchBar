@@ -105,6 +105,8 @@
 # clock and symbols
 [Clock]
 #Frame=raised
+# width and height of the symbols: 16, 24 or 32
+#IconSize=16
 #PaddingX=6
 
 # start menu and calendar

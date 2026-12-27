@@ -108,6 +108,14 @@ LONG bar_set(struct BarSymbol *symbol, const struct TagItem *tags)
     return exchange(&m);
 }
 
+LONG bar_size(void)
+{
+    struct BarMessage m = { 0 };
+
+    m.command = BAR_CMD_SIZE;
+    return exchange(&m) == BAR_OK ? (LONG)m.event.value : BAR_SYMBOL_SIZE;
+}
+
 ULONG bar_signal(const struct BarSymbol *symbol)
 {
     return 1UL << symbol->port->mp_SigBit;

@@ -5,7 +5,6 @@
 #ifndef METER_H
 #define METER_H
 
-#define METER_SIZE 16       /**< width and height, as BAR_SYMBOL_SIZE */
 #define METER_HIGH 85       /**< from this load on (percent) its bar has another colour */
 
 /** What is shown. */
@@ -37,9 +36,10 @@ extern const MeterColours meter_colours;
  *
  * @param v The values.
  * @param c The colours.
- * @param[out] out #METER_SIZE lines of as many pixels.
+ * @param size Width and height: 16, 24 or 32.
+ * @param[out] out As many lines of as many pixels.
  */
-void meter_draw(const MeterValues *v, const MeterColours *c, unsigned int *out);
+void meter_draw(const MeterValues *v, const MeterColours *c, int size, unsigned int *out);
 
 /**
  * @brief Describe the values, e.g. "CPU 35 %, Chip 1983 of 2032 KB free".

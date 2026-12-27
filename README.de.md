@@ -121,7 +121,7 @@ Interval=250
 ## Themes
 
 Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatten, Outline) und Abstände
-von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons (16, 24
+von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons und Symbole (16, 24
 oder 32) und Hintergrundmuster für Leiste, Startmenü und Suchfeld. Knöpfe
 und Menüs können durchscheinen (Menüs nur mit mehr als 256 Farben). Ausgewählt wird es in
 BenchBarPrefs. Ein Theme kann außerdem Breite und

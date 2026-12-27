@@ -517,12 +517,17 @@ static void draw_pixels(struct RastPort *rp, int x, int y, int size, const Argb 
     paint(rp, x, y, size, converted, back);
 }
 
-void icons_draw_pixels(struct RastPort *rp, int x, int y, const Argb *pixels, int back)
+void icons_draw_pixels(struct RastPort *rp, int x, int y, int size, const Argb *pixels, int given, int back)
 {
-    draw_pixels(rp, x, y, ICON_SIZE, pixels, back);
+    if (given != size) {
+        if (given < size) image_enlarge(pixels, given, work, size);
+        else image_fit(pixels, given, given, work, size);
+        pixels = work;
+    }
+    draw_pixels(rp, x, y, size, pixels, back);
 }
 
-BOOL icons_read(const char *path, Argb *pixels)
+BOOL icons_read(const char *path, Argb *pixels, int size)
 {
     struct Process *self = (struct Process *)FindTask(NULL);
     APTR old_window = self->pr_WindowPtr;
@@ -535,7 +540,7 @@ BOOL icons_read(const char *path, Argb *pixels)
     pix = read_named(path, &w, &h);
     self->pr_WindowPtr = old_window;
     if (!pix) return FALSE;
-    image_fit(pix, w, h, pixels, ICON_SIZE);
+    image_fit(pix, w, h, pixels, size);
     FreeVec(pix);
     return TRUE;
 }
