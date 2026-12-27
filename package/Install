@@ -18,6 +18,8 @@
 ; programs. Those that are there already are kept: the user may have changed
 ; them. The same applies to the themes. Only the entries of BenchBarPrefs and
 ; AppDbEditor are replaced when these programs have got a new place.
+; At the end AppScan can search drawers of the user's choice for known programs
+; and enter them. Its output goes to a window of its own.
 ;
 ; Languages: English is built in. Every translation is a drawer in Catalogs/;
 ; for a new one add its name to #langs and a choice to the question below.
@@ -322,6 +324,40 @@
         (select #l
             "screennotify.library is not installed. Without it a running BenchBar keeps the Workbench screen open, e.g. when you change the screen mode. It is on Aminet (ScreenNotify)."
             "screennotify.library ist nicht installiert. Ohne sie hält BenchBar den Workbench-Bildschirm offen, z. B. beim Ändern des Bildschirmmodus. Sie liegt im Aminet (ScreenNotify).")))
+
+; known programs for the start menu. The installed AppScan also finds the user's
+; own list; without it that of the archive does the work
+(set #scan (expandpath (if #apprun (tackon #cmds "AppScan") "AppScan")))
+(set #more
+    (askbool
+        (prompt (select #l
+            "BenchBar is installed. Should it look for known programs now and enter them into the start menu? You choose the drawers. Entries that exist are kept."
+            "BenchBar ist installiert. Soll jetzt nach bekannten Programmen gesucht werden, um sie ins Startmenü einzutragen? Sie wählen die Schubladen aus. Vorhandene Einträge bleiben erhalten."))
+        (help @askbool-help)
+        (default 1)))
+(set #drawer (if (exists "Work:" (noreq)) "Work:" "SYS:"))
+(while #more
+    (
+        (set #drawer
+            (askdir
+                (prompt (select #l
+                    "Which drawer or disk should be searched? All drawers in it are searched, too."
+                    "Welche Schublade oder welches Laufwerk soll durchsucht werden? Alle Schubladen darin werden ebenfalls durchsucht."))
+                (help @askdir-help)
+                (default #drawer)))
+        (working
+            (select #l
+                "Looking for known programs. The result is shown in a window of its own; close it when you have read it."
+                "Bekannte Programme werden gesucht. Das Ergebnis erscheint in einem eigenen Fenster; schließen Sie es, wenn Sie es gelesen haben."))
+        (run
+            (cat "\"" #scan "\" >\"CON:0/30/640/180/AppScan/AUTO/CLOSE/WAIT\" \"" #drawer "\""))
+        (set #more
+            (askbool
+                (prompt (select #l
+                    "Should another drawer be searched?"
+                    "Soll noch eine Schublade durchsucht werden?"))
+                (help @askbool-help)
+                (default 0)))))
 
 (exit
     (select #l

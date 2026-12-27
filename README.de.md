@@ -71,6 +71,7 @@ Das Skript `Install` im Archiv kennt zwei Arten der Installation und zeigt vor d
 
 Mit einer Schublade kommt für den automatischen Start nur ein Icon nach `SYS:WBStartup`; die Einstellungen liegen immer in
 `ENVARC:BenchBar`. Vorhandene Einträge und Themes bleiben erhalten.
+Am Ende bietet das Skript an, Schubladen nach bekannten Programmen zu durchsuchen und sie ins Startmenü einzutragen.
 
 ## Benutzung
 

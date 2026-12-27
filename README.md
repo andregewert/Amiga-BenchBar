@@ -70,6 +70,7 @@ The script `Install` in the archive knows two kinds of installation and shows wh
 
 With one drawer, only an icon goes to `SYS:WBStartup` for the automatic start; the settings are always in
 `ENVARC:BenchBar`. Existing entries and themes are kept.
+At the end the installer offers to search drawers for known programs and to enter them into the start menu.
 
 ## Usage
 
