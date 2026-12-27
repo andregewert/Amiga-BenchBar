@@ -6,8 +6,8 @@
 # The icon writer and the motifs drawer, readme, license, install and tiles
 # come from amiga-devkit/tools/amigaicons.py (git submodule). This file adds
 # the motifs of the programs:
-#   benchbar  a screen with a window and the bar at its lower edge
-#   prefs     sliders above the bar
+#   benchbar  the start button
+#   prefs     the start button with a cog wheel
 #   appdb     a database (cylinder) with coloured programs on it
 #   editor    the database with a pencil in front of it
 #   netstatus two computers in a network
@@ -38,36 +38,58 @@ DESK = ((150, 190, 240), (60, 100, 170))        # background of the screen
 # pens: 0 grey, 1 black, 2 white, 3 blue. Colour 0 that touches the edge of
 # the picture is transparent, so every motif is closed by an outline.
 
-def c_bar(c, x0, x1, y):
-    """ the bar, 7 rows from y on: start button and two window buttons """
-    c.rect(x0, y, x1, y, 1)
-    c.rect(x0, y + 1, x1, y + 6, 0)
-    c.rect(x0, y + 1, x1, y + 1, 2)
-    c.rect(x0 + 1, y + 3, x0 + 7, y + 5, 1)
-    c.rect(x0 + 10, y + 3, x0 + 19, y + 5, 3)
-    c.rect(x0 + 22, y + 3, x1 - 2, y + 5, 2)
+def c_put(c):
+    """ a function that sets a pixel, if it is in the picture """
+    def put(x, y, pen):
+        if 0 <= x < c.w and 0 <= y < c.h:
+            c.p[y][x] = pen
+    return put
+
+
+def c_knob(c, cx, cy, r, symbol):
+    """ the round start button in its ring, see knob() """
+    put = c_put(c)
+    for y in range(c.h):
+        for x in range(c.w):
+            d = math.hypot(x - cx, y - cy)
+            if d <= r:
+                put(x, y, 1 if d > r - 1.1 else 2 if d > r - 2.7 else 1 if d > r - 3.7 else 3)
+    power(put, cx, cy, symbol, 2, 2)
 
 
 def pic_benchbar():
     c = gi.Canvas(40, 24)
-    c.rect(1, 0, 38, 23, 3)
-    c.frame(1, 0, 38, 23, 1, 1)
-    c.rect(8, 3, 29, 12, 2)                     # a window
-    c.frame(8, 3, 29, 12, 1, 1)
-    c.rect(9, 5, 28, 5, 1)
-    c_bar(c, 2, 37, 16)
+    c_knob(c, 19.5, 11.5, 12.05, 5)
     return c
+
+
+COG = ('.....###.....',
+       '.##..###..##.',
+       '.###########.',
+       '..#########..',
+       '..###...###..',
+       '####.....####',
+       '####.....####',
+       '####.....####',
+       '..###...###..',
+       '..#########..',
+       '.###########.',
+       '.##..###..##.',
+       '.....###.....')
 
 
 def pic_prefs():
     c = gi.Canvas(40, 24)
-    c.rect(1, 0, 38, 23, 2)
-    c.frame(1, 0, 38, 23, 1, 1)
-    for y, x in ((4, 24), (8, 10), (12, 17)):   # sliders
-        c.rect(5, y, 34, y, 1)
-        c.rect(x, y - 1, x + 3, y + 1, 3)
-        c.frame(x, y - 1, x + 3, y + 1, 1, 1)
-    c_bar(c, 2, 37, 16)
+    c_knob(c, 14.5, 10.5, 11.05, 4.5)
+    put, x0, y0 = c_put(c), 22, 10
+    body = {(x0 + x, y0 + y) for y, row in enumerate(COG) for x, sign in enumerate(row) if sign == '#'}
+    for x, y in body:
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in body:
+                put(x + a, y + b, 1)
+    for x, y in body:
+        put(x, y, 2)
+    c.rect(x0 + 5, y0 + 5, x0 + 7, y0 + 7, 3)   # the hole
     return c
 
 
@@ -120,38 +142,61 @@ def pic_netstatus():
 
 # ---------------------------------------------------------- Modern Icons ---
 
-def bar(s, c, x0, x1, y):
-    """ the bar, 9 rows from y on """
-    c.rect(x0, y, x1, y + 8, s.ramp(*gi.GREY)(x0, y, x1, y + 8))
-    c.line(x0, y, x1, y, WHITE)
-    for a, b, col in ((x0 + 1, x0 + 9, gi.GREEN), (x0 + 12, x0 + 22, gi.BLUE),
-                      (x0 + 25, x1 - 2, gi.PAPER)):
-        c.rect(a, y + 2, b, y + 7, s.line(col[1]))
-        c.rect(a + 1, y + 3, b - 1, y + 6, s.ramp(*col)(a, y + 2, b, y + 7))
+KNOB, KNOB_EDGE = ((130, 232, 100), (20, 128, 38)), (12, 72, 26)   # the start button
 
 
-def screen(s, c, colours):
-    """ a screen with the bar at its lower edge """
-    c.rect(1, 2, 40, 35, s.line(gi.GREY[1]))
-    c.rect(2, 3, 39, 34, s.ramp(*colours)(2, 3, 39, 34))
-    bar(s, c, 2, 39, 26)
+def power(put, cx, cy, r, w, colour):
+    """ the power symbol: a ring with the radius r, open at the top, and a
+        stroke in it, w: how thick they are                               """
+    reach = int(r + w + 2)
+    for y in range(int(cy) - reach, int(cy) + reach + 1):
+        for x in range(int(cx) - reach, int(cx) + reach + 1):
+            dx, dy = x - cx, y - cy
+            ring = abs(math.hypot(dx, dy) - r) <= w / 2 and abs(math.degrees(math.atan2(dx, -dy))) > 33
+            if ring or (abs(dx) <= w / 2 and -r - w / 2 - 0.5 <= dy <= 0):
+                put(x, y, colour)
+
+
+def knob(s, c, cx, cy, r, symbol):
+    """ the round start button in a metal ring; symbol: radius of its power symbol """
+    box = int(cx - r) + 1, int(cy - r) + 1, int(cx + r), int(cy + r)
+    face, metal = s.ramp(*KNOB)(*box), s.ramp((250, 250, 252), (120, 122, 136))(*box)
+    for y in range(box[1] - 1, box[3] + 2):
+        for x in range(box[0] - 1, box[2] + 2):
+            d = math.hypot(x - cx, y - cy)
+            if d <= r:
+                c.put(x, y, s.line((70, 72, 84)) if d > r - 1.1 else metal(x, y) if d > r - 3.6
+                      else s.line(KNOB_EDGE) if d > r - 4.6 else face(x, y))
+    power(lambda x, y, col: c.put(x + 1, y + 1, col), cx, cy, symbol, 3, KNOB_EDGE)
+    power(c.put, cx, cy, symbol, 3, WHITE)
 
 
 def m_benchbar(s, c):
-    screen(s, c, DESK)
-    c.rect(8, 6, 32, 21, s.line(gi.GREY[1]))    # a window
-    c.rect(9, 7, 31, 9, s.ramp(*gi.BLUE)(9, 7, 31, 9))
-    c.rect(9, 10, 31, 20, s.ramp(*gi.PAPER)(9, 10, 31, 20))
-    for y, x1 in ((12, 27), (15, 23), (18, 26)):
-        c.line(12, y, x1, y, gi.TEXT)
+    knob(s, c, 20.5, 18.5, 18.05, 7.5)
+
+
+def wheel(s, c, cx, cy, r, colours, edge):
+    """ a cog wheel with eight teeth, seen from the front """
+    def solid(x, y):
+        d, turn = math.hypot(x - cx, y - cy), math.atan2(y - cy, x - cx)
+        if d <= r * 0.74:
+            return d >= r * 0.33
+        turn -= round(turn / (math.pi / 4)) * math.pi / 4       # from the middle of the next tooth
+        return d * math.cos(turn) <= r + 0.1 and abs(d * math.sin(turn)) <= 2.1
+    box = int(cx - r), int(cy - r), int(cx + r), int(cy + r)
+    body = {(x, y) for x in range(box[0] - 2, box[2] + 3) for y in range(box[1] - 2, box[3] + 3) if solid(x, y)}
+    for x, y in body:
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in body:
+                c.put(x + a, y + b, edge)
+    shade = s.ramp(*colours)(*box)
+    for x, y in body:                           # light on the upper edges
+        c.put(x, y, WHITE if (x, y - 1) not in body and y < cy else shade(x, y))
 
 
 def m_prefs(s, c):
-    screen(s, c, gi.PAPER)
-    for y, x, col in ((8, 26, gi.RED), (14, 10, gi.GREEN), (20, 18, gi.BLUE)):
-        c.rect(6, y, 35, y + 1, s.line(gi.GREY[1]))
-        c.rect(x, y - 2, x + 6, y + 3, s.line(col[1]))
-        c.rect(x + 1, y - 1, x + 5, y + 2, s.ramp(*col)(x, y - 2, x + 6, y + 3))
+    knob(s, c, 16.5, 16.5, 16.05, 6.5)
+    wheel(s, c, 29.5, 26.5, 9.6, ((255, 224, 120), (226, 146, 36)), (92, 56, 10))
 
 
 def m_appdb(s, c):
