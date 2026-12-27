@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Intellifont
+Comment=Install outline fonts
+Comment[deutsch]=Vektorschriften installieren
+Exec=SYS:System/Intellifont
+TryExec=SYS:System/Intellifont
+Categories=System;

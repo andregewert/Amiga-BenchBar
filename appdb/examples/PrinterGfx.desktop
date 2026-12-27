@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PrinterGfx
+Name[deutsch]=Grafikdruck
+Comment=Printing of graphics
+Comment[deutsch]=Drucken von Grafiken
+Exec=SYS:Prefs/PrinterGfx
+TryExec=SYS:Prefs/PrinterGfx
+Categories=Settings;

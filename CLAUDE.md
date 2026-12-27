@@ -66,7 +66,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/quick.c/.h` | Schnellstart ändern (`appdb_quick()`): schreibt die Plätze in die Desktop-Dateien |
 | `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
 | `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten; Suche nach Name und Kategorie (portabel); eigener Katalog |
-| `appdb/examples/*.desktop` | Beispiele, `make` kopiert sie nach `bin/Applications/` |
+| `appdb/examples/*.desktop` | Standardumfang: Programme von AmigaOS 3.2 mit eigenem Icon und Fenster, ohne Commodities; Vorgaben für den Schnellstart. `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |
 | `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nach `bin/Applets/` und im Archiv nach `Developer/Examples`; ebenso `Symbol.rexx` für den ARexx-Port |

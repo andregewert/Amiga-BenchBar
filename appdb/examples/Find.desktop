@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Find
+Name[deutsch]=Suchen
+Comment=Search for files
+Comment[deutsch]=Dateien suchen
+Exec=SYS:System/Find
+TryExec=SYS:System/Find
+Categories=System;

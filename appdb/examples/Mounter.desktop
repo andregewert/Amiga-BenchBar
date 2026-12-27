@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Mounter
+Comment=Mount partitions
+Comment[deutsch]=Partitionen anmelden
+Exec=SYS:System/Mounter
+TryExec=SYS:System/Mounter
+Categories=System;

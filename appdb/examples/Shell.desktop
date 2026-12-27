@@ -8,3 +8,5 @@ Exec=NewShell
 Categories=System;TerminalEmulator;
 X-Amiga-Launch=Shell
 X-Amiga-WindowTitle=AmigaShell#?
+X-Amiga-QuickLaunch=true
+X-Amiga-QuickLaunchPosition=1

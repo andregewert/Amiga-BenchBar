@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Asl
+Name[deutsch]=ASL
+Comment=File, font and screen mode requesters
+Comment[deutsch]=Dialoge für Dateien, Schriften und Bildschirmmodi
+Exec=SYS:Prefs/Asl
+TryExec=SYS:Prefs/Asl
+Categories=Settings;

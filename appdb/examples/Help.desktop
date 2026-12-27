@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Help
+Name[deutsch]=Hilfe
+Comment=Documentation of the Workbench
+Comment[deutsch]=Dokumentation der Workbench
+Exec=SYS:System/Help
+TryExec=SYS:System/Help
+Categories=Utility;

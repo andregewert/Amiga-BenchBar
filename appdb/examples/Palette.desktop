@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Palette
+Name[deutsch]=Farben
+Comment=Colours of the Workbench
+Comment[deutsch]=Farben der Workbench
+Exec=SYS:Prefs/Palette
+TryExec=SYS:Prefs/Palette
+Categories=Settings;

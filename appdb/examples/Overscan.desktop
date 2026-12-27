@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Overscan
+Name[deutsch]=Randbereich
+Comment=Size and position of the display
+Comment[deutsch]=Größe und Lage des Bildes
+Exec=SYS:Prefs/Overscan
+TryExec=SYS:Prefs/Overscan
+Categories=Settings;

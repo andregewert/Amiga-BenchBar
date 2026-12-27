@@ -6,3 +6,5 @@ Comment[deutsch]=Texteditor
 Exec=SYS:Tools/TextEdit
 TryExec=SYS:Tools/TextEdit
 Categories=Utility;TextEditor;
+X-Amiga-QuickLaunch=true
+X-Amiga-QuickLaunchPosition=2

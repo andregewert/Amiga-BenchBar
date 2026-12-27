@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WBPattern
+Name[deutsch]=Workbench-Muster
+Comment=Backgrounds of Workbench and windows
+Comment[deutsch]=Hintergrund von Workbench und Fenstern
+Exec=SYS:Prefs/WBPattern
+TryExec=SYS:Prefs/WBPattern
+Categories=Settings;

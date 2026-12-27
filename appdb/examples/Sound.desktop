@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sound
+Comment=Signal of the system
+Comment[deutsch]=Signalton des Systems
+Exec=SYS:Prefs/Sound
+TryExec=SYS:Prefs/Sound
+Categories=Settings;

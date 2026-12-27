@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=KeyShow
+Name[deutsch]=Tastaturbelegung
+Comment=Show the keymap
+Comment[deutsch]=Tastaturbelegung anzeigen
+Exec=SYS:Tools/KeyShow
+TryExec=SYS:Tools/KeyShow
+Categories=Utility;

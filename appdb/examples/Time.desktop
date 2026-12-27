@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Time
+Name[deutsch]=Zeit
+Comment=Date and time
+Comment[deutsch]=Datum und Uhrzeit
+Exec=SYS:Prefs/Time
+TryExec=SYS:Prefs/Time
+Categories=Settings;

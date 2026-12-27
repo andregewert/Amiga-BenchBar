@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DefaultIcons
+Name[deutsch]=Standardpiktogramme
+Comment=Icons for files without one of their own
+Comment[deutsch]=Piktogramme für Dateien ohne eigenes
+Exec=SYS:Prefs/DefaultIcons
+TryExec=SYS:Prefs/DefaultIcons
+Categories=Settings;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PrinterPS
+Name[deutsch]=PostScript-Drucker
+Comment=PostScript printers
+Comment[deutsch]=PostScript-Drucker
+Exec=SYS:Prefs/PrinterPS
+TryExec=SYS:Prefs/PrinterPS
+Categories=Settings;

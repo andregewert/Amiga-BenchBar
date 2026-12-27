@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=HDToolBox
+Comment=Set up and partition hard disks
+Comment[deutsch]=Festplatten einrichten und partitionieren
+Exec=SYS:Tools/HDToolBox
+TryExec=SYS:Tools/HDToolBox
+Categories=System;

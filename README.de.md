@@ -150,7 +150,9 @@ Jede gespeicherte Änderung der Datei ist sofort zu sehen.
 
 Die Programme stehen als `.desktop`-Dateien in `SYS:S/Applications`, angelehnt an den
 [Standard von freedesktop.org](https://specifications.freedesktop.org/desktop-entry/latest/).
-Beispiele für Programme von AmigaOS 3.2 liegen im Archiv in `Applications`, einfach dorthin kopieren.
+Für die Voreinsteller und die Programme aus `System`, `Tools` und `Utilities` von AmigaOS 3.2 liegen sie im
+Archiv in `Applications`, einfach dorthin kopieren (der Installer erledigt das). Nicht dabei sind Commodities
+und Programme ohne eigenes Fenster. Was nicht installiert ist, erscheint nicht im Menü.
 
 Am einfachsten geht das mit **AppDbEditor**: das Icon des Programms von der Workbench auf das Fenster
 ziehen (oder „Hinzufügen...“ wählen), Name und Kategorie angeben, fertig. Auch Projekt-Icons gehen.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Printer
+Name[deutsch]=Drucker
+Comment=Printer driver and paper
+Comment[deutsch]=Druckertreiber und Papier
+Exec=SYS:Prefs/Printer
+TryExec=SYS:Prefs/Printer
+Categories=Settings;

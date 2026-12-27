@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Font
+Name[deutsch]=Zeichensatz
+Comment=Fonts of Workbench and screens
+Comment[deutsch]=Schriften von Workbench und Bildschirmen
+Exec=SYS:Prefs/Font
+TryExec=SYS:Prefs/Font
+Categories=Settings;

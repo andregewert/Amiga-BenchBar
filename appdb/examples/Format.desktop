@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Format
+Name[deutsch]=Formatieren
+Comment=Format disks and partitions
+Comment[deutsch]=Disketten und Partitionen formatieren
+Exec=SYS:System/Format
+TryExec=SYS:System/Format
+Categories=System;

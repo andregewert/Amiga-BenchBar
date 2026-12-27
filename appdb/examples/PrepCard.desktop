@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PrepCard
+Comment=Set up PCMCIA memory cards
+Comment[deutsch]=PCMCIA-Speicherkarten einrichten
+Exec=SYS:Tools/PrepCard
+TryExec=SYS:Tools/PrepCard
+Categories=System;

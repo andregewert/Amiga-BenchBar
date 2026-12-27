@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Serial
+Name[deutsch]=Seriell
+Comment=Serial port
+Comment[deutsch]=Serielle Schnittstelle
+Exec=SYS:Prefs/Serial
+TryExec=SYS:Prefs/Serial
+Categories=Settings;

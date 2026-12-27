@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Workbench
+Comment=Behaviour of the Workbench
+Comment[deutsch]=Verhalten der Workbench
+Exec=SYS:Prefs/Workbench
+TryExec=SYS:Prefs/Workbench
+Categories=Settings;

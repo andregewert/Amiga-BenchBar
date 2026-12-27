@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ReAction
+Comment=Look of ReAction windows
+Comment[deutsch]=Aussehen von ReAction-Fenstern
+Exec=SYS:Prefs/ReAction
+TryExec=SYS:Prefs/ReAction
+Categories=Settings;

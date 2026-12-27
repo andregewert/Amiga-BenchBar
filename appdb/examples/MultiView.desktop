@@ -6,3 +6,5 @@ Comment[deutsch]=Betrachter für Texte, Bilder und Klänge
 Exec=SYS:Utilities/MultiView
 TryExec=SYS:Utilities/MultiView
 Categories=Utility;Viewer;
+X-Amiga-QuickLaunch=true
+X-Amiga-QuickLaunchPosition=3

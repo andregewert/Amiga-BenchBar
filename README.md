@@ -146,8 +146,10 @@ Every change of the file is visible as soon as it is saved.
 ## Start menu and AppDb
 
 The applications are `.desktop` files in `SYS:S/Applications`, modelled on the
-[freedesktop.org standard](https://specifications.freedesktop.org/desktop-entry/latest/). Examples
-for programs of AmigaOS 3.2 are in `Applications` in the archive, just copy them there.
+[freedesktop.org standard](https://specifications.freedesktop.org/desktop-entry/latest/). Those
+for the preferences and the programs in `System`, `Tools` and `Utilities` of AmigaOS 3.2 are in the drawer
+`Applications` of the archive, just copy them there (the installer does that). Commodities and programs
+without a window of their own are left out. What is not installed does not appear in the menu.
 
 The easiest way is **AppDbEditor**: drag the icon of the program from the Workbench onto the window (or
 use "Add..."), enter its name and category, done. Project icons work, too. In the dialog an icon that
