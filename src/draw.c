@@ -142,11 +142,18 @@ static LONG theme_pen(Canvas *c, long rgb, LONG standard)
 /**
  * @brief The element that is visible through one without an area of its own.
  * @param e The element.
- * @return The bar, the menu or the context menu.
+ * @return The bar, the menu, the context menu or the window switcher.
  */
 static int behind(int e)
 {
-    return e == EL_CONTEXT_SELECTED ? EL_CONTEXT : e == EL_SELECTED || e == EL_SEARCH ? EL_MENU : EL_BAR;
+    switch (e) {
+    case EL_CONTEXT_SELECTED: return EL_CONTEXT;
+    case EL_SWITCHER_SELECTED: return EL_SWITCHER;
+    case EL_SELECTED:
+    case EL_SEARCH:
+    case EL_SWITCHER: return EL_MENU;
+    }
+    return EL_BAR;
 }
 
 /**
@@ -160,9 +167,11 @@ static const Pattern *pattern_of(const Canvas *c, int e)
     const Pattern *p;
 
     if (e == EL_SEARCH && c->search_pattern.bitmap) return &c->search_pattern;
-    if (c->theme.look[e].color[COL_BACK] == THEME_NONE) e = behind(e);
+    /* the chosen window in the switcher, that itself, the menu */
+    while (c->theme.look[e].color[COL_BACK] == THEME_NONE) e = behind(e);
     if (c->tint[e].bitmap) return &c->tint[e];
-    if (c->ground && c->ground->bitmap && (e == EL_MENU || e == EL_CONTEXT)) return c->ground;
+    if (c->ground && c->ground->bitmap && (e == EL_MENU || e == EL_CONTEXT || e == EL_SWITCHER))
+        return c->ground;
     p = e == EL_BAR ? &c->bar_pattern : e == EL_MENU ? &c->menu_pattern : NULL;
     return p && p->bitmap ? p : NULL;
 }
@@ -179,9 +188,11 @@ static const Pattern *pattern_of(const Canvas *c, int e)
  */
 static BOOL over_picture(const Canvas *c, int e)
 {
-    e = behind(e);
-    return c->mixing && ((e == EL_BAR && c->theme.bar_pattern[0]) ||
-                         (e == EL_MENU && c->theme.menu_pattern[0]) || c->theme.look[e].opacity < 100);
+    const ThemeLook *look = &c->theme.look[e = behind(e)];
+
+    return c->mixing && ((e == EL_BAR && c->theme.bar_pattern[0]) || look->opacity < 100 ||
+                         ((e == EL_MENU || (e == EL_SWITCHER && look->color[COL_BACK] == THEME_NONE)) &&
+                          c->theme.menu_pattern[0]));
 }
 
 /**
@@ -194,7 +205,7 @@ static BOOL translucent(const Canvas *c, int e)
 {
     const ThemeLook *look = &c->theme.look[e];
 
-    return look->opacity < 100 && e != EL_MENU && e != EL_CONTEXT && look->color[COL_BACK] != THEME_NONE;
+    return look->opacity < 100 && e != EL_MENU && e != EL_CONTEXT && e != EL_SWITCHER && look->color[COL_BACK] != THEME_NONE;
 }
 
 /**
@@ -237,7 +248,7 @@ static void make_tints(Canvas *c)
     int e;
 
     if (!c->mixing) return;
-    for (e = EL_START; e < EL_SECTIONS; e++) {
+    for (e = EL_START; e < EL_COUNT; e++) {
         const ThemeLook *look = &c->theme.look[e];
         const Pattern *p = behind(e) == EL_BAR ? &c->bar_pattern : &c->menu_pattern;
 
@@ -297,6 +308,7 @@ static void find_pens(Canvas *c)
             if (warning < 0) pen[COL_TEXT] = pens[FILLTEXTPEN];
             break;
         case EL_SELECTED:
+        case EL_SWITCHER_SELECTED:
             pen[COL_BACK] = pens[FILLPEN];
             pen[COL_TEXT] = pens[FILLTEXTPEN];
             break;
@@ -541,7 +553,7 @@ static void fill_box(const Canvas *c, struct RastPort *rp, const Box *b, int e)
 
     /* a row in a translucent menu: small, and the picture behind it is a new one each time */
     if (c->ground && c->ground->bitmap && translucent(c, e) &&
-        (e == EL_SELECTED || e == EL_CONTEXT_SELECTED || (e == EL_SEARCH && !c->search_pattern.bitmap)) &&
+        (e == EL_SELECTED || e == EL_CONTEXT_SELECTED || e == EL_SWITCHER_SELECTED || (e == EL_SEARCH && !c->search_pattern.bitmap)) &&
         tint_copy(c->ground->bitmap, b->x, b->y, rp, b->x, b->y, b->w, b->h, back_color(c, e),
                   c->theme.look[e].opacity))
         return;
@@ -947,6 +959,13 @@ static void draw_marker(const Canvas *c, struct RastPort *rp, const Box *b, int 
     }
 }
 
+int draw_window_icon(const BarState *s, const WinEntry *entry)
+{
+    if (entry->app >= 0) return entry->app;
+    if (!entry->picture || (entry->picture <= ICON_PROGRAM(0) && !s->programs)) return ICON_MOTIF(MOTIF_WINDOW);
+    return entry->picture;
+}
+
 /**
  * @brief Draw the button of a window or of several ones.
  *
@@ -965,7 +984,7 @@ static void draw_window_button(Canvas *c, struct RastPort *rp, const Box *b, int
     const WinEntry *entry = &s->windows.entry[s->groups.first[k]];
     BOOL number = s->groups.size[k] > 1 && c->theme.badge_visible;
     BOOL active = FALSE, hidden = TRUE, urgent = FALSE, flat;
-    int count = s->groups.size[k], picture, size = c->theme.bar_icon;
+    int count = s->groups.size[k], size = c->theme.bar_icon;
     int frame, e, i;
     Box rest = *b;
     Badge badge;
@@ -982,19 +1001,17 @@ static void draw_window_button(Canvas *c, struct RastPort *rp, const Box *b, int
         if (!entry[i].hidden) hidden = FALSE;
         if (entry[i].urgent) urgent = TRUE;
     }
-    picture = entry->picture;
     flat = hidden && !down;
     e = frame = active ? EL_ACTIVE : flat ? EL_HIDDEN : EL_BUTTON;
     if (urgent && s->flash && !active) e = EL_ALERT;
     fill_box(c, rp, b, e);
     draw_frame(c, rp, b, flat ? frame : e, down || active);
     if (active && c->dither) draw_dither(c, rp, b);
-    if (!picture || (picture <= ICON_PROGRAM(0) && !s->programs)) picture = ICON_MOTIF(MOTIF_WINDOW);
     if (number) badge_make(&badge, count, size >= 24, &c->theme);
     /* without an icon the number stands at the right */
     if (number && s->content == CONTENT_TEXT) rest.w -= badge.width + 2;
     if (marked) draw_marker(c, rp, b, s->content, e);
-    draw_content(c, rp, &rest, s->content, entry->app >= 0 ? entry->app : picture, s->label[k], e, FALSE, down);
+    draw_content(c, rp, &rest, s->content, draw_window_icon(s, entry), s->label[k], e, FALSE, down);
     /* the frame stays free */
     if (number && b->w > badge.width + 4 && b->h > badge.height + 2) {
         int x = b->x + (s->content == CONTENT_TEXT ? b->w - 4 :
@@ -1276,6 +1293,45 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         RectFill(rp, c->border, b.y, win->Width - c->border - 1, b.y + b.h - 1);
         SetAfPt(rp, NULL, 0);
     }
+}
+
+int draw_switch_width(Canvas *c, const char *text)
+{
+    return draw_mark_width(c) + text_width(c, EL_SWITCHER, text) + 2 * c->theme.look[EL_SWITCHER].pad_x;
+}
+
+void draw_switch_icon(Canvas *c, struct Window *win, const Box *place, int icon, int flags)
+{
+    struct RastPort *rp = win->RPort;
+    int e = flags & ROW_ACTIVE ? EL_SWITCHER_SELECTED : flags & ROW_ALERT ? EL_ALERT : EL_SWITCHER;
+    int space = (place->w - SWITCH_ICON) / 2;
+    Box b = *place;
+
+    b.x += c->border;
+    b.y += c->border;
+    c->ground = (const Pattern *)win->UserData;
+    fill_box(c, rp, &b, e);
+    if (flags & ROW_HIDDEN) draw_frame(c, rp, &b, EL_HIDDEN, FALSE);
+    else if (e != EL_SWITCHER) draw_frame(c, rp, &b, e, FALSE);
+    icons_draw(rp, b.x + space, b.y + space, SWITCH_ICON, icon, icon_back(c, e));
+}
+
+void draw_switch_title(Canvas *c, struct Window *win, const Box *place, const char *text, int flags)
+{
+    struct RastPort *rp = win->RPort;
+    int width = draw_switch_width(c, text);
+    Box b = *place;
+
+    b.x += c->border;
+    b.y += c->border;
+    c->ground = (const Pattern *)win->UserData;
+    fill_box(c, rp, &b, EL_SWITCHER);
+    if (width < b.w) {
+        b.x += (b.w - width) / 2;
+        b.w = width;
+    }
+    draw_mark(c, rp, &b, EL_SWITCHER, flags);
+    draw_label(c, rp, &b, text, EL_SWITCHER, FALSE, 0);
 }
 
 void draw_search_field(Canvas *c, struct Window *win, const char *text, int cursor, int height)

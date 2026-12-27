@@ -12,20 +12,20 @@
 static const char *const sections[EL_SECTIONS] = {
     "Bar", "StartButton", "WindowButton", "ActiveButton", "HiddenButton", "AlertButton", "Clock",
     "Menu", "MenuSelected", "SearchField", "ContextMenu", "Hint", "Badge",
-    "QuickLaunch", "Marker"
+    "QuickLaunch", "Marker", "Switcher"
 };
 
 /** The element that has what another one lacks, or UNSET. */
 static const signed char parents[EL_SECTIONS] = {
     UNSET, EL_BAR, EL_BAR, EL_BUTTON, EL_BUTTON, EL_BUTTON, EL_BAR, EL_BAR, EL_MENU, EL_MENU,
-    UNSET, UNSET, UNSET, EL_BAR, UNSET
+    UNSET, UNSET, UNSET, EL_BAR, UNSET, EL_MENU
 };
 
 /** The frames without a theme, UNSET: that of the parent. */
 static const signed char frames[EL_SECTIONS] = {
     FRAME_RAISED, FRAME_RAISED, FRAME_RAISED, UNSET, FRAME_FLAT, UNSET, FRAME_RAISED,
     FRAME_RAISED, FRAME_NONE, FRAME_RAISED, FRAME_FLAT, FRAME_FLAT, FRAME_NONE,
-    FRAME_NONE, FRAME_NONE
+    FRAME_NONE, FRAME_NONE, UNSET
 };
 
 /** The keys for the colours, in the order of enum ThemeColor. */
@@ -370,6 +370,11 @@ static void complete(Theme *t, int e)
         look->color[COL_BACK] = THEME_NONE;
     /* the icons lie on the bar */
     if (e == EL_QUICK && look->color[COL_BACK] == THEME_SCREEN) look->color[COL_BACK] = THEME_NONE;
+    /* the switcher has the pattern of the menu; how opaque that is belongs to it */
+    if (e == EL_SWITCHER && !own) {
+        look->color[COL_BACK] = t->menu_pattern[0] ? THEME_NONE : THEME_SCREEN;
+        if (look->opacity == UNSET) look->opacity = parent->opacity;
+    }
     if (look->opacity == UNSET) {
         /* the opacity comes from where the colour comes from */
         look->opacity = parent && look->color[COL_BACK] == THEME_SCREEN && e != EL_SELECTED &&
@@ -422,6 +427,7 @@ void theme_parse(const char *text, Theme *t)
         chosen->color[COL_BACK] = context->color[COL_TEXT];
         chosen->color[COL_TEXT] = context->color[COL_BACK];
     }
+    t->look[EL_SWITCHER_SELECTED] = t->look[EL_SELECTED];
     /* not before: an effect that is given counts more than an edge that is not */
     for (e = 0; e < EL_COUNT; e++) {
         if (t->look[e].color[COL_EFFECT] == THEME_SCREEN)

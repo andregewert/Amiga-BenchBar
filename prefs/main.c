@@ -156,6 +156,7 @@ enum GadgetId {
     ID_COUNT,       /**< their number */
     ID_KEY,         /**< key of the menu */
     ID_WINDOWKEY,   /**< key for the next window */
+    ID_SWITCHER,    /**< that key shows all windows */
     ID_CLOCK,       /**< clock */
     ID_DATE,        /**< date in the clock */
     ID_SAVE,        /**< Save */
@@ -197,6 +198,7 @@ static Object *menu_icons;      /**< choice: icons in the menu */
 static Object *recent;          /**< checkbox: recent applications in the menu */
 static Object *recent_count;    /**< number: how many, disabled without them */
 static Object *menu_key;        /**< text: key of the menu */
+static Object *switcher;        /**< checkbox: this key shows all windows while it is held down */
 static Object *window_key;      /**< text: key for the next window */
 static Object *clock_on;        /**< checkbox: clock */
 static Object *clock_date;      /**< checkbox: date in the clock, disabled without clock */
@@ -736,6 +738,7 @@ static Object *build(const Settings *s)
     if (recent_count) SetAttrs(recent_count, GA_Disabled, !s->recent, TAG_DONE);
     menu_key = key_field(ID_KEY, s->menu_key);
     window_key = key_field(ID_WINDOWKEY, s->window_key);
+    switcher = checkbox(ID_SWITCHER, MSG_SWITCHER, s->switcher != 0);
     clock_on = checkbox(ID_CLOCK, MSG_CLOCK, s->clock != 0);
     clock_date = checkbox(ID_DATE, MSG_CLOCKDATE, s->clock_date != 0);
     if (clock_date) SetAttrs(clock_date, GA_Disabled, !s->clock, TAG_DONE);
@@ -762,6 +765,7 @@ static Object *build(const Settings *s)
             ROW(program_icons),
             ROW(halves(clock_on, clock_date)),
             LABELLED_ROW(window_key, MSG_WINDOWKEY),
+            ROW(switcher),
             LABELLED_ROW(halves(interval, filler()), MSG_INTERVAL),
             LAYOUT_AddChild, (ULONG)filler(),
             TAG_DONE),
@@ -994,6 +998,7 @@ static BOOL store(BOOL permanent)
     s.symbols = get(symbols, CHECKBOX_Checked) != 0;
     s.program_icons = get(program_icons, CHECKBOX_Checked) != 0;
     s.attention = get(attention, CHECKBOX_Checked) != 0;
+    s.switcher = get(switcher, CHECKBOX_Checked) != 0;
     s.hints = get(hints, CHECKBOX_Checked) != 0;
     s.menu_icons = get_switch(menu_icons);
     s.recent = get(recent, CHECKBOX_Checked) != 0;

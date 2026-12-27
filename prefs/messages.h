@@ -25,50 +25,51 @@
 #define MSG_RECENT                   20
 #define MSG_RECENTCOUNT              21
 #define MSG_WINDOWKEY                22
-#define MSG_QUICK                    23
-#define MSG_AUTOHIDE                 24
-#define MSG_FONT                     25
-#define MSG_ASL_FONT                 26
-#define MSG_SYMBOLS                  27
-#define MSG_ATTENTION                28
-#define MSG_CONTENT                  29
-#define MSG_CONTENT_BOTH             30
-#define MSG_CONTENT_ICONS            31
-#define MSG_CONTENT_TEXT             32
-#define MSG_BARWIDTH                 33
-#define MSG_POSITION                 34
-#define MSG_POSITION_LEFT            35
-#define MSG_POSITION_CENTER          36
-#define MSG_POSITION_RIGHT           37
-#define MSG_THEME                    38
-#define MSG_ASL_THEME                39
-#define MSG_AS_THEME                 40
-#define MSG_YES                      41
-#define MSG_NO                       42
-#define MSG_FONT_SCREEN              43
-#define MSG_FONT_OWN                 44
-#define MSG_OWN_VALUE                45
-#define MSG_THEME_NONE               46
-#define MSG_THEME_FILE               47
-#define MSG_PAGE_APPLETS             48
-#define MSG_NOTFOUND                 49
-#define MSG_NOAPPLETS                50
-#define MSG_UP                       51
-#define MSG_DOWN                     52
-#define MSG_AUTOMATIC                53
-#define MSG_PROGRAMICONS             54
-#define MSG_GROUPING                 55
-#define MSG_GROUPING_NEVER           56
-#define MSG_GROUPING_FULL            57
-#define MSG_GROUPING_ALWAYS          58
-#define MSG_PAGE_ABOUT               59
-#define MSG_SUBTITLE                 60
-#define MSG_VERSION                  61
-#define MSG_LICENSE                  62
-#define MSG_QUICK_OFF                63
-#define MSG_QUICK_AREA               64
-#define MSG_QUICK_MERGED             65
-#define MSG_COUNT                    66
+#define MSG_SWITCHER                 23
+#define MSG_QUICK                    24
+#define MSG_AUTOHIDE                 25
+#define MSG_FONT                     26
+#define MSG_ASL_FONT                 27
+#define MSG_SYMBOLS                  28
+#define MSG_ATTENTION                29
+#define MSG_CONTENT                  30
+#define MSG_CONTENT_BOTH             31
+#define MSG_CONTENT_ICONS            32
+#define MSG_CONTENT_TEXT             33
+#define MSG_BARWIDTH                 34
+#define MSG_POSITION                 35
+#define MSG_POSITION_LEFT            36
+#define MSG_POSITION_CENTER          37
+#define MSG_POSITION_RIGHT           38
+#define MSG_THEME                    39
+#define MSG_ASL_THEME                40
+#define MSG_AS_THEME                 41
+#define MSG_YES                      42
+#define MSG_NO                       43
+#define MSG_FONT_SCREEN              44
+#define MSG_FONT_OWN                 45
+#define MSG_OWN_VALUE                46
+#define MSG_THEME_NONE               47
+#define MSG_THEME_FILE               48
+#define MSG_PAGE_APPLETS             49
+#define MSG_NOTFOUND                 50
+#define MSG_NOAPPLETS                51
+#define MSG_UP                       52
+#define MSG_DOWN                     53
+#define MSG_AUTOMATIC                54
+#define MSG_PROGRAMICONS             55
+#define MSG_GROUPING                 56
+#define MSG_GROUPING_NEVER           57
+#define MSG_GROUPING_FULL            58
+#define MSG_GROUPING_ALWAYS          59
+#define MSG_PAGE_ABOUT               60
+#define MSG_SUBTITLE                 61
+#define MSG_VERSION                  62
+#define MSG_LICENSE                  63
+#define MSG_QUICK_OFF                64
+#define MSG_QUICK_AREA               65
+#define MSG_QUICK_MERGED             66
+#define MSG_COUNT                    67
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -96,6 +97,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "_Recently used programs",
     "_Number of them ",
     "Ne_xt window with ",
+    "Show all windows with large icons meanwhile",
     "_Quick launch ",
     "Hide _automatically",
     "F_ont ",

@@ -132,7 +132,8 @@ Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, in
     Backdrop *b;
     int i;
 
-    if (!c->mixing || (c->theme.look[EL_MENU].opacity == 100 && c->theme.look[EL_CONTEXT].opacity == 100))
+    if (!c->mixing || (c->theme.look[EL_MENU].opacity == 100 && c->theme.look[EL_CONTEXT].opacity == 100 &&
+                       c->theme.look[EL_SWITCHER].opacity == 100))
         return NULL;
     if (left < 0 || top < 0 || width < 1 || height < 1 ||
         left + width > screen->Width || top + height > screen->Height)

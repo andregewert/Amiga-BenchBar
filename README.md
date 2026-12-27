@@ -13,7 +13,9 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   AppDbEditor, settings and quit
 - Windows of the same program can share a button that shows their number, always or only when space is
   short; a click opens the list of the windows, right click shows, hides or closes all of them
-- Key for switching from window to window (default Ctrl-Tab, backwards with Shift)
+- Key for switching from window to window (default Ctrl-Tab, backwards with Shift). While Ctrl is held
+  down, all windows are shown with large icons; releasing it or a click switches, Esc cancels (can be
+  switched off)
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
   cursor keys, Return and Esc
 - Search in the start menu: just start typing; it finds applications of all categories, Return starts
@@ -118,6 +120,7 @@ Interval=250
 | `ClockDate` | date in the clock | `no` |
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
 | `WindowKey` | key that activates the next visible window, with Shift the previous one; written as `MenuKey` | `ctrl tab` |
+| `Switcher` | while the qualifier of `WindowKey` is held down, all windows are shown with large icons, hidden ones too | `yes` |
 | `Hints` | hints when the mouse rests on a window button or the clock | `yes` |
 | `QuickLaunch` | quick launch: `yes` (beside the start button), `merged` (among the windows: a click starts the program, then its window takes that place) or `no` | `theme` (`yes`) |
 | `Symbols` | symbols of other programs beside the clock; without them the bar starts no applets, either | `yes` |

@@ -8,6 +8,7 @@
  */
 #include <exec/types.h>
 #include <exec/ports.h>
+#include <devices/input.h>
 #include <devices/inputevent.h>
 #include <intuition/intuition.h>
 #include <intuition/intuitionbase.h>
@@ -16,6 +17,7 @@
 
 #include <proto/commodities.h>
 #include <proto/exec.h>
+#include <proto/input.h>
 #include <proto/intuition.h>
 #include <clib/alib_protos.h>
 
@@ -24,6 +26,14 @@
 #include "commodity.h"
 
 struct Library *CxBase = NULL;      /**< commodities.library or NULL */
+
+#define ALTS   (IEQUALIFIER_LALT | IEQUALIFIER_RALT)        /**< both Alt keys */
+#define SHIFTS (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)    /**< both Shift keys */
+#define KEY_QUALIFIERS 0x60     /**< raw code of the first of the eight qualifier keys */
+
+struct Device *InputBase = NULL;    /**< input.device for PeekQualifier(), or NULL */
+static struct IORequest *input;     /**< keeps it open */
+static UWORD qualifiers;            /**< what is held down for the next window, 0: nothing */
 
 static struct MsgPort *port;        /**< messages of Exchange */
 static CxObj *broker;               /**< our broker */
@@ -41,10 +51,13 @@ static volatile WORD click_x;       /**< position of the click in the bar */
 static volatile WORD click_y;       /**< position of the click in the bar */
 static volatile BOOL click_shift;   /**< whether Shift was held down then */
 static volatile BOOL clicked;       /**< whether a click has to be reported */
+static volatile BOOL holding;       /**< whether released qualifiers are reported */
+static volatile BOOL released;      /**< whether one has to be reported */
 static BOOL swallow_up;             /**< whether releasing the button is taken out, too */
 
 /**
- * @brief Take clicks with the right button over the bar out of the input.
+ * @brief Take clicks with the right button over the bar out of the input, notice
+ *        released qualifiers.
  *
  * Runs in the task of input.device, called with its arguments on the stack.
  *
@@ -57,9 +70,13 @@ static void filter_input(CxMsg *msg, CxObj *obj)
     const struct Screen *s = screen;
     WORD x, y;
 
-    if (CxMsgType(msg) != CXM_IEVENT || !(ie = CxMsgData(msg)) ||
-        ie->ie_Class != IECLASS_RAWMOUSE)
-        return;
+    if (CxMsgType(msg) != CXM_IEVENT || !(ie = CxMsgData(msg))) return;
+    if (holding && ie->ie_Class == IECLASS_RAWKEY &&
+        (ie->ie_Code & ~7) == (KEY_QUALIFIERS | IECODE_UP_PREFIX)) {
+        released = TRUE;
+        Signal(task, 1UL << click_bit);
+    }
+    if (ie->ie_Class != IECLASS_RAWMOUSE) return;
     if (ie->ie_Code == (IECODE_RBUTTON | IECODE_UP_PREFIX)) {
         if (swallow_up) DisposeCxMsg(msg);
         swallow_up = FALSE;
@@ -88,6 +105,9 @@ void commodity_open(const char *name, const char *title, const char *description
     task = FindTask(NULL);
     if (!(CxBase = OpenLibrary((STRPTR)"commodities.library", 37))) return;
     if (!(port = CreateMsgPort()) || (click_bit = AllocSignal(-1)) == -1) return;
+    if ((input = CreateIORequest(port, sizeof(struct IOStdReq))) &&
+        !OpenDevice((STRPTR)"input.device", 0, input, 0))
+        InputBase = input->io_Device;
     memset(&nb, 0, sizeof nb);
     nb.nb_Version = NB_VERSION;
     nb.nb_Name = (STRPTR)name;
@@ -109,6 +129,10 @@ void commodity_close(void)
     memset(hotkeys, 0, sizeof hotkeys);
     if (click_bit != -1) FreeSignal(click_bit);
     click_bit = -1;
+    if (InputBase) CloseDevice(input);
+    InputBase = NULL;
+    if (input) DeleteIORequest(input);
+    input = NULL;
     if (port) {
         while ((msg = GetMsg(port))) ReplyMsg(msg);
         DeleteMsgPort(port);
@@ -143,6 +167,7 @@ void commodity_hotkeys(const char *menu, const char *window)
     char back[80];
     IX ix;
 
+    qualifiers = 0;
     if (!broker) return;
     set_key(CXE_MENU, menu);
     set_key(CXE_NEXT, window);
@@ -150,12 +175,28 @@ void commodity_hotkeys(const char *menu, const char *window)
     memset(&ix, 0, sizeof ix);
     ix.ix_Version = IX_VERSION;
     while (*window == ' ') window++;
-    if (*window && strlen(window) < sizeof back - 6 && !ParseIX((STRPTR)window, &ix) &&
-        !(ix.ix_Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))) {
+    if (!*window || ParseIX((STRPTR)window, &ix)) ix.ix_Qualifier = SHIFTS;
+    else {
+        qualifiers = ix.ix_Qualifier & (IEQUALIFIER_CONTROL | IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND | ALTS);
+        if ((ix.ix_QualSame & IXSYM_ALT) && (qualifiers & ALTS)) qualifiers |= ALTS;
+        if (!qualifiers && (ix.ix_Qualifier & SHIFTS)) qualifiers = SHIFTS;
+    }
+    if (strlen(window) < sizeof back - 6 && !(ix.ix_Qualifier & SHIFTS)) {
         strcpy(back, "shift ");
         strcat(back, window);
     }
     set_key(CXE_PREVIOUS, back);
+}
+
+void commodity_hold(BOOL on)
+{
+    holding = on;
+    released = FALSE;
+}
+
+BOOL commodity_held(void)
+{
+    return InputBase && (PeekQualifier() & qualifiers) != 0;
 }
 
 void commodity_watch(const struct Window *win)
@@ -198,6 +239,11 @@ CxEvent commodity_next(int *x, int *y)
         if (id == CXCMD_KILL) return CXE_QUIT;
         if (id == CXCMD_ENABLE) ActivateCxObj(broker, TRUE);
         else if (id == CXCMD_DISABLE) ActivateCxObj(broker, FALSE);
+    }
+    /* after the keys that were pressed before */
+    if (released) {
+        released = FALSE;
+        return CXE_RELEASED;
     }
     return CXE_NONE;
 }

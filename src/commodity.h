@@ -20,6 +20,7 @@ typedef enum CxEvent {
     CXE_MENU,       /**< the key of the start menu was pressed */
     CXE_NEXT,       /**< the key for the next window was pressed */
     CXE_PREVIOUS,   /**< the same key with Shift */
+    CXE_RELEASED,   /**< a qualifier was released, see commodity_hold() */
     CXE_SHIFT_RIGHT,    /**< like #CXE_RIGHT, with Shift held down */
     CXE_QUIT        /**< Exchange ends the program */
 } CxEvent;
@@ -54,6 +55,24 @@ void commodity_watch(const struct Window *win);
  *               one for the previous window, unless it has Shift itself.
  */
 void commodity_hotkeys(const char *menu, const char *window);
+
+/**
+ * @brief Report with #CXE_RELEASED when a qualifier is released, or end that.
+ *
+ * To be switched on before commodity_held() is asked, so that nothing is missed.
+ *
+ * @param on Whether to report it.
+ */
+void commodity_hold(BOOL on);
+
+/**
+ * @brief Test whether the user still holds down the key for the next window.
+ *
+ * Its qualifiers count, except Shift, because that only changes the direction.
+ *
+ * @return TRUE if one is held down; FALSE also if the key has none.
+ */
+BOOL commodity_held(void);
 
 /**
  * @brief The signals of the commodity.

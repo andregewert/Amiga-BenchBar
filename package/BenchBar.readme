@@ -16,7 +16,8 @@ of Windows 95/98. English and German.
    hiding all windows
  - Windows of the same program can share a button, always or only when
    space is short; a click on it lists them
- - Switching from window to window with a key
+ - Switching from window to window with a key; while its qualifier is held
+   down, all windows are shown with large icons
  - Start menu with your applications, sorted by category, and the
    recently used ones at the top; just type to search all of them
  - Quick launch icons beside the start button or merged with the windows;
@@ -87,7 +88,8 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
    Fensters oder zum Verstecken aller Fenster
  - Fenster desselben Programms können sich einen Knopf teilen, immer oder
    nur bei Platzmangel; ein Klick darauf listet sie auf
- - Durchschalten der Fenster mit einer Taste
+ - Durchschalten der Fenster mit einer Taste; bleibt dabei Ctrl gedrückt,
+   erscheinen alle Fenster mit großen Icons
  - Startmenü mit Ihren Programmen, nach Kategorien geordnet, die
    zuletzt benutzten ganz oben; lostippen durchsucht alle
  - Schnellstart-Icons neben dem Startknopf oder zusammengefasst mit den

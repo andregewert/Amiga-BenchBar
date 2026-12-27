@@ -57,17 +57,19 @@ enum State {
  */
 typedef void Pixels;
 
-/** The icon of an application in the sizes for bar and menu; if these are the same, the first one. */
+#define SLOTS 3     /**< number of sizes: bar, menu, #ICON_MAX */
+
+/** The icon of an application in all sizes; of the same ones only the first is used. */
 typedef struct Icon {
-    UBYTE state[2];             /**< enum State */
-    Pixels *pixels[2];          /**< the pixels if it is ready */
+    UBYTE state[SLOTS];         /**< enum State */
+    Pixels *pixels[SLOTS];          /**< the pixels if it is ready */
 } Icon;
 
-/** The icon of a program that is in no list, in the size for the bar. */
+/** The icon of a program that is in no list; the size for the menu is only used if it is #ICON_MAX. */
 typedef struct Program {
     char *file;                 /**< the program (FreeVec()), NULL: not used */
-    UBYTE state;                /**< enum State */
-    Pixels *pixels;             /**< the pixels if it is ready */
+    UBYTE state[SLOTS];         /**< enum State */
+    Pixels *pixels[SLOTS];      /**< the pixels if it is ready */
 } Program;
 
 static Program programs[ICON_PROGRAMS];     /**< see icons_program() */
@@ -75,7 +77,7 @@ static struct Screen *screen;   /**< the screen or NULL */
 static BOOL truecolor;          /**< whether pixels are drawn as ARGB */
 static const AppList *apps;     /**< the applications or NULL */
 static Icon *icons;             /**< one icon per application or NULL */
-static int sizes[2] = { ICON_SIZE, ICON_SIZE };     /**< width and height in bar and menu */
+static int sizes[SLOTS] = { ICON_SIZE, ICON_SIZE, ICON_MAX };   /**< width and height */
 static Argb work[PIXELS];       /**< pixels before convert() */
 static ULONG wanted;            /**< number of icons in state ICON_WANTED */
 static UWORD *pen_map;          /**< pen for each colour of 4 bits per gun */
@@ -85,27 +87,51 @@ static int npens;               /**< their number */
 /**
  * @brief Set the state of a program's icon, and count those to be read.
  * @param p The program; its pixels are freed.
+ * @param slot Which size.
  * @param state enum State.
  */
-static void set_program(Program *p, int state)
+static void set_program(Program *p, int slot, int state)
 {
-    if (p->state == ICON_WANTED) wanted--;
+    if (p->state[slot] == ICON_WANTED) wanted--;
     if (state == ICON_WANTED) wanted++;
-    if (p->pixels) FreeVec(p->pixels);
-    p->pixels = NULL;
-    p->state = state;
+    if (p->pixels[slot]) FreeVec(p->pixels[slot]);
+    p->pixels[slot] = NULL;
+    p->state[slot] = state;
+}
+
+/**
+ * @brief Forget the icon of a program in all sizes.
+ * @param p The program; its file stays known.
+ */
+static void clear_program(Program *p)
+{
+    int slot;
+
+    for (slot = 0; slot < SLOTS; slot++) set_program(p, slot, ICON_UNKNOWN);
+}
+
+/**
+ * @brief Which size it is.
+ * @param size Width and height.
+ * @return The first place in #sizes.
+ */
+static int slot_of(int size)
+{
+    return size == sizes[0] ? 0 : size == sizes[1] ? 1 : 2;
 }
 
 /** @brief Forget all icons and give the pens back; the files of the programs stay known. */
 static void forget(void)
 {
     ULONG i;
+    int slot;
 
-    for (i = 0; i < ICON_PROGRAMS; i++) set_program(&programs[i], ICON_UNKNOWN);
+    for (i = 0; i < ICON_PROGRAMS; i++) clear_program(&programs[i]);
     if (icons) {
         for (i = 0; i < apps->count; i++) {
-            if (icons[i].pixels[0]) FreeVec(icons[i].pixels[0]);
-            if (icons[i].pixels[1]) FreeVec(icons[i].pixels[1]);
+            for (slot = 0; slot < SLOTS; slot++) {
+                if (icons[i].pixels[slot]) FreeVec(icons[i].pixels[slot]);
+            }
         }
         FreeVec(icons);
         icons = NULL;
@@ -171,7 +197,7 @@ int icons_program(const char *file)
     }
     if (place < 0 || !(programs[place].file = AllocVec(strlen(file) + 1, MEMF_ANY))) return 0;
     strcpy(programs[place].file, file);
-    set_program(&programs[place], ICON_WANTED);
+    set_program(&programs[place], 0, ICON_WANTED);
     return ICON_PROGRAM(place);
 }
 
@@ -182,7 +208,7 @@ void icons_programs_used(const int *used, int count)
     for (i = 0; i < ICON_PROGRAMS; i++) {
         for (k = 0; k < count && used[k] != ICON_PROGRAM(i); k++) ;
         if (k < count || !programs[i].file) continue;
-        set_program(&programs[i], ICON_UNKNOWN);
+        clear_program(&programs[i]);
         FreeVec(programs[i].file);
         programs[i].file = NULL;
     }
@@ -516,25 +542,31 @@ int icons_load(void)
     struct Process *self = (struct Process *)FindTask(NULL);
     APTR old_window = self->pr_WindowPtr;
     ULONG count = icons ? apps->count : 0, i, w, h;
-    int slot, result = -1;
+    int slot = 0, result = -1;
 
     if (!wanted) return -1;
     /* a missing volume must not bring up a requester */
     self->pr_WindowPtr = (APTR)-1;
-    for (i = 0; i < count && icons[i].state[0] != ICON_WANTED && icons[i].state[1] != ICON_WANTED; i++) ;
+    for (i = 0; i < count; i++) {
+        for (slot = 0; slot < SLOTS && icons[i].state[slot] != ICON_WANTED; slot++) ;
+        if (slot < SLOTS) break;
+    }
     if (i < count) {
-        slot = icons[i].state[0] != ICON_WANTED;
         wanted--;
         icons[i].pixels[slot] = read_icon(&apps->entry[i], sizes[slot]);
         icons[i].state[slot] = icons[i].pixels[slot] ? ICON_READY : ICON_MISSING;
         result = i;
     } else {
-        for (i = 0; i < ICON_PROGRAMS && programs[i].state != ICON_WANTED; i++) ;
+        for (i = 0; i < ICON_PROGRAMS; i++) {
+            for (slot = 0; slot < SLOTS && programs[i].state[slot] != ICON_WANTED; slot++) ;
+            if (slot < SLOTS) break;
+        }
         if (i < ICON_PROGRAMS) {
             Argb *pix = IconBase ? read_info(programs[i].file, &w, &h) : NULL;
 
-            set_program(&programs[i], ICON_MISSING);
-            if (pix && (programs[i].pixels = fit_icon(pix, w, h, sizes[0]))) programs[i].state = ICON_READY;
+            set_program(&programs[i], slot, ICON_MISSING);
+            if (pix && (programs[i].pixels[slot] = fit_icon(pix, w, h, sizes[slot])))
+                programs[i].state[slot] = ICON_READY;
             result = ICON_PROGRAM(i);
         }
     }
@@ -629,7 +661,7 @@ BOOL icons_read(const char *path, Argb *pixels, int size)
 void icons_draw(struct RastPort *rp, int x, int y, int size, int app, int back)
 {
     const Pixels *p = NULL;
-    int slot = size != sizes[0];
+    int slot = slot_of(size);
 
     if (app >= 0) {
         if (!apps || (ULONG)app >= apps->count) return;
@@ -643,8 +675,8 @@ void icons_draw(struct RastPort *rp, int x, int y, int size, int app, int back)
     if (app <= ICON_PROGRAM(0) && app > ICON_PROGRAM(ICON_PROGRAMS)) {
         Program *program = &programs[ICON_PROGRAM(0) - app];
 
-        if (program->file && program->state == ICON_UNKNOWN) set_program(program, ICON_WANTED);
-        p = size == sizes[0] ? program->pixels : NULL;
+        if (program->file && program->state[slot] == ICON_UNKNOWN) set_program(program, slot, ICON_WANTED);
+        p = program->pixels[slot];
         if (!p) app = ICON_MOTIF(MOTIF_WINDOW);
     }
     if (!p) {

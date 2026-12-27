@@ -44,7 +44,7 @@
 void icons_screen(struct Screen *screen);
 
 /**
- * @brief Set the sizes; forgets all icons if they are others than before.
+ * @brief Set the sizes besides #ICON_MAX, which is always possible; forgets all icons if they are others than before.
  * @param bar Width and height in the bar, #ICON_SIZE to #ICON_MAX.
  * @param menu The same in the menu.
  */
@@ -57,7 +57,7 @@ void icons_sizes(int bar, int menu);
 void icons_apps(const AppList *apps);
 
 /**
- * @brief Get the icon of a program that is in no list, in the size for the bar.
+ * @brief Get the icon of a program that is in no list, in the size for the bar or #ICON_MAX.
  *
  * It is read by icons_load(). Until then, and if there is none, #MOTIF_WINDOW is
  * drawn instead.
@@ -89,7 +89,7 @@ void icons_exit(void);
  * @param rp Where to draw.
  * @param x Left edge.
  * @param y Upper edge.
- * @param size Width and height, one of those of icons_sizes() for an application.
+ * @param size Width and height, one of those of icons_sizes() or #ICON_MAX for an application.
  * @param app Place of the application in the list #ICON_MOTIF or
  *            #ICON_PROGRAM; nothing is drawn if it is none of them.
  * @param back Pen of the area behind the icon, already filled with it, or

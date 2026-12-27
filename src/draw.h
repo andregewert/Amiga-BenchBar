@@ -14,6 +14,7 @@
 #include <intuition/screens.h>
 
 #include "groups.h"
+#include "icons.h"
 #include "layout.h"
 #include "pattern.h"
 #include "theme.h"
@@ -230,7 +231,7 @@ void draw_popup_ground(Canvas *c, struct RastPort *rp, int width, int height, in
  * @brief Draw the frame of a menu. Has to be the first drawing in the window.
  * @param c The canvas.
  * @param win The window of the menu.
- * @param element #EL_MENU, #EL_CONTEXT or #EL_HINT.
+ * @param element #EL_MENU, #EL_CONTEXT, #EL_SWITCHER or #EL_HINT.
  */
 void draw_popup_frame(Canvas *c, struct Window *win, int element);
 
@@ -246,6 +247,44 @@ void draw_popup_frame(Canvas *c, struct Window *win, int element);
  */
 void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,
                     int flags);
+
+#define SWITCH_ICON ICON_MAX    /**< width and height of the icons in the window switcher */
+
+/**
+ * @brief The icon of a window.
+ * @param s What the bar shows.
+ * @param entry The window.
+ * @return Its application, #ICON_PROGRAM or #ICON_MOTIF, see icons_draw().
+ */
+int draw_window_icon(const BarState *s, const WinEntry *entry);
+
+/**
+ * @brief Width of a title in the window switcher.
+ * @param c The canvas.
+ * @param text The title.
+ * @return The width with the mark for the state, without the frame of the window.
+ */
+int draw_switch_width(Canvas *c, const char *text);
+
+/**
+ * @brief Draw the icon of a window in the window switcher.
+ * @param c The canvas.
+ * @param win The switcher.
+ * @param place Where the icon is, relative to the area inside the frame.
+ * @param icon See draw_window_icon().
+ * @param flags #ROW_ACTIVE if it is chosen, #ROW_HIDDEN, #ROW_ALERT.
+ */
+void draw_switch_icon(Canvas *c, struct Window *win, const Box *place, int icon, int flags);
+
+/**
+ * @brief Draw the title of the chosen window in the window switcher.
+ * @param c The canvas.
+ * @param win The switcher.
+ * @param place Where the title is, relative to the area inside the frame.
+ * @param text The title.
+ * @param flags #ROW_HIDDEN, #ROW_CURRENT.
+ */
+void draw_switch_title(Canvas *c, struct Window *win, const Box *place, const char *text, int flags);
 
 #define FIELD_MAX 63    /**< longest text of draw_search_field() */
 

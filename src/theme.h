@@ -38,8 +38,10 @@ enum ThemeElement {
     EL_BADGE,           /**< the number of windows on a button, see badge.h */
     EL_QUICK,           /**< a quick launch button, the application has no window */
     EL_MARKER,          /**< the mark of applications with windows, only its area has a colour */
+    EL_SWITCHER,        /**< the window switcher */
     EL_SECTIONS,        /**< number of elements with a section in the file */
     EL_CONTEXT_SELECTED = EL_SECTIONS,  /**< the row under the mouse in a context menu */
+    EL_SWITCHER_SELECTED,   /**< the chosen window in the window switcher */
     EL_COUNT            /**< number of all elements */
 };
 
@@ -129,6 +131,9 @@ typedef struct Theme {
  *
  * Context menus show the selected row like the start menu if the theme has
  * colours for both, else inverted.
+ *
+ * The window switcher looks like the menu, also with its picture, and the chosen
+ * window like the row under the mouse.
  *
  * The number of windows has the colours of its button the other way round. That
  * is known only when it is drawn, so colours that the theme does not give stay

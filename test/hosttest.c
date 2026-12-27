@@ -19,6 +19,7 @@
 #include "theme.h"
 #include "tray.h"
 #include "badge.h"
+#include "switcher.h"
 #include "groups.h"
 #include "winlist.h"
 
@@ -789,6 +790,18 @@ static void test_theme(void)
     CHECK(t.marker == MARKER_LINE && t.marker_size == 1 && look[EL_MARKER].color[COL_BACK] == THEME_SCREEN);
     CHECK(look[EL_QUICK].color[COL_BACK] == 0x102030 && look[EL_QUICK].frame == FRAME_FLAT);
 
+    /* the window switcher follows the menu */
+    theme_parse("[Bar]\nBackground=#102030\n[Menu]\nPattern=x\nBackground=#405060\nOpacity=40\nFrame=double\nStyle=bold\n"
+                "[MenuSelected]\nBackground=#010203", &t);
+    CHECK(look[EL_SWITCHER].color[COL_BACK] == THEME_NONE && look[EL_SWITCHER].opacity == 40);
+    CHECK(look[EL_SWITCHER].frame == FRAME_DOUBLE && look[EL_SWITCHER].style == STYLE_BOLD);
+    CHECK(look[EL_SWITCHER_SELECTED].color[COL_BACK] == 0x010203);
+    theme_parse("[Menu]\nBackground=#405060\nOpacity=40", &t);
+    CHECK(look[EL_SWITCHER].color[COL_BACK] == 0x405060 && look[EL_SWITCHER].opacity == 40);
+    theme_parse("[Menu]\nPattern=x\nOpacity=40\n[Switcher]\nBackground=#405060\nFrame=flat", &t);
+    CHECK(look[EL_SWITCHER].color[COL_BACK] == 0x405060 && look[EL_SWITCHER].opacity == 100);
+    CHECK(look[EL_SWITCHER].frame == FRAME_FLAT);
+
     /* the number of windows: what is not given comes from its button */
     theme_parse("[Bar]\nBackground=#102030\nText=#FFFFFF\n[Badge]\nShape=round\nOpacity=20", &t);
     CHECK(t.badge_visible && t.badge_round && t.look[EL_BADGE].pad_x == 2 && t.look[EL_BADGE].opacity == 100);
@@ -837,10 +850,40 @@ static void test_badge(void)
     }
 }
 
+/** @brief The window switcher: everything has a place, and each place is found again. */
+static void test_switcher(void)
+{
+    SwitchLayout l;
+    Box b;
+    int n, i, k;
+    static const int screens[][2] = { { 320, 200 }, { 480, 210 }, { 1440, 1000 } };
+
+    for (k = 0; k < 3; k++) {
+        for (n = 1; n <= WINLIST_MAX; n++) {
+            switch_layout(&l, n, 32, 200, 14, screens[k][0], screens[k][1]);
+            CHECK(l.count == n || (!k && l.count > 30));
+            CHECK(l.width <= screens[k][0] && l.height <= screens[k][1] && l.width >= 200);
+            CHECK(l.columns * l.rows >= l.count && l.columns * (l.rows - 1) < l.count && l.cell >= 34);
+            for (i = 0; i < l.count; i++) {
+                switch_box(&l, i, &b);
+                CHECK(b.x >= 0 && b.x + b.w <= l.width && b.y + b.h <= l.title.y);
+                CHECK(switch_hit(&l, b.x, b.y) == i && switch_hit(&l, b.x + b.w - 1, b.y + b.h - 1) == i);
+            }
+        }
+    }
+    switch_layout(&l, 7, 32, 100, 14, 200, 400);
+    CHECK(l.cell == 48 && l.columns == 4 && l.rows == 2 && l.left == 0 && l.height == 110);
+    CHECK(switch_hit(&l, 191, 95) == -1 && switch_hit(&l, 0, 96) == -1 && switch_hit(&l, -1, 0) == -1);
+    CHECK(switch_row(&l, 1, 1) == 5 && switch_row(&l, 3, 1) == 6 && switch_row(&l, 5, 1) == 5);
+    CHECK(switch_row(&l, 6, -1) == 2 && switch_row(&l, 2, -1) == 2);
+    switch_layout(&l, 1, 32, 900, 14, 10, 10);
+    CHECK(l.count == 1 && l.columns == 1 && l.rows == 1);
+}
+
 /** @brief Settings file. */
 static void test_settings(void)
 {
-    static char text[400], again[400];
+    static char text[500], again[500];
     Settings s, t;
     int n;
 
@@ -849,7 +892,7 @@ static void test_settings(void)
     CHECK(s.on_top && !s.auto_hide && s.interval == 250 && s.button_content == SETTING_THEME &&
           s.bar_width == SETTING_THEME && s.bar_position == SETTING_THEME && s.menu_icons == SETTING_THEME &&
           s.button_width == SETTING_THEME && !strcmp(s.font, "theme"));
-    CHECK(s.clock && !s.clock_date && s.hints && s.quick == SETTING_THEME && s.symbols && s.attention && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
+    CHECK(s.clock && !s.clock_date && s.hints && s.quick == SETTING_THEME && s.symbols && s.attention && s.switcher && s.recent && s.recent_count == 5 && !strcmp(s.menu_key, "ctrl esc") &&
           !strcmp(s.window_key, "ctrl tab"));
     settings_parse("MenuKey = alt f1 \n", &s);
     CHECK(!strcmp(s.menu_key, "alt f1"));
@@ -906,7 +949,7 @@ static void test_settings(void)
                         "AlwaysOnTop=yes\nButtonContent=theme\nButtonWidth=theme\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
                         "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=theme\nAutoHide=no\nFont=theme\nSymbols=yes\nAttention=yes\n"
-                        "BarWidth=theme\nBarPosition=theme\nTheme=\nApplets=\nProgramIcons=yes\nGroupWindows=theme\n"));
+                        "BarWidth=theme\nBarPosition=theme\nTheme=\nApplets=\nProgramIcons=yes\nGroupWindows=theme\nSwitcher=yes\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);
@@ -1076,6 +1119,7 @@ int main(void)
     test_settings();
     test_theme();
     test_badge();
+    test_switcher();
     test_timeformat();
     test_calendar();
     puts(failed ? "FAILED" : "all tests passed");

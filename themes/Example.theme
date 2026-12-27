@@ -15,6 +15,7 @@
 # Sections without colours of their own take them from:
 #   StartButton, WindowButton, Clock, Menu      from Bar
 #   ActiveButton, HiddenButton, AlertButton     from WindowButton
+#   Switcher                                    from Menu
 # SearchField takes its text from Menu and a brighter or darker Background.
 # MenuSelected and AlertButton keep the colours of the screen unless the theme
 # sets them: they have to stand out. The sizes of Menu also apply to the
@@ -35,7 +36,7 @@
 # Opacity how opaque Background is, in percent, for all sections except Bar and
 #         Hint. Buttons, Clock, MenuSelected and SearchField show what is behind them in
 #         the bar or the menu; whoever takes the colour from another section
-#         takes its opacity, too. Menu and ContextMenu show the screen as it
+#         takes its opacity, too. Menu, ContextMenu and Switcher show the screen as it
 #         was when they opened, only with more than 256 colours.
 
 [Theme]
@@ -163,6 +164,20 @@
 #PaddingX=6
 # covers Background, also if that is translucent
 #Pattern=
+#Opacity=100
+
+# all windows in the middle of the screen, while the qualifier of the key for
+# the next window is held down. What is missing comes from Menu, also Pattern if
+# there is no Background; the chosen window looks like MenuSelected, one that
+# needs attention like AlertButton, a hidden one has the frame of HiddenButton.
+[Switcher]
+#Background=screen
+#Light=screen
+#Dark=screen
+#Text=screen
+#Frame=raised
+#Style=plain
+#PaddingX=6
 #Opacity=100
 
 [ContextMenu]

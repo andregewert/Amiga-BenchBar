@@ -20,8 +20,8 @@ CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter 
 LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
-CORE    := winlist groups badge layout startmenu appmatch image settings calendar recent motifs tray applets theme
-AMIGA   := main windows draw pattern tint backdrop menu popup context clock calwin tip system icons prefsfile themefile themepath recentfile commodity wbnotify server rexx drops
+CORE    := winlist groups badge layout startmenu appmatch image settings calendar recent motifs tray applets theme switcher
+AMIGA   := main windows draw pattern tint backdrop menu popup context clock calwin switchwin tip system icons prefsfile themefile themepath recentfile commodity wbnotify server rexx drops
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale timeformat datetext appdb_client))
 
 # the same for AppDb

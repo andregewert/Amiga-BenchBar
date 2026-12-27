@@ -30,6 +30,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/clock.c/.h` | Text der Uhr nach den Formaten der Locale; geprüft in `update()` |
 | `src/calendar.c/.h` | portabel: Kalenderrechnung (Tage wie in `struct DateStamp`) |
 | `src/calwin.c/.h` | Kalenderfenster über der Uhr; Namen und erster Wochentag aus `clock.c` |
+| `src/switcher.c/.h`, `src/switchwin.c/.h` | Fensterwechsler mit großen Icons: Geometrie (portabel) und Fenster; zeichnet nur, was sich geändert hat (`switchwin_update()` in `redraw()`). Ablauf in `window_key()`, `switch_tick()` und `switch_now()` in `main.c`: Ein kurzer Druck wechselt sofort, erst nach `SWITCH_MS` öffnet sich das Fenster. Ob die Taste noch gehalten wird, weiß `commodity_held()` |
 | `src/tip.c/.h` | Hilfetext über der Leiste; `update_tip()` in `main.c` fragt die Mausposition ab, da nur das aktive Fenster Mausbewegungen bekommt |
 | `common/datetext.c/.h` | Datum und Uhrzeit als Text über `FormatDate()` |
 | `common/timeformat.c/.h` | portabel: Zeitformat der Locale ohne Sekunden |
@@ -94,7 +95,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c`, `ilbm.c`, `shots.c`, `campic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `switcher.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c`, `ilbm.c`, `shots.c`, `campic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.

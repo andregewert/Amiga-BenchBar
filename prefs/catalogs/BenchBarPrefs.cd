@@ -79,6 +79,9 @@ _Number of them
 MSG_WINDOWKEY (//)
 Ne_xt window with 
 ;
+MSG_SWITCHER (//)
+Show all windows with large icons meanwhile
+;
 ; with a space at the end
 MSG_QUICK (//)
 _Quick launch 

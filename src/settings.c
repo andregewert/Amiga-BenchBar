@@ -59,7 +59,8 @@ static const Key keys[] = {
     { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL, 0 },
     { "Applets",     offsetof(Settings, applets), TEXT, APPLETS_SIZE, NULL, 0 },
     { "ProgramIcons", offsetof(Settings, program_icons), 0, 0, NULL, 0 },
-    { "GroupWindows", offsetof(Settings, group), CHOICE, GROUP_COUNT, group_words, 1 }
+    { "GroupWindows", offsetof(Settings, group), CHOICE, GROUP_COUNT, group_words, 1 },
+    { "Switcher",    offsetof(Settings, switcher), 0, 0, NULL, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -79,6 +80,7 @@ void settings_defaults(Settings *s)
     s->quick = SETTING_THEME;
     s->symbols = 1;
     s->attention = 1;
+    s->switcher = 1;
     s->program_icons = 1;
     s->recent = 1;
     s->recent_count = 5;

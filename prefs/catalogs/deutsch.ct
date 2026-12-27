@@ -75,6 +75,9 @@ Davon a_nzeigen
 MSG_WINDOWKEY
 Fenster _wechseln mit 
 ;
+MSG_SWITCHER
+Dabei alle Fenster mit gr_oﬂen Icons zeigen
+;
 ; with a space at the end
 MSG_QUICK
 Schne_llstart 

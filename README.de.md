@@ -14,7 +14,9 @@ In Entwicklung.
   AppDbEditor, Einstellungen und Beenden
 - Fenster desselben Programms können sich einen Knopf mit ihrer Anzahl teilen, immer oder nur bei
   Platzmangel; ein Klick öffnet die Liste der Fenster, ein Rechtsklick zeigt, versteckt oder schließt alle
-- Taste zum Durchschalten der Fenster (Vorgabe Ctrl-Tab, mit Shift rückwärts)
+- Taste zum Durchschalten der Fenster (Vorgabe Ctrl-Tab, mit Shift rückwärts). Solange Ctrl gehalten
+  wird, erscheinen alle Fenster mit großen Icons; Loslassen oder ein Klick wechselt, Esc bricht ab
+  (abschaltbar)
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
 - Suche im Startmenü: einfach lostippen; gefunden werden Programme aller Kategorien, Return startet den
@@ -120,6 +122,7 @@ Interval=250
 | `ClockDate` | Datum in der Uhr | `no` |
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
 | `WindowKey` | Taste, die das nächste sichtbare Fenster aktiviert, mit Shift das vorige; Schreibweise wie `MenuKey` | `ctrl tab` |
+| `Switcher` | solange die Umschalttaste (z. B. Ctrl) von `WindowKey` gehalten wird, erscheinen alle Fenster mit großen Icons, auch versteckte | `yes` |
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
 | `QuickLaunch` | Schnellstart: `yes` (neben dem Startknopf), `merged` (bei den Fenstern: ein Klick startet das Programm, danach steht sein Fenster an diesem Platz) oder `no` | `theme` (`yes`) |
 | `Symbols` | Symbole anderer Programme neben der Uhr; ohne sie startet die Leiste auch keine Applets | `yes` |
