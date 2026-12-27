@@ -639,6 +639,20 @@ static void test_theme(void)
     theme_parse("[Bar]\nPattern=x\n[WindowButton]\nBackground=#040506", &t);
     CHECK(look[EL_HIDDEN].color[COL_BACK] == 0x040506 && look[EL_START].color[COL_BACK] == THEME_NONE);
 
+    /* the text field of the search */
+    CHECK(none.look[EL_SEARCH].frame == FRAME_RAISED && !none.search_pattern[0]);
+    theme_parse("[Menu]\nBackground=#646464\nText=#000000\nOpacity=50\nFrame=flat\nCursor=#010101", &t);
+    CHECK(look[EL_SEARCH].color[COL_BACK] == 0xC1C1C1 && look[EL_SEARCH].color[COL_TEXT] == 0);
+    CHECK(look[EL_SEARCH].opacity == 100 && look[EL_SEARCH].frame == FRAME_RAISED);
+    CHECK(look[EL_SEARCH].color[COL_CURSOR] == THEME_SCREEN && look[EL_MENU].color[COL_CURSOR] == THEME_SCREEN);
+    theme_parse("[Bar]\nBackground=#646464\nText=#FFFFFF\n[SearchField]\nCursor=#FF0000\nPattern=a.iff", &t);
+    CHECK(look[EL_SEARCH].color[COL_BACK] == 0x414141 && look[EL_SEARCH].color[COL_TEXT] == 0xFFFFFF);
+    CHECK(look[EL_SEARCH].color[COL_CURSOR] == 0xFF0000 && !strcmp(t.search_pattern, "a.iff"));
+    theme_parse("[Menu]\nText=#FFFFFF", &t);
+    CHECK(look[EL_SEARCH].color[COL_BACK] == THEME_SCREEN && look[EL_SEARCH].color[COL_TEXT] == THEME_SCREEN);
+    theme_parse("[Menu]\nText=#FFFFFF\n[SearchField]\nBackground=none", &t);
+    CHECK(look[EL_SEARCH].color[COL_BACK] == THEME_NONE && look[EL_SEARCH].color[COL_TEXT] == 0xFFFFFF);
+
     /* the selected row of a context menu */
     theme_parse("[ContextMenu]\nBackground=#FFFFFF\nText=#000001", &t);
     CHECK(look[EL_CONTEXT_SELECTED].color[COL_BACK] == 1);

@@ -134,8 +134,5 @@ Remove from quick launch
 MSG_CTX_ADD (//)
 Add to quick launch
 ;
-MSG_SEARCH (//)
-Search:
-;
 MSG_SEARCH_NONE (//)
 Nothing found

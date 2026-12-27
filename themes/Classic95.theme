@@ -29,6 +29,10 @@ PaddingY=4
 Background=#000080
 Text=#FFFFFF
 
+[SearchField]
+Background=#FFFFFF
+Frame=double
+
 [ContextMenu]
 Background=#C0C0C0
 Text=#000000

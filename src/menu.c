@@ -59,6 +59,7 @@ static int sub_cat = ITEM_NONE;     /**< item of root that is open in sub */
 static BOOL keys_in_sub;            /**< whether the cursor keys move in sub */
 static BOOL searching;              /**< whether sub is the search */
 static char search_text[SEARCH_SIZE];   /**< what is searched for */
+static int search_cursor;           /**< place of the cursor in it */
 static BOOL search_changed;         /**< whether the text has changed since the last search */
 static int search_rows;             /**< rows of the search without the text */
 static int shown[SHOWN_MAX];        /**< what they show, see row_code() */
@@ -150,15 +151,11 @@ static void draw_search_row(int row)
     int item = menuview_item(&sub.view, row), flags = with_icons ? ROW_ICONS : 0;
     const char *text = "";
 
-    if (!row) flags |= ROW_SEPARATOR;
     if (item == ITEM_UP) flags |= ROW_UP;
     else if (item == ITEM_DOWN) flags |= ROW_DOWN;
     else if (item != ITEM_NONE) text = label(&sub, item);
     if (item != ITEM_NONE && item == sub.hover) flags |= ROW_ACTIVE;
-    if (!sub.view.count && !row) {
-        text = S(MSG_SEARCH_NONE);
-        flags |= ROW_DISABLED;
-    }
+    if (!sub.view.count && !row) text = S(MSG_SEARCH_NONE);
     draw_popup_row(canvas, sub.win, row + sub.offset, text, icon_of(&sub, item), flags);
     if (row < SHOWN_MAX) shown[row] = row_code(row);
 }
@@ -452,7 +449,6 @@ static MenuAction right_click(int x, int y)
 /** @brief Search again and draw what has changed. */
 static void update_search(void)
 {
-    char text[SEARCH_SIZE + 64];
     int n = 0, i;
 
     search_changed = FALSE;
@@ -464,12 +460,7 @@ static void update_search(void)
     menuview_init(&sub.view, n, search_rows);
     sub.hover = n ? 0 : ITEM_NONE;
 
-    text[0] = 0;
-    strncat(text, S(MSG_SEARCH), sizeof text - SEARCH_SIZE - 2);
-    strcat(text, " ");
-    strcat(text, search_text);
-    draw_popup_row(canvas, sub.win, 0, text, NO_ICON,
-                   ROW_CURSOR | (with_icons ? ROW_ICONS : 0));
+    draw_search_field(canvas, sub.win, search_text, search_cursor, row_height());
     for (i = 0; i < search_rows; i++) {
         if (i >= SHOWN_MAX || shown[i] != row_code(i)) draw_search_row(i);
     }
@@ -509,12 +500,13 @@ static BOOL open_search(void)
     search_rows = rows - 1;
     for (i = 0; i < SHOWN_MAX; i++) shown[i] = -1;      /* no row_code() */
     search_text[0] = 0;
+    search_cursor = 0;
     searching = keys_in_sub = TRUE;
     return TRUE;
 }
 
 /**
- * @brief Add a typed character to the search, which opens if necessary.
+ * @brief Insert a typed character at the cursor of the search, which opens if necessary.
  *
  * The search itself follows when no more keys are waiting, see menu_events().
  *
@@ -527,23 +519,54 @@ static void type_char(int c)
     if (!searching && (c == ' ' || !open_search())) return;
     n = strlen(search_text);
     if (n + 1 >= SEARCH_SIZE) return;
-    search_text[n] = c;
-    search_text[n + 1] = 0;
+    memmove(search_text + search_cursor + 1, search_text + search_cursor, n + 1 - search_cursor);
+    search_text[search_cursor++] = c;
     search_changed = TRUE;
 }
 
-/** @brief Remove the last character of the search; without any it closes. */
-static void delete_char(void)
+/**
+ * @brief Remove a part of the search; if nothing is left it closes.
+ * @param from The first character.
+ * @param to The one behind the last.
+ */
+static void delete_chars(int from, int to)
 {
-    int n = strlen(search_text);
+    if (from >= to) return;
+    memmove(search_text + from, search_text + to, strlen(search_text + to) + 1);
+    search_cursor = from;
+    search_changed = TRUE;
+    if (!search_text[0]) close_sub();
+}
 
-    if (!searching) return;
-    if (n > 1) {
-        search_text[n - 1] = 0;
-        search_changed = TRUE;
+/**
+ * @brief Handle the keys that edit the text of the search.
+ *
+ * With Shift they delete everything on their side of the cursor. String
+ * gadgets do that with Backspace and Del, but only move the cursor with the
+ * cursor keys; the user wanted it for these as well.
+ *
+ * @param code The raw key code.
+ * @return FALSE if it is another key.
+ */
+static BOOL edit_key(UWORD code)
+{
+    int n = strlen(search_text), at = search_cursor;
+    BOOL left = code == KEY_LEFT || code == KEY_BACKSPACE;
+
+    if (!left && code != KEY_RIGHT && code != KEY_DEL) return FALSE;
+    if (popup_shift()) {
+        delete_chars(left ? 0 : at, left ? at : n);
+    } else if (code == KEY_BACKSPACE) {
+        if (at) delete_chars(at - 1, at);
+    } else if (code == KEY_DEL) {
+        if (at < n) delete_chars(at, at + 1);
     } else {
-        close_sub();
+        if (left ? at > 0 : at < n) search_cursor += left ? -1 : 1;
+        /* else update_search() draws it, together with what was typed */
+        if (!search_changed)
+            draw_search_field(canvas, sub.win, search_text, search_cursor, row_height());
     }
+    return TRUE;
 }
 
 /**
@@ -561,10 +584,7 @@ static MenuAction key(UWORD code)
         type_char(popup_char());
         return MENU_NOTHING;
     }
-    if (code == KEY_BACKSPACE) {
-        delete_char();
-        return MENU_NOTHING;
-    }
+    if (searching && edit_key(code)) return MENU_NOTHING;
     /* the other keys refer to what was typed before */
     if (search_changed) update_search();
     item = p->hover < 0 ? ITEM_NONE : p->hover;
@@ -581,7 +601,7 @@ static MenuAction key(UWORD code)
         if (p->view.count) set_hover(p, item + 1 < p->view.count ? item + 1 : 0);
         break;
     case KEY_LEFT:
-        if (keys_in_sub && !searching) {
+        if (keys_in_sub) {
             set_hover(&sub, ITEM_NONE);
             keys_in_sub = FALSE;
         }

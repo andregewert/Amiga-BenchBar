@@ -144,7 +144,7 @@ static LONG theme_pen(Canvas *c, long rgb, LONG standard)
  */
 static int behind(int e)
 {
-    return e == EL_CONTEXT_SELECTED ? EL_CONTEXT : e == EL_SELECTED ? EL_MENU : EL_BAR;
+    return e == EL_CONTEXT_SELECTED ? EL_CONTEXT : e == EL_SELECTED || e == EL_SEARCH ? EL_MENU : EL_BAR;
 }
 
 /**
@@ -157,6 +157,7 @@ static const Pattern *pattern_of(const Canvas *c, int e)
 {
     const Pattern *p;
 
+    if (e == EL_SEARCH && c->search_pattern.bitmap) return &c->search_pattern;
     if (c->theme.look[e].color[COL_BACK] == THEME_NONE) e = behind(e);
     if (c->tint[e].bitmap) return &c->tint[e];
     if (c->ground && c->ground->bitmap && (e == EL_MENU || e == EL_CONTEXT)) return c->ground;
@@ -304,6 +305,11 @@ static void find_pens(Canvas *c)
             pen[COL_DARK] = pens[BARTRIMPEN];
             pen[COL_TEXT] = pens[BARDETAILPEN];
             break;
+        case EL_SEARCH:
+            if (look->color[COL_BACK] != THEME_SCREEN) break;
+            pen[COL_BACK] = pens[BARBLOCKPEN];
+            pen[COL_TEXT] = pens[BARDETAILPEN];
+            break;
         case EL_CONTEXT_SELECTED:
             pen[COL_BACK] = pens[BARDETAILPEN];
             pen[COL_TEXT] = pens[BARBLOCKPEN];
@@ -312,6 +318,7 @@ static void find_pens(Canvas *c)
         back = pen[COL_BACK];
         text = pen[COL_TEXT];
         pen[COL_EFFECT] = pens[SHADOWPEN];
+        pen[COL_CURSOR] = text;
         for (i = 0; i < COL_COUNT; i++) {
             if (look->color[i] == THEME_NONE) pen[i] = c->pen[behind(e)][COL_BACK];
             else pen[i] = theme_pen(c, look->color[i], pen[i]);
@@ -324,6 +331,8 @@ static void find_pens(Canvas *c)
             pen[COL_BACK] = back;
             pen[COL_TEXT] = text;
         }
+        if (look->color[COL_CURSOR] == THEME_SCREEN || pen[COL_CURSOR] == pen[COL_BACK])
+            pen[COL_CURSOR] = pen[COL_TEXT];
         /* a dark shadow would hide a dark text */
         if (pen[COL_EFFECT] == pen[COL_TEXT]) pen[COL_EFFECT] = pen[COL_LIGHT];
         pen[PEN_LIGHT2] = pen[PEN_DARK2] = pen[PEN_FAINT] = -1;
@@ -435,6 +444,7 @@ BOOL draw_init(Canvas *c, struct Screen *screen, const char *font, const Theme *
     /* after the pens: these are more important if there are not enough */
     if (theme->bar_pattern[0]) pattern_load(&c->bar_pattern, screen, theme->bar_pattern);
     if (theme->menu_pattern[0]) pattern_load(&c->menu_pattern, screen, theme->menu_pattern);
+    if (theme->search_pattern[0]) pattern_load(&c->search_pattern, screen, theme->search_pattern);
     make_tints(c);
     return TRUE;
 }
@@ -450,6 +460,7 @@ void draw_exit(Canvas *c)
     for (e = 0; e < EL_COUNT; e++) pattern_free(&c->tint[e]);
     pattern_free(&c->bar_pattern);
     pattern_free(&c->menu_pattern);
+    pattern_free(&c->search_pattern);
     while (c->held_count > 0)
         ReleasePen(c->screen->ViewPort.ColorMap, c->held[--c->held_count]);
     if (c->own_font) CloseFont(c->font);
@@ -524,7 +535,8 @@ static void fill_box(const Canvas *c, struct RastPort *rp, const Box *b, int e)
     const Pattern *p;
 
     /* a row in a translucent menu: small, and the picture behind it is a new one each time */
-    if (c->ground && c->ground->bitmap && (e == EL_SELECTED || e == EL_CONTEXT_SELECTED) && translucent(c, e) &&
+    if (c->ground && c->ground->bitmap && translucent(c, e) &&
+        (e == EL_SELECTED || e == EL_CONTEXT_SELECTED || (e == EL_SEARCH && !c->search_pattern.bitmap)) &&
         tint_copy(c->ground->bitmap, b->x, b->y, rp, b->x, b->y, b->w, b->h, back_color(c, e),
                   c->theme.look[e].opacity))
         return;
@@ -1002,14 +1014,6 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         return;
     }
     draw_label(c, rp, &b, text, e, FALSE, 0);
-    if (flags & ROW_CURSOR) {
-        /* the label has left the position behind its last character */
-        int x = rp->cp_x + 1, height = c->font->tf_YSize, top = b.y + (b.h - height) / 2;
-
-        if (top < b.y) top = b.y;
-        if (height > b.h) height = b.h;
-        if (x < b.x + b.w) RectFill(rp, x, top, x, top + height - 1);
-    }
     if (flags & ROW_DISABLED) {
         /* every fourth dot in the background colour, like Intuition's menus */
         static const UWORD ghost[2] = { 0x8888, 0x2222 };
@@ -1020,6 +1024,48 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         RectFill(rp, c->border, b.y, win->Width - c->border - 1, b.y + b.h - 1);
         SetAfPt(rp, NULL, 0);
     }
+}
+
+void draw_search_field(Canvas *c, struct Window *win, const char *text, int cursor, int height)
+{
+    struct RastPort *rp = win->RPort;
+    int line = c->font->tf_YSize, gap = (height - line - 4) / 2, pad = c->theme.look[EL_SEARCH].pad_x;
+    int room, end, x, top, left;
+    char part[FIELD_MAX + 1];
+    Box b;
+
+    if (gap > 2) gap = 2;
+    if (gap < 0) gap = 0;
+    c->ground = (const Pattern *)win->UserData;
+    b.x = c->border + 2;
+    b.y = c->border + gap;
+    b.w = win->Width - 2 * b.x;
+    b.h = height - 2 * gap;
+    draw_box(c, rp, &b, EL_SEARCH, TRUE);
+    b.x += 2;       /* the frame, if there is no space beside the text */
+    b.w -= 4;
+    room = b.w - 2 * pad;
+
+    /* leave out what does not fit: first before the cursor, then at the end */
+    part[0] = 0;
+    strncat(part, text, cursor);
+    while (cursor && text_width(c, EL_SEARCH, part) > room) {
+        memmove(part, part + 1, cursor--);
+        text++;
+    }
+    part[0] = 0;
+    strncat(part, text, FIELD_MAX);
+    for (end = strlen(part); end > cursor && text_width(c, EL_SEARCH, part) > room; ) part[--end] = 0;
+    draw_label(c, rp, &b, part, EL_SEARCH, FALSE, 0);
+
+    set_style(c, rp, EL_SEARCH, &left);
+    /* behind the text there is room for a space, inside the letters are close */
+    x = b.x + pad + left + TextLength(rp, part, cursor) + (cursor == end ? 1 : -1);
+    if (line > b.h - 4) line = b.h - 4;
+    top = b.y + (b.h - line) / 2;
+    if (x > b.x + b.w - 1) x = b.x + b.w - 1;
+    SetAPen(rp, c->pen[EL_SEARCH][COL_CURSOR]);
+    RectFill(rp, x, top, x, top + line - 1);
 }
 
 int draw_calendar_width(Canvas *c, const char *const *weekdays, const char *const *months)

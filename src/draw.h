@@ -39,6 +39,7 @@ typedef struct Canvas {
     LONG pen[EL_COUNT][PEN_COUNT];      /**< the pens of the elements */
     Pattern bar_pattern;        /**< picture of the bar */
     Pattern menu_pattern;       /**< picture of start menu and calendar */
+    Pattern search_pattern;     /**< picture of the text field of the search */
     Pattern tint[EL_COUNT];     /**< these patterns with the translucent colour of an element over them */
     BOOL mixing;                /**< whether pictures can be mixed on the screen, see tint_possible() */
     const Pattern *ground;      /**< area of the menu window being drawn, or NULL */
@@ -139,7 +140,6 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 #define ROW_SEPARATOR 32 /**< line at the upper edge */
 #define ROW_PLAIN    128 /**< in a context menu */
 #define ROW_ICONS    256 /**< in a menu with icons, Canvas.icon_row_height high */
-#define ROW_CURSOR   512 /**< cursor for typing behind the label */
 /* 64 is ROW_LEFT in draw.c */
 /** @} */
 
@@ -203,6 +203,22 @@ void draw_popup_frame(Canvas *c, struct Window *win, int element);
  */
 void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, int app,
                     int flags);
+
+#define FIELD_MAX 63    /**< longest text of draw_search_field() */
+
+/**
+ * @brief Draw the text field of the search in the first row of a menu.
+ *
+ * If the text is too long, the part with the cursor is visible.
+ *
+ * @param c The canvas.
+ * @param win The window of the menu; around the field its area is not drawn.
+ * @param text The text, at most #FIELD_MAX characters.
+ * @param cursor The character the cursor stands before.
+ * @param height Height of the row.
+ */
+void draw_search_field(Canvas *c, struct Window *win, const char *text, int cursor,
+                       int height);
 
 #define CAL_ROWS 8      /**< rows of the calendar: title, weekdays, six weeks */
 

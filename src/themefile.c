@@ -115,6 +115,7 @@ BOOL themefile_read(const char *name, Theme *t)
             if (file) {
                 complete_path(path, fresh->bar_pattern);
                 complete_path(path, fresh->menu_pattern);
+                complete_path(path, fresh->search_pattern);
             }
             if ((changed = memcmp(fresh, t, sizeof *t) != 0)) *t = *fresh;
         }

@@ -16,7 +16,7 @@ In Entwicklung.
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
   Cursortasten, Return und Esc
 - Suche im Startmenü: einfach lostippen; gefunden werden Programme aller Kategorien, Return startet den
-  ersten Treffer
+  ersten Treffer; Shift mit Cursor links oder rechts löscht den Text auf dieser Seite des Cursors
 - Rechtsklick auf ein Programm im Startmenü: starten, bearbeiten, zum Schnellstart hinzufügen
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Zuletzt benutzte Programme oben im Startmenü (abschaltbar)
@@ -120,7 +120,7 @@ Interval=250
 
 Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatten, Outline) und Abstände
 von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons (16, 24
-oder 32) und Hintergrundmuster für Leiste und Startmenü. Knöpfe
+oder 32) und Hintergrundmuster für Leiste, Startmenü und Suchfeld. Knöpfe
 und Menüs können durchscheinen (Menüs nur mit mehr als 256 Farben). Ausgewählt wird es in
 BenchBarPrefs. Ein Theme kann außerdem Breite und
 Ausrichtung der Leiste, Inhalt und Breite der Knöpfe, Schnellstart, Icons im Startmenü und die Schrift

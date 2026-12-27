@@ -32,6 +32,7 @@ enum ThemeElement {
     EL_CLOCK,           /**< clock and symbols */
     EL_MENU,            /**< start menu and calendar */
     EL_SELECTED,        /**< the row under the mouse, the present day */
+    EL_SEARCH,          /**< the text field of the search in the start menu */
     EL_CONTEXT,         /**< context menus */
     EL_HINT,            /**< hints */
     EL_SECTIONS,        /**< number of elements with a section in the file */
@@ -46,6 +47,7 @@ enum ThemeColor {
     COL_DARK,           /**< the dark edge */
     COL_TEXT,           /**< the text */
     COL_EFFECT,         /**< shadow or outline of the text */
+    COL_CURSOR,         /**< the cursor, only in #EL_SEARCH; #THEME_SCREEN: that of the text */
     COL_COUNT           /**< their number */
 };
 
@@ -80,6 +82,7 @@ typedef struct Theme {
     ThemeLook look[EL_COUNT];   /**< the elements */
     char bar_pattern[THEME_PATH];   /**< picture for the bar as in the file, "": none */
     char menu_pattern[THEME_PATH];  /**< picture for start menu and calendar */
+    char search_pattern[THEME_PATH];    /**< picture for the text field of the search */
     int bar_margin;             /**< space around the buttons */
     int bar_spacing;            /**< space between two window buttons */
     int bar_pad_y;              /**< space above and below the text of a button */
@@ -99,6 +102,10 @@ typedef struct Theme {
  * attention keep the colours of the screen, else they could not be told from
  * the others. Edges and effects that are missing are made from the area, if
  * the section has a colour for that.
+ *
+ * The text field of the search is brighter than the menu if the text is dark,
+ * else darker, so that it can be told from the menu. If the menu has the colours
+ * of the screen, it does as well.
  *
  * How opaque an area is belongs to its colour: who takes the colour from
  * another section also takes that. Buttons and selected rows that are not

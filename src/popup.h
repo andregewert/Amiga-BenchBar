@@ -17,6 +17,7 @@
 #define KEY_ENTER  0x43     /**< Enter of the numeric keypad */
 #define KEY_RETURN 0x44     /**< Return */
 #define KEY_ESC    0x45     /**< Esc */
+#define KEY_DEL    0x46     /**< Del */
 #define KEY_UP     0x4C     /**< cursor up */
 #define KEY_DOWN   0x4D     /**< cursor down */
 #define KEY_RIGHT  0x4E     /**< cursor right */
@@ -64,5 +65,11 @@ BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y
  *         Ctrl or an Amiga key is held down.
  */
 int popup_char(void);
+
+/**
+ * @brief Whether a Shift key was held down in the last message of popup_message().
+ * @return TRUE if it was.
+ */
+BOOL popup_shift(void);
 
 #endif

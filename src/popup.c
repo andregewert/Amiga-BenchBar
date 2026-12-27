@@ -20,6 +20,7 @@
 struct Library *KeymapBase = NULL;  /**< V37 for MapRawKey(), or NULL; opened by main.c */
 
 static int typed;                   /**< character of the last key, see popup_char() */
+static BOOL shifted;                /**< see popup_shift() */
 
 struct Window *popup_open(Canvas *c, int left, int top, int width, int height, BOOL activate,
                           int element, const struct Window *over)
@@ -92,6 +93,7 @@ BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y
     *y = msg->MouseY + win->TopEdge;
     /* the reply makes the message invalid */
     typed = msg->Class == IDCMP_RAWKEY ? map_key(msg) : 0;
+    shifted = (msg->Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT)) != 0;
     ReplyMsg((struct Message *)msg);
     return TRUE;
 }
@@ -99,4 +101,9 @@ BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y
 int popup_char(void)
 {
     return typed;
+}
+
+BOOL popup_shift(void)
+{
+    return shifted;
 }

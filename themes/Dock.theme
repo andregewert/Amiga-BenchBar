@@ -59,6 +59,12 @@ Background=#2F6FD0
 Text=#FFFFFF
 Opacity=85
 
+[SearchField]
+Background=#FFFFFF
+Dark=#8FB0DC
+Cursor=#2F6FD0
+Frame=flat
+
 [ContextMenu]
 Background=#FAFBFC
 Text=#1C2430

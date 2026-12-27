@@ -11,23 +11,24 @@
 /** The sections, in the order of enum ThemeElement. */
 static const char *const sections[EL_SECTIONS] = {
     "Bar", "StartButton", "WindowButton", "ActiveButton", "HiddenButton", "AlertButton", "Clock",
-    "Menu", "MenuSelected", "ContextMenu", "Hint"
+    "Menu", "MenuSelected", "SearchField", "ContextMenu", "Hint"
 };
 
 /** The element that has what another one lacks, or UNSET. */
 static const signed char parents[EL_SECTIONS] = {
-    UNSET, EL_BAR, EL_BAR, EL_BUTTON, EL_BUTTON, EL_BUTTON, EL_BAR, EL_BAR, EL_MENU, UNSET, UNSET
+    UNSET, EL_BAR, EL_BAR, EL_BUTTON, EL_BUTTON, EL_BUTTON, EL_BAR, EL_BAR, EL_MENU, EL_MENU,
+    UNSET, UNSET
 };
 
 /** The frames without a theme, UNSET: that of the parent. */
 static const signed char frames[EL_SECTIONS] = {
     FRAME_RAISED, FRAME_RAISED, FRAME_RAISED, UNSET, FRAME_FLAT, UNSET, FRAME_RAISED,
-    FRAME_RAISED, FRAME_NONE, FRAME_FLAT, FRAME_FLAT
+    FRAME_RAISED, FRAME_NONE, FRAME_RAISED, FRAME_FLAT, FRAME_FLAT
 };
 
 /** The keys for the colours, in the order of enum ThemeColor. */
 static const char *const color_keys[COL_COUNT] = {
-    "Background", "Light", "Dark", "Text", "Effect"
+    "Background", "Light", "Dark", "Text", "Effect", "Cursor"
 };
 
 /** The words for enum ThemeFrame. */
@@ -186,6 +187,7 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
     int i;
 
     for (i = 0; i < COL_COUNT; i++) {
+        if (i == COL_CURSOR && e != EL_SEARCH) continue;
         if (same(key, key_end, color_keys[i])) read_color(from, to, &look->color[i]);
     }
     /* only for what is inside the bar or the menu */
@@ -212,6 +214,8 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
         if (same(key, key_end, "Margin")) read_space(from, to, &t->menu_margin);
         if (same(key, key_end, "IconSize")) read_size(from, to, &t->menu_icon);
         if (same(key, key_end, "Pattern")) read_path(from, to, t->menu_pattern);
+    } else if (e == EL_SEARCH) {
+        if (same(key, key_end, "Pattern")) read_path(from, to, t->search_pattern);
     }
 }
 
@@ -268,6 +272,34 @@ static long mix(long rgb, int other, int percent)
 }
 
 /**
+ * @brief How bright a colour is.
+ * @param rgb The colour, or a negative value for the usual dark text.
+ * @return 0 to 255.
+ */
+static int brightness(long rgb)
+{
+    if (rgb < 0) return 0;
+    return (int)(((rgb >> 16 & 0xFF) * 3 + (rgb >> 8 & 0xFF) * 6 + (rgb & 0xFF)) / 10);
+}
+
+/**
+ * @brief Colours of the text field that the theme does not give, from the menu.
+ * @param field The look of the field.
+ * @param menu The look of the menu, complete.
+ */
+static void complete_field(ThemeLook *field, const ThemeLook *menu)
+{
+    long back = menu->color[COL_BACK];
+
+    /* the text of the menu might not be readable on the field of the screen */
+    if (back == THEME_SCREEN && field->color[COL_BACK] == THEME_SCREEN) return;
+    if (field->color[COL_TEXT] == THEME_SCREEN) field->color[COL_TEXT] = menu->color[COL_TEXT];
+    if (field->color[COL_BACK] == THEME_SCREEN)
+        field->color[COL_BACK] = brightness(field->color[COL_TEXT]) < brightness(back) ? mix(back, 255, 60)
+                                                                                    : mix(back, 0, 35);
+}
+
+/**
  * @brief Fill in what an element lacks.
  * @param t The theme; the elements before this one are complete.
  * @param e The element.
@@ -290,11 +322,12 @@ static void complete(Theme *t, int e)
     if (look->opacity == UNSET) {
         /* the opacity comes from where the colour comes from */
         look->opacity = parent && look->color[COL_BACK] == THEME_SCREEN && e != EL_SELECTED &&
-                        e != EL_ALERT ? parent->opacity : 100;
+                        e != EL_ALERT && e != EL_SEARCH ? parent->opacity : 100;
     }
+    if (e == EL_SEARCH) complete_field(look, parent);
     if (parent) {
         for (i = 0; i < COL_COUNT; i++) {
-            if (e == EL_SELECTED && (i == COL_BACK || i == COL_TEXT)) continue;
+            if ((e == EL_SELECTED || e == EL_SEARCH) && (i == COL_BACK || i == COL_TEXT)) continue;
             /* the parent's text might not be readable on the warning colour */
             if (e == EL_ALERT && (i == COL_BACK || (i == COL_TEXT && !own))) continue;
             if (look->color[i] == THEME_SCREEN) look->color[i] = parent->color[i];

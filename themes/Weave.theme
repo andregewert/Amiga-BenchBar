@@ -54,6 +54,10 @@ Margin=1
 Background=#B5622B
 Text=#FFFFFF
 
+[SearchField]
+Background=#FBFAF6
+Cursor=#B5622B
+
 [ContextMenu]
 Background=#F6F4EE
 Text=#2B2820
