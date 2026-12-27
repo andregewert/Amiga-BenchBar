@@ -81,7 +81,7 @@ Ne_xt window with
 ;
 ; with a space at the end
 MSG_QUICK (//)
-_Quick launch area 
+_Quick launch 
 ;
 MSG_AUTOHIDE (//)
 Hide _automatically
@@ -207,3 +207,14 @@ Version %s
 ;
 MSG_LICENSE (//)
 Released under the MIT License
+;
+; choices for the quick launch buttons
+MSG_QUICK_OFF (//)
+Off
+;
+MSG_QUICK_AREA (//)
+Beside the start button
+;
+; application and windows share a place
+MSG_QUICK_MERGED (//)
+Merged with windows

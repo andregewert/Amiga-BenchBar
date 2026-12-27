@@ -26,6 +26,7 @@
 #include "settings.h"
 
 #define ICON_GAP 4              /**< space between an icon and the text */
+#define MARKER_LIFT 2           /**< contents of a button are that much higher (twice), for the mark */
 #define EXTRA_HEIGHT 4          /**< least room above and below the font: effects, pressed buttons */
 struct Library *DiskfontBase = NULL;    /**< V36 for OpenDiskFont(), or NULL; opened by main.c */
 
@@ -776,22 +777,24 @@ int draw_clock_width(Canvas *c, const char *text)
  * Every other dot gets the bright colour, as in Windows 95.
  *
  * @param c The canvas.
+ * @param rp Where to draw.
  * @param b The button.
  */
-static void draw_dither(Canvas *c, const Box *b)
+static void draw_dither(Canvas *c, struct RastPort *rp, const Box *b)
 {
     static const UWORD dots[2] = { 0x5555, 0xAAAA };
 
-    SetAfPt(&c->rp, (UWORD *)dots, 1);
-    SetDrMd(&c->rp, JAM1);
-    SetAPen(&c->rp, c->pen[EL_ACTIVE][COL_LIGHT]);
-    RectFill(&c->rp, b->x + 1, b->y + 1, b->x + b->w - 2, b->y + b->h - 2);
-    SetAfPt(&c->rp, NULL, 0);
+    SetAfPt(rp, (UWORD *)dots, 1);
+    SetDrMd(rp, JAM1);
+    SetAPen(rp, c->pen[EL_ACTIVE][COL_LIGHT]);
+    RectFill(rp, b->x + 1, b->y + 1, b->x + b->w - 2, b->y + b->h - 2);
+    SetAfPt(rp, NULL, 0);
 }
 
 /**
  * @brief Draw icon and text of a button.
  * @param c The canvas.
+ * @param rp Where to draw.
  * @param b The button.
  * @param content What it shows, enum ButtonContent.
  * @param app The application or #ICON_MOTIF.
@@ -800,7 +803,7 @@ static void draw_dither(Canvas *c, const Box *b)
  * @param center Whether a text without an icon is centred.
  * @param down Whether the button is pressed.
  */
-static void draw_content(Canvas *c, const Box *b, int content, int app, const char *text, int e,
+static void draw_content(Canvas *c, struct RastPort *rp, const Box *b, int content, int app, const char *text, int e,
                          BOOL center, BOOL down)
 {
     int size = c->theme.bar_icon;
@@ -809,12 +812,12 @@ static void draw_content(Canvas *c, const Box *b, int content, int app, const ch
     if (content == CONTENT_ICONS) {
         /* the bitmap has no clipping */
         if (b->w > size + 2)
-            icons_draw(&c->rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size, app,
+            icons_draw(rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size, app,
                        icon_back(c, e));
         return;
     }
-    if (content == CONTENT_BOTH) draw_icon(c, &c->rp, &rest, app, e, down);
-    draw_label(c, &c->rp, &rest, text, e, center && content == CONTENT_TEXT, down);
+    if (content == CONTENT_BOTH) draw_icon(c, rp, &rest, app, e, down);
+    draw_label(c, rp, &rest, text, e, center && content == CONTENT_TEXT, down);
 }
 
 /**
@@ -850,18 +853,18 @@ static void fill_mask(struct RastPort *rp, int x, int y, const BadgeMask mask, i
  * round, so the number can be read on any icon.
  *
  * @param c The canvas.
+ * @param rp Where to draw.
  * @param x Its left edge.
  * @param y Its upper edge.
  * @param badge Its picture.
  * @param e The element of the button.
  */
-static void draw_badge(Canvas *c, int x, int y, const Badge *badge, int e)
+static void draw_badge(const Canvas *c, struct RastPort *rp, int x, int y, const Badge *badge, int e)
 {
     const ThemeLook *look = &c->theme.look[EL_BADGE];
     const LONG *own = c->pen[EL_BADGE], *button = c->pen[e];
     BOOL empty = look->color[COL_BACK] == THEME_NONE;
     LONG text = own[COL_TEXT], effect = own[COL_EFFECT], light = own[COL_LIGHT], dark = own[COL_DARK];
-    struct RastPort *rp = &c->rp;
     int h = badge->height;
 
     if (look->color[COL_TEXT] == THEME_SCREEN) text = button[empty ? COL_TEXT : COL_BACK];
@@ -879,80 +882,156 @@ static void draw_badge(Canvas *c, int x, int y, const Badge *badge, int e)
 }
 
 /**
+ * @brief Draw a quick launch button.
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param b The button.
+ * @param inner The part of it that has the icon in its middle.
+ * @param app The application.
+ * @param down Whether it is pressed.
+ */
+static void draw_quick(const Canvas *c, struct RastPort *rp, const Box *b, const Box *inner, int app,
+                       BOOL down)
+{
+    int size = c->theme.bar_icon;
+
+    /* without a look of its own only a pressed one has an area and a frame */
+    if (c->theme.look[EL_QUICK].color[COL_BACK] != THEME_NONE) fill_box(c, rp, b, EL_QUICK);
+    else if (down) fill_box(c, rp, b, EL_BAR);
+    draw_frame(c, rp, b, down && c->theme.look[EL_QUICK].frame == FRAME_NONE ? EL_BAR : EL_QUICK, down);
+    if (b->w > size) icons_draw(rp, inner->x + (inner->w - size) / 2 + down, inner->y + (inner->h - size) / 2 + down,
+                                size, app, icon_back(c, EL_QUICK));
+}
+
+/**
+ * @brief Draw the mark of an application that has windows, at the lower edge of its button.
+ *
+ * It uses the room between the contents and the frame, which is as wide as the
+ * widest of all buttons, so the mark does not move when a window becomes active.
+ *
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param b The button.
+ * @param content What it shows, enum ButtonContent.
+ * @param e The element of the button.
+ */
+static void draw_marker(const Canvas *c, struct RastPort *rp, const Box *b, int content, int e)
+{
+    static const UBYTE elements[] = { EL_BUTTON, EL_ACTIVE, EL_HIDDEN, EL_ALERT };
+    int used = content == CONTENT_TEXT ? c->font->tf_YSize : c->theme.bar_icon;
+    int size = c->theme.marker_size, edge = 0, room, x, y, i;
+
+    for (i = 0; i < 4; i++) {
+        int frame = c->theme.look[elements[i]].frame, width = frame == FRAME_DOUBLE ? 2 : frame != FRAME_NONE;
+
+        if (width > edge) edge = width;
+    }
+    room = b->h - ((b->h - MARKER_LIFT - used) / 2 + used) - edge;
+    if (size > room) size = room;
+    if (size < 1) size = 1;
+    SetDrMd(rp, JAM1);
+    SetAPen(rp, c->theme.look[EL_MARKER].color[COL_BACK] == THEME_SCREEN ? c->pen[e][COL_TEXT] :
+                c->pen[EL_MARKER][COL_BACK]);
+    y = b->y + b->h - edge - size;
+    if (c->theme.marker == MARKER_LINE) {
+        RectFill(rp, b->x + edge + 1, y, b->x + b->w - edge - 2, y + size - 1);
+        return;
+    }
+    if (size > b->w) return;
+    x = b->x + (b->w - size) / 2;
+    for (i = 0; i < size; i++) {
+        int dy = 2 * i + 1 - size, from = 0;
+
+        while ((2 * from + 1 - size) * (2 * from + 1 - size) + dy * dy > size * size) from++;
+        RectFill(rp, x + from, y + i, x + size - 1 - from, y + i);
+    }
+}
+
+/**
  * @brief Draw the button of a window or of several ones.
  *
  * It looks like the active window if that is one of them, and like a hidden one
- * only if all are hidden.
+ * only if all are hidden. Without a window it is a quick launch button.
  *
  * @param c The canvas.
+ * @param rp Where to draw.
  * @param b The button.
  * @param k Its number.
  * @param s What the bar shows.
  * @param down Whether the button is pressed.
  */
-static void draw_window_button(Canvas *c, const Box *b, int k, const BarState *s, BOOL down)
+static void draw_window_button(Canvas *c, struct RastPort *rp, const Box *b, int k, const BarState *s, BOOL down)
 {
     const WinEntry *entry = &s->windows.entry[s->groups.first[k]];
     BOOL number = s->groups.size[k] > 1 && c->theme.badge_visible;
     BOOL active = FALSE, hidden = TRUE, urgent = FALSE, flat;
-    int count = s->groups.size[k], picture = entry->picture, size = c->theme.bar_icon;
+    int count = s->groups.size[k], picture, size = c->theme.bar_icon;
     int frame, e, i;
     Box rest = *b;
     Badge badge;
+    BOOL marked = s->merged && c->theme.marker != MARKER_NONE;
 
+    /* all contents at the same height, with or without a mark */
+    if (marked) rest.h -= MARKER_LIFT;
+    if (!count) {
+        draw_quick(c, rp, b, &rest, s->groups.app[k], down);
+        return;
+    }
     for (i = 0; i < count; i++) {
         if (entry[i].id == s->current && !entry[i].hidden) active = TRUE;
         if (!entry[i].hidden) hidden = FALSE;
         if (entry[i].urgent) urgent = TRUE;
     }
+    picture = entry->picture;
     flat = hidden && !down;
     e = frame = active ? EL_ACTIVE : flat ? EL_HIDDEN : EL_BUTTON;
     if (urgent && s->flash && !active) e = EL_ALERT;
-    fill_box(c, &c->rp, b, e);
-    draw_frame(c, &c->rp, b, flat ? frame : e, down || active);
-    if (active && c->dither) draw_dither(c, b);
+    fill_box(c, rp, b, e);
+    draw_frame(c, rp, b, flat ? frame : e, down || active);
+    if (active && c->dither) draw_dither(c, rp, b);
     if (!picture || (picture <= ICON_PROGRAM(0) && !s->programs)) picture = ICON_MOTIF(MOTIF_WINDOW);
     if (number) badge_make(&badge, count, size >= 24, &c->theme);
     /* without an icon the number stands at the right */
     if (number && s->content == CONTENT_TEXT) rest.w -= badge.width + 2;
-    draw_content(c, &rest, s->content, entry->app >= 0 ? entry->app : picture, s->label[k], e, FALSE, down);
+    if (marked) draw_marker(c, rp, b, s->content, e);
+    draw_content(c, rp, &rest, s->content, entry->app >= 0 ? entry->app : picture, s->label[k], e, FALSE, down);
     /* the frame stays free */
     if (number && b->w > badge.width + 4 && b->h > badge.height + 2) {
         int x = b->x + (s->content == CONTENT_TEXT ? b->w - 4 :
                         (s->content == CONTENT_BOTH ? icon_space(c, e) : (b->w - size) / 2) + size + 1) -
                 badge.width + down;
-        int y = b->y + (s->content == CONTENT_TEXT ? (b->h + badge.height) / 2 : (b->h + size) / 2 + 1) -
+        int y = b->y + (s->content == CONTENT_TEXT ? (rest.h + badge.height) / 2 : (rest.h + size) / 2 + 1) -
                 badge.height + down;
 
         if (y > b->y + b->h - 1 - badge.height) y = b->y + b->h - 1 - badge.height;
         if (x > b->x + b->w - 1 - badge.width) x = b->x + b->w - 1 - badge.width;
         if (x < b->x + 1) x = b->x + 1;
-        draw_badge(c, x, y, &badge, e);
+        draw_badge(c, rp, x, y, &badge, e);
     }
 }
 
-/**
- * @brief Draw the icon of a quick launch button.
- * @param c The canvas.
- * @param rp Where to draw.
- * @param b The button.
- * @param app The application.
- * @param down Whether it is pressed.
- */
-static void draw_quick(const Canvas *c, struct RastPort *rp, const Box *b, int app, BOOL down)
+const Box *draw_targets(const Layout *l, const BarState *s, int *count)
 {
-    int size = c->theme.bar_icon;
+    int n = s->groups.fixed;
 
-    icons_draw(rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size, app,
-               icon_back(c, EL_BAR));
+    if (!s->merged) {
+        *count = l->quick_count;
+        return l->quick;
+    }
+    if (n > l->count) n = l->count;
+    *count = n > QUICK_MAX ? QUICK_MAX : n;
+    return l->button;
 }
 
 void draw_pressed(Canvas *c, const Layout *l, const BarState *s)
 {
-    int n = l->quick_count, width = n ? l->quick[n - 1].x + l->quick[n - 1].w : 0, i;
+    int n, width, i;
+    const Box *box = draw_targets(l, s, &n);
     struct RastPort rp;
 
-    if (n == c->pressed_count && !memcmp(c->pressed_box, l->quick, n * sizeof(Box))) return;
+    width = n ? box[n - 1].x + box[n - 1].w : 0;
+    /* buttons of windows have probably changed, else the bar would not be drawn */
+    if (!s->merged && n == c->pressed_count && !memcmp(c->pressed_box, box, n * sizeof(Box))) return;
     if (width > c->pressed_width) {
         if (c->pressed) {
             WaitBlit();
@@ -963,14 +1042,15 @@ void draw_pressed(Canvas *c, const Layout *l, const BarState *s)
         c->pressed_width = c->pressed ? width : 0;
     }
     if (!c->pressed) return;
-    c->pressed_count = n;
-    memcpy(c->pressed_box, l->quick, n * sizeof(Box));
+    c->pressed_count = s->merged ? -1 : n;
+    memcpy(c->pressed_box, box, n * sizeof(Box));
     InitRastPort(&rp);
     rp.BitMap = c->pressed;
+    SetFont(&rp, c->font);
     c->ground = NULL;
     for (i = 0; i < n; i++) {
-        draw_box(c, &rp, &l->quick[i], EL_BAR, TRUE);
-        draw_quick(c, &rp, &l->quick[i], s->quick[i], TRUE);
+        if (s->merged) draw_window_button(c, &rp, &box[i], i, s, TRUE);
+        else draw_quick(c, &rp, &box[i], &box[i], s->quick[i], TRUE);
     }
 }
 
@@ -999,15 +1079,12 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     }
 
     draw_box(c, &c->rp, &l->start, EL_START, down);
-    draw_content(c, &l->start, s->content, ICON_MOTIF(MOTIF_START), S(MSG_START), EL_START, TRUE,
+    draw_content(c, &c->rp, &l->start, s->content, ICON_MOTIF(MOTIF_START), S(MSG_START), EL_START, TRUE,
                  down);
 
-    /* no frames, only a pressed one has one; a groove at the end */
-    for (i = 0; i < l->quick_count; i++) {
-        down = s->pressed == LAYOUT_QUICK - i;
-        if (down) draw_box(c, &c->rp, &l->quick[i], EL_BAR, TRUE);
-        draw_quick(c, &c->rp, &l->quick[i], s->quick[i], down);
-    }
+    /* a groove at the end */
+    for (i = 0; i < l->quick_count; i++)
+        draw_quick(c, &c->rp, &l->quick[i], &l->quick[i], s->quick[i], s->pressed == LAYOUT_QUICK - i);
     if (i > 0) {
         const Box *b = &l->quick[i - 1];
         int x = b->x + b->w + 2;
@@ -1019,7 +1096,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
     }
 
     for (i = 0; i < l->count; i++)
-        draw_window_button(c, &l->button[i], i, s, s->pressed == i);
+        draw_window_button(c, &c->rp, &l->button[i], i, s, s->pressed == i);
 
     /* symbols and clock share an area */
     if (l->area.w > 0) draw_box(c, &c->rp, &l->area, EL_CLOCK, TRUE);

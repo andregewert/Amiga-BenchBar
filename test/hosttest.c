@@ -102,6 +102,7 @@ static void test_groups(void)
     };
     static const short of[] = { 0, 1, 2, 0, 1, 3, 4, 2, 4, 5, 6 };
     static const short order[] = { 0, 3, 1, 4, 2, 7, 5, 6, 8, 9, 10 };
+    static const short quick[] = { 7, 3, 4 };
     static WinList l;
     Groups g;
     int i, n = sizeof w / sizeof *w;
@@ -113,13 +114,13 @@ static void test_groups(void)
         l.entry[i].picture = w[i].picture;
         l.entry[i].owner = w[i].owner ? &ids[w[i].owner] : NULL;
     }
-    groups_build(&g, &l, 0, COMMON);
+    groups_build(&g, &l, 0, NULL, 0, COMMON);
     CHECK(g.count == n);
     for (i = 0; i < n; i++) CHECK(g.of[i] == i && g.first[i] == i && g.size[i] == 1);
     CHECK(!groups_collect(&g, &l));
     for (i = 0; i < n; i++) CHECK(l.entry[i].id == &ids[i]);
 
-    groups_build(&g, &l, 1, COMMON);
+    groups_build(&g, &l, 1, NULL, 0, COMMON);
     CHECK(g.count == 7 && g.size[0] == 2 && g.size[2] == 2 && g.size[3] == 1);
     for (i = 0; i < n; i++) CHECK(g.of[i] == of[i]);
     CHECK(groups_find(&g, &l, &ids[7]) == 2 && groups_find(&g, &l, &g) == -1);
@@ -131,9 +132,26 @@ static void test_groups(void)
     CHECK(!groups_collect(&g, &l));
     for (i = 0; i < n; i++) CHECK(l.entry[i].id == &ids[order[i]]);
 
+    /* applications for quick launch: 7 without window, 3 with two, once together, once not */
+    groups_build(&g, &l, 1, quick, 3, COMMON);
+    CHECK(g.fixed == 3 && g.count == 9 && g.app[0] == 7 && g.app[1] == 3 && g.app[2] == 4 && g.app[3] == -1);
+    CHECK(!g.size[0] && g.size[1] == 2 && !g.size[2] && g.size[3] == 2);
+    CHECK(groups_empty(&g, 7) == 0 && groups_empty(&g, 3) == -1 && groups_empty(&g, 5) == -1);
+    CHECK(!groups_collect(&g, &l) && groups_find(&g, &l, &ids[3]) == 1);
+    /* the windows of 3 come first, wherever they were */
+    l.entry[0].app = WIN_APP_NONE;
+    l.entry[5].app = l.entry[10].app = 3;
+    groups_build(&g, &l, 0, quick, 3, COMMON);
+    CHECK(g.fixed == 5 && g.count == n + 2 && g.app[3] == 3 && g.app[4] == 4 && g.app[5] == -1);
+    CHECK(groups_collect(&g, &l) && l.entry[0].app == 3 && l.entry[1].app == 3 && l.entry[2].app == 3);
+    CHECK(g.first[1] == 0 && g.first[3] == 2 && g.size[3] == 1 && !g.size[4] && g.first[5] == 3);
+    CHECK(!groups_collect(&g, &l));
+
     l.count = 0;
-    groups_build(&g, &l, 1, COMMON);
+    groups_build(&g, &l, 1, NULL, 0, COMMON);
     CHECK(g.count == 0);
+    groups_build(&g, &l, 1, quick, 3, COMMON);
+    CHECK(g.count == 3 && !groups_collect(&g, &l) && !g.size[2]);
 }
 
 /** @brief Going through the visible windows in both directions. */
@@ -220,7 +238,7 @@ static void test_layout(void)
             quick = n % 20;
             tray = n * 7 % 19;
             tray_width = 20 + n % 3 * 8;
-            needed = layout_compute(&l, width, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2);
+            needed = layout_compute(&l, width, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2, NULL, 0);
             /* the caller groups the windows if this says that they do not fit */
             CHECK(l.squeezed ? l.count < n / 2 || l.button[0].w < 160 : l.count == n / 2);
             CHECK(l.tray_count <= tray && l.tray_count <= TRAY_MAX);
@@ -259,17 +277,37 @@ static void test_layout(void)
             }
             /* a bar of the needed width has the same buttons; a narrower one stays in order */
             CHECK(needed <= width);
-            CHECK(layout_compute(&m, needed, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2) == needed);
+            CHECK(layout_compute(&m, needed, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2, NULL, 0) == needed);
             CHECK(m.count == l.count && m.quick_count == l.quick_count && m.tray_count == l.tray_count);
             CHECK(m.clock.w == l.clock.w && (!l.count || m.button[0].w == l.button[0].w));
             now = 60 + (n * 37 + width) % 400;
             if (now < needed && now >= 200) {
-                layout_compute(&m, now, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2);
+                layout_compute(&m, now, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray_width, tray, quick, n / 2, NULL, 0);
                 i = m.start.x + m.start.w;
                 if (m.quick_count) i = m.quick[m.quick_count - 1].x + m.quick[m.quick_count - 1].w;
                 if (m.count) i = m.button[m.count - 1].x + m.button[m.count - 1].w;
                 CHECK(i <= m.area.x && m.area.x + m.area.w <= now);
             }
+        }
+    }
+    /* buttons that only show an icon */
+    for (width = 200; width <= 1920; width += 17) {
+        for (n = 0; n <= BUTTONS_MAX; n++) {
+            unsigned char narrow[BUTTONS_MAX];
+
+            for (i = 0; i < n; i++) narrow[i] = (i * 5 + width) % 3 == 0;
+            needed = layout_compute(&l, width, width, 20, 2, n % 3, 50, 160, 0, 20, 0, 0, n, narrow, 24);
+            CHECK(needed <= width && l.count <= n && (l.squeezed || l.count == n));
+            for (i = 0; i < l.count; i++) {
+                const Box *b = &l.button[i];
+
+                CHECK(b->w >= b->h && b->w <= (narrow[i] ? 24 : 160) && b->x + b->w <= width - 2);
+                CHECK(!i || b->x == b[-1].x + b[-1].w + n % 3);
+                CHECK(l.squeezed || b->w == (narrow[i] ? 24 : 160));
+                CHECK(layout_hit(&l, b->x, b->y) == i);
+            }
+            CHECK(layout_compute(&m, needed, width, 20, 2, n % 3, 50, 160, 0, 20, 0, 0, n, narrow, 24) == needed);
+            CHECK(m.count == l.count);
         }
     }
     CHECK(layout_place(640, 100, 2, 200, &i) == 640 && i == 0);
@@ -278,7 +316,7 @@ static void test_layout(void)
     CHECK(layout_place(640, 50, 2, 200, &i) == 320 && i == 320);
     CHECK(layout_place(640, 20, 2, 200, &i) == 200 && i == 440);
     CHECK(layout_place(640, 20, 1, 900, &i) == 640 && i == 0);
-    layout_compute(&l, 640, 640, 20, 2, 2, 50, 160, 0, 20, 0, 0, 2);
+    layout_compute(&l, 640, 640, 20, 2, 2, 50, 160, 0, 20, 0, 0, 2, NULL, 0);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
@@ -630,7 +668,8 @@ static void test_theme(void)
     CHECK(none.bar_margin == 2 && none.bar_spacing == 2 && none.bar_pad_y == 4);
     CHECK(none.menu_margin == 0 && none.menu_pad_y == 3 && none.bar_icon == 16 && none.menu_icon == 16 && none.symbol_size == 16);
     for (e = 0; e < EL_COUNT; e++) {
-        for (i = 0; i < COL_COUNT; i++) CHECK(none.look[e].color[i] == THEME_SCREEN);
+        for (i = 0; i < COL_COUNT; i++)
+            CHECK(none.look[e].color[i] == (e == EL_QUICK && i == COL_BACK ? THEME_NONE : THEME_SCREEN));
         CHECK(!none.look[e].style && none.look[e].pad_x == (e == EL_BADGE ? 1 : 6));
         CHECK(none.look[e].frame >= 0 && none.look[e].frame < FRAME_COUNT);
     }
@@ -647,7 +686,7 @@ static void test_theme(void)
     CHECK(t.suggested.bar_width == 100 && t.suggested.quick == 1);
     CHECK(t.look[EL_ALERT].color[COL_BACK] == 0xF5B446 && t.look[EL_ALERT].color[COL_TEXT] == 0);
     for (e = 0; e < EL_COUNT; e++) {
-        for (i = 0; i < COL_COUNT; i++) CHECK(e == EL_ALERT || look[e].color[i] == THEME_SCREEN);
+        for (i = 0; i < COL_COUNT; i++) CHECK(e == EL_ALERT || look[e].color[i] == none.look[e].color[i]);
         CHECK(look[e].frame == none.look[e].frame && look[e].style == none.look[e].style);
         CHECK(look[e].pad_x == (e == EL_BADGE ? 1 : 6));
     }
@@ -740,6 +779,15 @@ static void test_theme(void)
         for (e = 0; e < EL_COUNT; e++) CHECK(look[e].color[COL_BACK] != look[e].color[COL_TEXT] ||
                                              look[e].color[COL_TEXT] == THEME_SCREEN || look[e].opacity < 100);
     }
+
+    /* quick launch buttons and the mark of running applications */
+    CHECK(none.marker == MARKER_NONE && none.marker_size == 2 && none.look[EL_QUICK].frame == FRAME_NONE);
+    theme_parse("[Bar]\nBackground=#102030\n[Marker]\nShape=dot\nShape=x\nBackground=#FF0000\nOpacity=5", &t);
+    CHECK(t.marker == MARKER_DOT && t.marker_size == 4 && t.look[EL_MARKER].opacity == 100);
+    CHECK(look[EL_MARKER].color[COL_BACK] == 0xFF0000 && look[EL_QUICK].color[COL_BACK] == THEME_NONE);
+    theme_parse("[Marker]\nSize=0\nShape=Line\nBackground=none\n[QuickLaunch]\nBackground=#102030\nFrame=flat", &t);
+    CHECK(t.marker == MARKER_LINE && t.marker_size == 1 && look[EL_MARKER].color[COL_BACK] == THEME_SCREEN);
+    CHECK(look[EL_QUICK].color[COL_BACK] == 0x102030 && look[EL_QUICK].frame == FRAME_FLAT);
 
     /* the number of windows: what is not given comes from its button */
     theme_parse("[Bar]\nBackground=#102030\nText=#FFFFFF\n[Badge]\nShape=round\nOpacity=20", &t);
@@ -840,6 +888,14 @@ static void test_settings(void)
     CHECK(!strncmp(text, "ButtonContent=text\n", 19) && !strstr(text, "ButtonIcons"));
     settings_parse("ButtonIcons=yes", &s);
     CHECK(s.button_content == CONTENT_BOTH);
+
+    settings_parse("QuickLaunch=Merged", &s);
+    CHECK(s.quick == QUICK_MERGED);
+    CHECK(settings_write("QuickLaunch=on\n", &s, text, sizeof text) && !strncmp(text, "QuickLaunch=merged\n", 19));
+    settings_parse("QuickLaunch=on\nQuickLaunch=x", &s);
+    CHECK(s.quick == QUICK_AREA);
+    settings_parse("QuickLaunch=0", &s);
+    CHECK(s.quick == QUICK_OFF);
 
     /* writing keeps comments and unknown keys */
     settings_defaults(&s);

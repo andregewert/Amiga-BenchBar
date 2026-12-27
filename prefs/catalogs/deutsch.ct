@@ -77,7 +77,7 @@ Fenster _wechseln mit
 ;
 ; with a space at the end
 MSG_QUICK
-Schne_llstart zeigen 
+Schne_llstart 
 ;
 MSG_AUTOHIDE
 Automatisch ausbl_enden
@@ -200,3 +200,12 @@ Version %s
 ;
 MSG_LICENSE
 Veröffentlicht unter der MIT-Lizenz
+;
+MSG_QUICK_OFF
+Aus
+;
+MSG_QUICK_AREA
+Neben dem Startknopf
+;
+MSG_QUICK_MERGED
+Bei den Fenstern

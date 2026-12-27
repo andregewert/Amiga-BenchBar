@@ -18,7 +18,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | Datei | Inhalt |
 |---|---|
 | `src/winlist.c/.h` | portabel: Fenster der Leiste in stabiler Reihenfolge, Abgleich mit Schnappschüssen |
-| `src/groups.c/.h` | portabel: welche Fenster sich einen Knopf teilen. Fenster eines Knopfs stehen in der Fensterliste nebeneinander (`regroup()` in `main.c`); Nummern aus `bar_hit()` sind Knöpfe, keine Plätze in der Liste |
+| `src/groups.c/.h` | portabel: welche Fenster sich einen Knopf teilen. Fenster eines Knopfs stehen in der Fensterliste nebeneinander (`regroup()` in `main.c`); Nummern aus `bar_hit()` sind Knöpfe, keine Plätze in der Liste. Beim zusammengefassten Schnellstart (`QUICK_MERGED`) gibt es Knöpfe ohne Fenster: vor `groups.first[k]` immer `groups.size[k]` prüfen |
 | `src/badge.c/.h` | portabel: Bild der Zahl auf dem Knopf einer Gruppe (eigene Ziffern, Form, Rahmen, Stil) für `draw_badge()` in `draw.c` |
 | `src/layout.c/.h` | portabel: Geometrie der Knöpfe, Treffertest |
 | `src/windows.c/.h` | Schnappschuss der Fenster des Screens, Verstecken/Zeigen/Aktivieren; im Header steht, was über `HideWindow()` und `ShowWindow()` in V47 bekannt ist |

@@ -11,19 +11,21 @@
 /** The sections, in the order of enum ThemeElement. */
 static const char *const sections[EL_SECTIONS] = {
     "Bar", "StartButton", "WindowButton", "ActiveButton", "HiddenButton", "AlertButton", "Clock",
-    "Menu", "MenuSelected", "SearchField", "ContextMenu", "Hint", "Badge"
+    "Menu", "MenuSelected", "SearchField", "ContextMenu", "Hint", "Badge",
+    "QuickLaunch", "Marker"
 };
 
 /** The element that has what another one lacks, or UNSET. */
 static const signed char parents[EL_SECTIONS] = {
     UNSET, EL_BAR, EL_BAR, EL_BUTTON, EL_BUTTON, EL_BUTTON, EL_BAR, EL_BAR, EL_MENU, EL_MENU,
-    UNSET, UNSET, UNSET
+    UNSET, UNSET, UNSET, EL_BAR, UNSET
 };
 
 /** The frames without a theme, UNSET: that of the parent. */
 static const signed char frames[EL_SECTIONS] = {
     FRAME_RAISED, FRAME_RAISED, FRAME_RAISED, UNSET, FRAME_FLAT, UNSET, FRAME_RAISED,
-    FRAME_RAISED, FRAME_NONE, FRAME_RAISED, FRAME_FLAT, FRAME_FLAT, FRAME_NONE
+    FRAME_RAISED, FRAME_NONE, FRAME_RAISED, FRAME_FLAT, FRAME_FLAT, FRAME_NONE,
+    FRAME_NONE, FRAME_NONE
 };
 
 /** The keys for the colours, in the order of enum ThemeColor. */
@@ -33,6 +35,9 @@ static const char *const color_keys[COL_COUNT] = {
 
 /** The words for enum ThemeFrame. */
 static const char *const frame_words[FRAME_COUNT] = { "none", "flat", "raised", "double" };
+
+/** The words for enum ThemeMarker. */
+static const char *const marker_words[MARKER_COUNT] = { "none", "dot", "line" };
 
 /** The words for STYLE_..., in the order of their bits. */
 static const char *const style_words[] = { "bold", "italic", "shadow", "outline" };
@@ -201,7 +206,8 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
     }
     if (same(key, key_end, "Style")) look->style = read_style(from, to);
     if (same(key, key_end, "PaddingX")) read_space(from, to, &look->pad_x);
-    if (same(key, key_end, "Opacity") && e != EL_BAR && e != EL_HINT && e != EL_BADGE)
+    if (same(key, key_end, "Opacity") && e != EL_BAR && e != EL_HINT && e != EL_BADGE &&
+        e != EL_MARKER)
         read_number(from, to, 100, &look->opacity);
     if (e == EL_BAR) {
         if (same(key, key_end, "PaddingY")) read_space(from, to, &t->bar_pad_y);
@@ -222,6 +228,13 @@ static void read_key(Theme *t, int e, const char *key, const char *key_end, cons
     } else if (e == EL_BADGE && same(key, key_end, "Shape")) {
         if (same(from, to, "rectangle")) t->badge_round = 0;
         if (same(from, to, "round")) t->badge_round = 1;
+    } else if (e == EL_MARKER) {
+        if (same(key, key_end, "Shape")) {
+            for (i = 0; i < MARKER_COUNT; i++) {
+                if (same(from, to, marker_words[i])) t->marker = i;
+            }
+        }
+        if (same(key, key_end, "Size")) read_space(from, to, &t->marker_size);
     } else if (e == EL_SEARCH) {
         if (same(key, key_end, "Pattern")) read_path(from, to, t->search_pattern);
     }
@@ -355,6 +368,8 @@ static void complete(Theme *t, int e)
     /* what looks like the bar has its pattern, too; the menu has one of its own */
     if (parents[e] == EL_BAR && e != EL_MENU && t->bar_pattern[0] && look->color[COL_BACK] == THEME_SCREEN)
         look->color[COL_BACK] = THEME_NONE;
+    /* the icons lie on the bar */
+    if (e == EL_QUICK && look->color[COL_BACK] == THEME_SCREEN) look->color[COL_BACK] = THEME_NONE;
     if (look->opacity == UNSET) {
         /* the opacity comes from where the colour comes from */
         look->opacity = parent && look->color[COL_BACK] == THEME_SCREEN && e != EL_SELECTED &&
@@ -391,7 +406,10 @@ void theme_parse(const char *text, Theme *t)
         for (i = 0; i < COL_COUNT; i++) t->look[e].color[i] = THEME_SCREEN;
         t->look[e].frame = t->look[e].style = t->look[e].pad_x = t->look[e].opacity = UNSET;
     }
+    t->marker_size = UNSET;
     read_lines(text, t);
+    if (t->marker_size == UNSET) t->marker_size = t->marker == MARKER_DOT ? 4 : 2;
+    if (t->marker_size < 1) t->marker_size = 1;
     if (t->look[EL_BAR].pad_x == UNSET) t->look[EL_BAR].pad_x = 6;
     both = context->color[COL_BACK] != THEME_SCREEN &&
            t->look[EL_SELECTED].color[COL_BACK] != THEME_SCREEN;

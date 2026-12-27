@@ -28,7 +28,7 @@ typedef struct ContextItem {
                                  until context_close() */
     BOOL enabled;           /**< whether it can be chosen */
     int mark;               /**< #ROW_WINDOW with the state of a window, or 0; the same menu has
-                                 marks for all items or for none */
+                                 marks for all items or for none. Or #ROW_SEPARATOR */
 } ContextItem;
 
 /**

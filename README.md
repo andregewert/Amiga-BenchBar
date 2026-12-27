@@ -24,7 +24,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   (or open the list of windows)
 - Also in the start menu: run a command (window of the Workbench), settings, restart
 - Recently used programs at the top of the start menu (can be switched off)
-- Quick launch: icons beside the start button for programs you often use, chosen in AppDbEditor;
+- Quick launch: icons beside the start button for programs you often use, or merged with the windows, so
+  that a program and its windows share a place; chosen in AppDbEditor;
   right click on an icon for moving, editing and removing it
 - Clock, with the date if wanted, in the format of the Locale preferences; a click on it opens a
   calendar (arrows or cursor keys change the month, a click on the month goes back to today)
@@ -117,7 +118,7 @@ Interval=250
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
 | `WindowKey` | key that activates the next visible window, with Shift the previous one; written as `MenuKey` | `ctrl tab` |
 | `Hints` | hints when the mouse rests on a window button or the clock | `yes` |
-| `QuickLaunch` | quick launch area beside the start button | `theme` (`yes`) |
+| `QuickLaunch` | quick launch: `yes` (beside the start button), `merged` (among the windows: a click starts the program, then its window takes that place) or `no` | `theme` (`yes`) |
 | `Symbols` | symbols of other programs beside the clock; without them the bar starts no applets, either | `yes` |
 | `Applets` | applets that start with the bar, in the order of their symbols, separated by commas; a `-` before the name: do not start it, but keep its place | empty |
 | `ProgramIcons` | window buttons of programs that are not in the start menu show the icon of the program file | `yes` |
@@ -129,7 +130,8 @@ Interval=250
 
 A theme is a text file with the colours, frames, text styles (bold, italic, shadow, outline) and spaces of
 the bar, the start menu, the context menus, the calendar and the hints, and with the size of the icons and symbols
-(16, 24 or 32), the number on buttons of several windows and background patterns for the bar, the start menu and its search field.
+(16, 24 or 32), the number on buttons of several windows, a mark (dot or line) for running
+programs when quick launch is merged, and background patterns for the bar, the start menu and its search field.
 Buttons and menus can be translucent (menus only with more than 256 colours). Choose it in BenchBarPrefs.
 A theme can also suggest width and position of the bar, contents, width and grouping of the buttons, the quick launch
 area, icons in the start menu and the font. That counts wherever BenchBarPrefs says "Like the theme" (`theme`

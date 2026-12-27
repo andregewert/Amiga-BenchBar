@@ -49,7 +49,8 @@
 #define MSG_GROUP_HIDE               44
 #define MSG_GROUP_CLOSE              45
 #define MSG_GROUP_DRAWERS            46
-#define MSG_COUNT                    47
+#define MSG_CTX_AGAIN                47
+#define MSG_COUNT                    48
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -101,6 +102,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Hide all",
     "Close all",
     "Drawers",
+    "Start once more",
 };
 #endif
 

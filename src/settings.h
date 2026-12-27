@@ -12,7 +12,7 @@
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
  * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
  * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent, or auto), BarPosition (left, center or right), ProgramIcons,
- * GroupWindows (never, full or always). Switches are yes or no (also true/false, on/off, 1/0).
+ * GroupWindows (never, full or always). QuickLaunch is yes, no or merged. Switches are yes or no (also true/false, on/off, 1/0).
  *
  * ButtonContent, BarWidth, BarPosition, MenuIcons, ButtonWidth, QuickLaunch,
  * GroupWindows and Font may also have the value "theme", which is their default: the theme
@@ -72,6 +72,14 @@ enum GroupMode {
     GROUP_COUNT         /**< their number */
 };
 
+/** Where the bar has the applications for quick launch, in the order of the words in settings.c. */
+enum QuickMode {
+    QUICK_OFF,          /**< nowhere */
+    QUICK_AREA,         /**< beside the start button */
+    QUICK_MERGED,       /**< among the window buttons: application and windows share a place */
+    QUICK_COUNT         /**< their number */
+};
+
 /** The user's settings. Those that a theme may suggest are marked with (T) and may be #SETTING_THEME. */
 typedef struct Settings {
     int on_top;         /**< whether the bar stays in front of all windows */
@@ -86,7 +94,7 @@ typedef struct Settings {
     int clock;          /**< whether the bar has a clock */
     int clock_date;     /**< whether the clock shows the date, too */
     int hints;          /**< whether resting the mouse shows hints */
-    int quick;          /**< whether the bar has quick launch buttons (T) */
+    int quick;          /**< where the bar has quick launch buttons, enum QuickMode (T) */
     int symbols;        /**< whether symbols of other programs are shown */
     int attention;      /**< whether windows that need attention are highlighted */
     int program_icons;  /**< whether windows of unknown programs show the icon of the program's file */

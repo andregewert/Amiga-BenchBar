@@ -2,9 +2,9 @@
  * @file drops.h
  * @brief Icons of the Workbench that are dropped on the bar.
  *
- * The bar is an AppWindow with drop zones: one for each quick launch button and
- * one for all window buttons, so opening a window does not change the zones.
- * While an icon is dragged over a quick launch button, a hook shows it pressed, with
+ * The bar is an AppWindow with drop zones: one for each button of an application
+ * (draw_targets()) and one for all other window buttons, so opening a window rarely changes
+ * the zones. While an icon is dragged over such a button of an application, a hook shows it pressed, with
  * a picture that the bar has prepared.
  *
  * What was found in the code of workbench.library of AmigaOS 3.2:
@@ -48,11 +48,13 @@ void drops_exit(void);
  *
  * @param win The window of the bar.
  * @param l The geometry of the buttons.
+ * @param targets The buttons of applications, see draw_targets().
+ * @param count Their number, up to #QUICK_MAX.
  */
-void drops_update(struct Window *win, const Layout *l);
+void drops_update(struct Window *win, const Layout *l, const Box *targets, int count);
 
 /**
- * @brief Set the pictures for the quick launch buttons.
+ * @brief Set the pictures for the buttons of applications.
  *
  * Without them the buttons do not change while something is dragged over them.
  * They have to be taken away before their bitmaps are changed or freed.

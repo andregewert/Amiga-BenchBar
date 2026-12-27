@@ -150,3 +150,7 @@ Close all
 ; name of such a button for the windows of drawers
 MSG_GROUP_DRAWERS (//)
 Drawers
+;
+; for an application that already has windows
+MSG_CTX_AGAIN (//)
+Start once more

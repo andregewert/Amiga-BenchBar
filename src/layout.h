@@ -16,6 +16,7 @@
 #define TRAY_MAX   16       /**< most symbols of other programs */
 #define TRAY_SPACE 4        /**< space around a symbol, both sides together */
 #define QUICK_MAX  16       /**< most quick launch buttons */
+#define BUTTONS_MAX (WINLIST_MAX + QUICK_MAX)   /**< most window buttons, with those of #QUICK_MERGED */
 
 /** layout_hit(): the first quick launch button; LAYOUT_QUICK - i is number i. */
 #define LAYOUT_QUICK (LAYOUT_TRAY - TRAY_MAX)
@@ -43,7 +44,7 @@ typedef struct Layout {
     int squeezed;               /**< non-zero if the window buttons are narrower than wanted, or some
                                      do not fit */
     int count;                  /**< number of window buttons that fit */
-    Box button[WINLIST_MAX];    /**< the window buttons */
+    Box button[BUTTONS_MAX];    /**< the window buttons */
 } Layout;
 
 /**
@@ -62,7 +63,8 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * @brief Compute the geometry.
  *
  * All window buttons have the same width: the wanted one, or less if there
- * is not enough room. They get no narrower than they are high; windows
+ * is not enough room. Those that only show an icon are smaller, unless the others
+ * have to become just as small. They get no narrower than they are high; windows
  * beyond that have no button. The clock is at the right end; it is left out
  * if not even one window button would fit beside it. The quick launch buttons
  * follow the start button. They and the symbols beside the clock take a third
@@ -86,10 +88,13 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * @param tray Wanted number of symbols.
  * @param quick Wanted number of quick launch buttons.
  * @param count Number of window buttons.
+ * @param narrow For each of them whether it only shows an icon; NULL: none does.
+ * @param narrow_width Wanted width of these.
  * @return The width that is really needed, at most width.
  */
 int layout_compute(Layout *l, int width, int widest, int height, int margin, int spacing, int start_width,
-                    int button_width, int clock_width, int tray_width, int tray, int quick, int count);
+                    int button_width, int clock_width, int tray_width, int tray, int quick, int count,
+                    const unsigned char *narrow, int narrow_width);
 
 /**
  * @brief Find the button at a position.

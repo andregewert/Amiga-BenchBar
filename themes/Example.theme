@@ -58,6 +58,8 @@
 # windows of a program share a button: never, full (when space is short) or
 # always
 #GroupWindows=never
+# applications for quick launch: yes (beside the start button), merged (among the
+# window buttons, each at the same place as its windows) or no
 #QuickLaunch=yes
 #MenuIcons=yes
 # name and height, e.g. helvetica.font/13; empty: the font of the screen
@@ -104,6 +106,21 @@
 [AlertButton]
 #Background=#F5B446
 #Text=#000000
+
+# quick launch buttons; with QuickLaunch=merged only while the application has
+# no window, then it has a window button
+[QuickLaunch]
+#Background=none
+#Frame=none
+
+# with QuickLaunch=merged: a mark at the lower edge of all buttons with windows
+[Marker]
+# none, dot or line
+#Shape=none
+# colour of the mark, "screen" stands for that of the text of the button
+#Background=screen
+# size of the dot, 4 if it is not given, or thickness of the line
+#Size=2
 
 # clock and symbols
 [Clock]

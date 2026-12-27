@@ -65,7 +65,10 @@
 #define MSG_SUBTITLE                 60
 #define MSG_VERSION                  61
 #define MSG_LICENSE                  62
-#define MSG_COUNT                    63
+#define MSG_QUICK_OFF                63
+#define MSG_QUICK_AREA               64
+#define MSG_QUICK_MERGED             65
+#define MSG_COUNT                    66
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -93,7 +96,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "_Recently used programs",
     "_Number of them ",
     "Ne_xt window with ",
-    "_Quick launch area ",
+    "_Quick launch ",
     "Hide _automatically",
     "F_ont ",
     "Choose the font",
@@ -133,6 +136,9 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Taskbar for the Workbench of AmigaOS 3.2",
     "Version %s",
     "Released under the MIT License",
+    "Off",
+    "Beside the start button",
+    "Merged with windows",
 };
 #endif
 

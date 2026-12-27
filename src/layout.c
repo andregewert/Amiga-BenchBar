@@ -19,14 +19,15 @@ int layout_place(int screen, int percent, int position, int least, int *left)
 }
 
 int layout_compute(Layout *l, int width, int widest, int height, int margin, int spacing, int start_width,
-                    int button_width, int clock_width, int tray_width, int tray, int quick, int count)
+                    int button_width, int clock_width, int tray_width, int tray, int quick, int count,
+                    const unsigned char *narrow, int narrow_width)
 {
     int h = height - 2 * margin - 1;  /* one more line for the bar's upper edge */
     int y = margin + 1;
     int left = margin + start_width + GROUP;
     int room = width - margin - left;
     int spare = widest - width;
-    int w = button_width, third, extra, i;
+    int w = button_width, small = narrow_width < w ? narrow_width : w, third, extra, i, x, wide;
 
     l->start.x = margin;
     l->start.y = y;
@@ -82,24 +83,28 @@ int layout_compute(Layout *l, int width, int widest, int height, int margin, int
     }
 
     l->squeezed = 0;
-    if (count > WINLIST_MAX) count = WINLIST_MAX;
-    if (count > 0 && count * (w + spacing) - spacing > room) {
+    if (count > BUTTONS_MAX) count = BUTTONS_MAX;
+    for (wide = i = 0; i < count; i++) wide += !narrow || !narrow[i];
+    if (count > 0 && wide * w + (count - wide) * small + (count - 1) * spacing > room) {
         l->squeezed = 1;
-        w = (room + spacing) / count - spacing;
+        extra = room - (count - 1) * spacing;       /* for all buttons together */
+        if (wide > 0) w = (extra - (count - wide) * small) / wide;
+        if (!wide || w < small) w = small = extra / count;
         if (w < h) {
-            w = h;
+            w = small = h;
             count = room < w ? 0 : (room + spacing) / (w + spacing);
         }
     }
     l->count = count;
-    for (i = 0; i < count; i++) {
-        l->button[i].x = left + i * (w + spacing);
+    for (x = left, i = 0; i < count; i++) {
+        l->button[i].x = x;
         l->button[i].y = y;
-        l->button[i].w = w;
+        l->button[i].w = narrow && narrow[i] ? small : w;
         l->button[i].h = h;
+        x += l->button[i].w + spacing;
     }
     if (l->squeezed || room < 0) return width;
-    return width - room + (count > 0 ? count * (w + spacing) - spacing : 0);
+    return width - room + (count > 0 ? x - spacing - left : 0);
 }
 
 /**

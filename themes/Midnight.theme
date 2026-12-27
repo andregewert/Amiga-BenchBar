@@ -42,6 +42,11 @@ Background=#2F6FB0
 Text=#FFFFFF
 Shape=round
 
+# visible with QuickLaunch=merged
+[Marker]
+Shape=line
+Background=#6CB2F5
+
 [Clock]
 Frame=none
 

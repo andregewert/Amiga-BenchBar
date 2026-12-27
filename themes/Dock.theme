@@ -8,7 +8,7 @@ BarWidth=auto
 BarPosition=center
 ButtonContent=icons
 GroupWindows=always
-QuickLaunch=yes
+QuickLaunch=merged
 
 [Bar]
 Background=#F4F6F9
@@ -48,6 +48,10 @@ Text=#FFFFFF
 Dark=#FFFFFF
 Shape=round
 Frame=flat
+
+[Marker]
+Shape=dot
+Background=#2F6FD0
 
 [Clock]
 Background=none

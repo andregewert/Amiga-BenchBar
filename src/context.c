@@ -76,10 +76,10 @@ BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextIt
 
     canvas = c;
     /* titles of windows can be very long */
-    if (items[0].mark) widest /= 2;
+    if (items[0].mark & ROW_WINDOW) widest /= 2;
     for (i = 0; i < n; i++) {
         item[i] = items[i];
-        w = draw_popup_width(c, label(i), EL_CONTEXT, FALSE) + (item[i].mark ? draw_mark_width(c) : 0);
+        w = draw_popup_width(c, label(i), EL_CONTEXT, FALSE) + (item[i].mark & ROW_WINDOW ? draw_mark_width(c) : 0);
         if (w > width) width = w;
     }
     if (width > widest) width = widest;

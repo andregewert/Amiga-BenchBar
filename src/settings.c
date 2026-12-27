@@ -29,6 +29,9 @@ static const char *const position_words[POSITION_COUNT] = { "left", "center", "r
 /** The words for enum GroupMode. */
 static const char *const group_words[GROUP_COUNT] = { "never", "full", "always" };
 
+/** The words for enum QuickMode. */
+static const char *const quick_words[QUICK_COUNT] = { "no", "yes", "merged" };
+
 /** The word for #BAR_WIDTH_AUTO. */
 static const char *const auto_words[] = { "auto" };
 
@@ -46,7 +49,7 @@ static const Key keys[] = {
     { "RecentApps",  offsetof(Settings, recent), 0, 0, NULL, 0 },
     { "RecentCount", offsetof(Settings, recent_count), RECENT_COUNT_MIN, RECENT_COUNT_MAX, NULL, 0 },
     { "WindowKey",   offsetof(Settings, window_key), TEXT, HOTKEY_SIZE, NULL, 0 },
-    { "QuickLaunch", offsetof(Settings, quick), 0, 0, NULL, 1 },
+    { "QuickLaunch", offsetof(Settings, quick), CHOICE, QUICK_COUNT, quick_words, 1 },
     { "AutoHide",    offsetof(Settings, auto_hide), 0, 0, NULL, 0 },
     { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE, NULL, 1 },
     { "Symbols",     offsetof(Settings, symbols), 0, 0, NULL, 0 },
@@ -181,6 +184,8 @@ static void read_choice(const char *from, const char *to, const Key *key, int *v
     /* ButtonIcons was a switch */
     if (key->words == content_words && read_switch(from, to, &on))
         *value = on ? CONTENT_BOTH : CONTENT_TEXT;
+    /* the other words for yes and no */
+    if (key->words == quick_words && read_switch(from, to, &on)) *value = on ? QUICK_AREA : QUICK_OFF;
 }
 
 /** A line of the file with a key and a value. */
@@ -295,7 +300,7 @@ void settings_merge(Settings *s, const Settings *theme)
     merge(&s->button_width, theme->button_width, 20);
     merge(&s->group, theme->group, GROUP_NEVER);
     merge(&s->menu_icons, theme->menu_icons, 1);
-    merge(&s->quick, theme->quick, 1);
+    merge(&s->quick, theme->quick, QUICK_AREA);
     if (s != theme && theme_font(s->font)) strcpy(s->font, theme->font);
     if (theme_font(s->font)) s->font[0] = 0;
 }

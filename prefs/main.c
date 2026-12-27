@@ -183,7 +183,7 @@ static Object *font;            /**< the font, disabled without own font */
 static Object *theme_kind;      /**< choice: with a theme or not */
 static Object *theme;           /**< file of the theme, disabled without one */
 static Object *hints;           /**< checkbox: hints */
-static Object *quick;           /**< choice: quick launch */
+static Object *quick;           /**< choice: where the quick launch buttons are */
 static Object *program_icons;   /**< checkbox: icons of unknown programs */
 static Object *attention;       /**< checkbox: windows that need attention */
 static Object *symbols;         /**< checkbox: symbols of other programs */
@@ -670,12 +670,13 @@ static Object *theme_field(const char *setting)
 static Object *build(const Settings *s)
 {
     Settings standard;
-    static STRPTR contents[CONTENT_COUNT + 2], groupings[GROUP_COUNT + 2], positions[POSITION_COUNT + 1], fonts[4], themes[3];
+    static STRPTR contents[CONTENT_COUNT + 2], groupings[GROUP_COUNT + 2], quicks[QUICK_COUNT + 2],
+                  positions[POSITION_COUNT + 1], fonts[4], themes[3];
     BOOL bar_as_theme = s->bar_width == SETTING_THEME, width_as_theme = s->button_width == SETTING_THEME;
 
     settings_defaults(&standard);
     settings_merge(&standard, &standard);
-    /* one place later than in enum ButtonContent and enum GroupMode */
+    /* one place later than in enum ButtonContent, enum GroupMode and enum QuickMode */
     contents[0] = (STRPTR)S(MSG_AS_THEME);
     contents[1 + CONTENT_BOTH] = (STRPTR)S(MSG_CONTENT_BOTH);
     contents[1 + CONTENT_ICONS] = (STRPTR)S(MSG_CONTENT_ICONS);
@@ -684,6 +685,10 @@ static Object *build(const Settings *s)
     groupings[1 + GROUP_NEVER] = (STRPTR)S(MSG_GROUPING_NEVER);
     groupings[1 + GROUP_FULL] = (STRPTR)S(MSG_GROUPING_FULL);
     groupings[1 + GROUP_ALWAYS] = (STRPTR)S(MSG_GROUPING_ALWAYS);
+    quicks[0] = contents[0];
+    quicks[1 + QUICK_OFF] = (STRPTR)S(MSG_QUICK_OFF);
+    quicks[1 + QUICK_AREA] = (STRPTR)S(MSG_QUICK_AREA);
+    quicks[1 + QUICK_MERGED] = (STRPTR)S(MSG_QUICK_MERGED);
     positions[POSITION_LEFT] = (STRPTR)S(MSG_POSITION_LEFT);
     positions[POSITION_CENTER] = (STRPTR)S(MSG_POSITION_CENTER);
     positions[POSITION_RIGHT] = (STRPTR)S(MSG_POSITION_RIGHT);
@@ -714,7 +719,7 @@ static Object *build(const Settings *s)
     theme_kind = chooser(ID_THEMEKIND, themes, *s->theme != 0);
     theme = theme_field(s->theme);
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
-    quick = theme_switch(ID_QUICK, s->quick);
+    quick = chooser(ID_QUICK, quicks, s->quick == SETTING_THEME ? 0 : 1 + s->quick);
     symbols = checkbox(ID_SYMBOLS, MSG_SYMBOLS, s->symbols != 0);
     program_icons = checkbox(ID_PROGRAMS, MSG_PROGRAMICONS, s->program_icons != 0);
     attention = checkbox(ID_ATTENTION, MSG_ATTENTION, s->attention != 0);
@@ -985,7 +990,7 @@ static BOOL store(BOOL permanent)
                       get(bar_width, INTEGER_Number);
         s.bar_position = get(bar_position, CHOOSER_Selected);
     }
-    s.quick = get_switch(quick);
+    if ((n = get(quick, CHOOSER_Selected))) s.quick = n - 1;
     s.symbols = get(symbols, CHECKBOX_Checked) != 0;
     s.program_icons = get(program_icons, CHECKBOX_Checked) != 0;
     s.attention = get(attention, CHECKBOX_Checked) != 0;

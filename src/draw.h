@@ -49,7 +49,7 @@ typedef struct Canvas {
     BOOL dither;                /**< whether the active button has a pattern, for want of a colour */
     struct BitMap *bitmap;      /**< the off-screen bitmap */
     struct RastPort rp;         /**< draws into the bitmap */
-    struct BitMap *pressed;     /**< the quick launch buttons pressed, at the same place, or NULL */
+    struct BitMap *pressed;     /**< the buttons of draw_targets() pressed, at the same place, or NULL */
     int pressed_width;          /**< width of that bitmap */
     int pressed_count;          /**< number of buttons in it, -1: to be drawn again */
     Box pressed_box[QUICK_MAX]; /**< where they are */
@@ -66,9 +66,11 @@ typedef struct Canvas {
 typedef struct BarState {
     WinList windows;            /**< the windows */
     Groups groups;              /**< which of them share a button; as many buttons as in the layout, or more */
-    const char *label[WINLIST_MAX]; /**< text of each button */
+    const char *label[BUTTONS_MAX]; /**< text of each button */
     BOOL programs;              /**< whether icons of program files (#ICON_PROGRAM) are shown */
     const void *current;        /**< the window shown as active, or NULL */
+    BOOL merged;                /**< whether applications for quick launch are among the buttons
+                                     (#QUICK_MERGED); then those with windows are marked */
     int pressed;                /**< button held down (see layout_hit()) */
     BOOL flash;                 /**< whether WinEntry.urgent is visible at the moment */
     BOOL menu;                  /**< whether the start menu is open */
@@ -135,15 +137,24 @@ int draw_clock_width(Canvas *c, const char *text);
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s);
 
 /**
- * @brief Prepare the picture of all quick launch buttons being pressed.
+ * @brief Find the buttons of applications, on which files can be dropped.
+ * @param l The geometry.
+ * @param s What the bar shows.
+ * @param[out] count Their number, up to #QUICK_MAX.
+ * @return The buttons: those for quick launch, or the first window buttons.
+ */
+const Box *draw_targets(const Layout *l, const BarState *s, int *count);
+
+/**
+ * @brief Prepare the picture of all buttons of draw_targets() being pressed.
  *
  * It is shown while something is dragged over a button, when nothing but copying
- * is possible. Draws only what has changed since the last call; the caller sets
+ * is possible. Quick launch buttons are only drawn if they have changed since the last call; the caller sets
  * Canvas.pressed_count to -1 if the applications or their icons have changed.
  *
  * @param c The canvas; its field pressed may become another bitmap.
  * @param l The geometry.
- * @param s The applications.
+ * @param s What the bar shows.
  */
 void draw_pressed(Canvas *c, const Layout *l, const BarState *s);
 

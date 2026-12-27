@@ -36,6 +36,8 @@ enum ThemeElement {
     EL_CONTEXT,         /**< context menus */
     EL_HINT,            /**< hints */
     EL_BADGE,           /**< the number of windows on a button, see badge.h */
+    EL_QUICK,           /**< a quick launch button, the application has no window */
+    EL_MARKER,          /**< the mark of applications with windows, only its area has a colour */
     EL_SECTIONS,        /**< number of elements with a section in the file */
     EL_CONTEXT_SELECTED = EL_SECTIONS,  /**< the row under the mouse in a context menu */
     EL_COUNT            /**< number of all elements */
@@ -59,6 +61,14 @@ enum ThemeFrame {
     FRAME_RAISED,       /**< a light and a dark line */
     FRAME_DOUBLE,       /**< the same with a second line inside */
     FRAME_COUNT         /**< their number */
+};
+
+/** What marks the buttons of applications that have windows, in the order of the words in theme.c. */
+enum ThemeMarker {
+    MARKER_NONE,        /**< nothing */
+    MARKER_DOT,         /**< a dot */
+    MARKER_LINE,        /**< a line */
+    MARKER_COUNT        /**< their number */
 };
 
 /** @name Styles of a text */
@@ -92,6 +102,8 @@ typedef struct Theme {
     int symbol_size;            /**< the same for the symbols beside the clock */
     int badge_visible;          /**< whether #EL_BADGE is shown at all */
     int badge_round;            /**< whether the area of #EL_BADGE is round */
+    int marker;                 /**< enum ThemeMarker */
+    int marker_size;            /**< size of the dot or the line in pixels, at least 1 */
     int menu_margin;            /**< space between frame and rows of a menu */
     int menu_pad_y;             /**< space above and below the text of a row */
     Settings suggested;         /**< settings from the section Settings, see settings_merge() */
@@ -122,6 +134,10 @@ typedef struct Theme {
  * is known only when it is drawn, so colours that the theme does not give stay
  * #THEME_SCREEN. If there is only one for area or text, the other one is black
  * or white.
+ *
+ * Quick launch buttons have no area and no frame unless the theme gives them. The
+ * mark has the colour of the text of its button (#THEME_SCREEN) if the theme gives
+ * none.
  *
  * @param text The text of the file; "" gives the look without a theme.
  * @param[out] t The theme. All its bytes are set, so themes can be compared

@@ -26,7 +26,8 @@ In Entwicklung.
   Dateien annimmt; auf einen Fensterknopf gezogen, kommt das Fenster nach vorn (oder die
   Liste der Fenster öffnet sich)
 - Schnellstart: Icons neben dem Startknopf für häufig benutzte Programme, ausgewählt im AppDbEditor;
-  Rechtsklick auf ein Icon zum Verschieben, Bearbeiten und Entfernen
+  Rechtsklick auf ein Icon zum Verschieben, Bearbeiten und Entfernen. Auf Wunsch zusammengefasst mit den
+  Fenstern: Programm und Fenster teilen sich einen Platz
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen
   Kalender (Pfeile oder Cursortasten blättern, ein Klick auf den Monat führt zurück zu heute)
 - Symbole anderer Programme neben der Uhr, mit Hilfetext und Kontextmenü; Shift und Rechtsklick
@@ -119,7 +120,7 @@ Interval=250
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
 | `WindowKey` | Taste, die das nächste sichtbare Fenster aktiviert, mit Shift das vorige; Schreibweise wie `MenuKey` | `ctrl tab` |
 | `Hints` | Hilfetexte, wenn die Maus auf einem Fensterknopf oder der Uhr stehen bleibt | `yes` |
-| `QuickLaunch` | Schnellstart neben dem Startknopf | `theme` (`yes`) |
+| `QuickLaunch` | Schnellstart: `yes` (neben dem Startknopf), `merged` (bei den Fenstern: ein Klick startet das Programm, danach steht sein Fenster an diesem Platz) oder `no` | `theme` (`yes`) |
 | `Symbols` | Symbole anderer Programme neben der Uhr; ohne sie startet die Leiste auch keine Applets | `yes` |
 | `Applets` | Applets, die mit der Leiste starten, in der Reihenfolge ihrer Symbole, durch Kommas getrennt; ein `-` vor dem Namen: nicht starten, aber den Platz merken | leer |
 | `ProgramIcons` | Fensterknöpfe von Programmen, die nicht im Startmenü stehen, zeigen das Icon der Programmdatei | `yes` |
@@ -131,7 +132,8 @@ Interval=250
 
 Ein Theme ist eine Textdatei, die Farben, Rahmen, Textstil (fett, kursiv, Schatten, Outline) und Abstände
 von Leiste, Startmenü, Kontextmenüs, Kalender und Hilfetexten festlegt, dazu die Größe der Icons und Symbole (16, 24
-oder 32), die Zahl auf Knöpfen mehrerer Fenster und Hintergrundmuster für Leiste, Startmenü und Suchfeld. Knöpfe
+oder 32), die Zahl auf Knöpfen mehrerer Fenster, eine Markierung
+(Punkt oder Strich) für laufende Programme beim zusammengefassten Schnellstart und Hintergrundmuster für Leiste, Startmenü und Suchfeld. Knöpfe
 und Menüs können durchscheinen (Menüs nur mit mehr als 256 Farben). Ausgewählt wird es in
 BenchBarPrefs. Ein Theme kann außerdem Breite und
 Ausrichtung der Leiste, Inhalt, Breite und Gruppierung der Knöpfe, Schnellstart, Icons im Startmenü und die Schrift

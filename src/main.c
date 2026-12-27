@@ -26,7 +26,8 @@
  * A click on the clock opens a calendar (calwin.h). A click with the right
  * button opens a context menu (context.h), for a window button or for the
  * start button or the free area of the bar. The buttons beside the start button start the
- * applications that have X-Amiga-QuickLaunch in their desktop file. Other
+ * applications that have X-Amiga-QuickLaunch in their desktop file; they can also be
+ * among the window buttons, each at the same place as its windows (#QUICK_MERGED). Other
  * programs and ARexx scripts can show symbols beside the clock (server.h, rexx.h). A mouse that rests on
  * something gets a hint (tip.h).
  *
@@ -139,7 +140,8 @@ static BOOL restyle;                /**< whether the bar does not have it yet */
 static Layout layout;               /**< geometry of the buttons */
 static BarState bar;                /**< what the bar shows */
 static int held = LAYOUT_NONE;      /**< button on which the mouse button went down */
-static const void *held_id;         /**< its window */
+static const void *held_id;         /**< its window, NULL if it has none */
+static int held_app;                /**< its application then */
 static const void *pending;         /**< shown again, to be activated once visible */
 static BOOL pending_raise;          /**< whether it also comes to the front */
 static const void *all_active;      /**< active window when all were hidden, or NULL */
@@ -179,7 +181,7 @@ static const void *context_id;      /**< the window of the context menu, NULL: s
 static const void *context_window[WINLIST_MAX];     /**< the windows of a list */
 static char context_title[WINLIST_MAX][WINLIST_TITLE];      /**< copies of their titles */
 static BOOL context_list;           /**< whether it is the list of the windows of a button */
-static const AppEntry *context_app; /**< its application, for CMD_LAUNCH and more */
+static const AppEntry *context_app; /**< its application, for app_command() */
 static ULONG context_symbol;        /**< number of its symbol, 0: something else */
 static SymbolItem symbol_item[SYMBOL_ITEMS];         /**< copy of the menu of that symbol */
 static BOOL context_menu;           /**< whether that was clicked in the start menu */
@@ -223,7 +225,8 @@ static BOOL single_instance(void)
 static void set_quick(void)
 {
     /* the button that is held down may become another one */
-    if (held <= LAYOUT_QUICK) held = bar.pressed = LAYOUT_NONE;
+    if (held <= LAYOUT_QUICK || (held >= 0 && !held_id)) held = bar.pressed = LAYOUT_NONE;
+    bar.merged = settings.quick == QUICK_MERGED;
     bar.quick_count = settings.quick && apps ? startmenu_quick(apps, bar.quick, QUICK_MAX) : 0;
     canvas.pressed_count = -1;
 }
@@ -299,17 +302,22 @@ static BOOL read_args(void)
  * @param[out] l The geometry.
  * @param width Width of the bar.
  * @param widest Width that it may grow to, see layout_compute().
- * @param count Number of window buttons.
+ * @param g The window buttons.
  * @return The width that is really needed.
  */
-static int arrange(Canvas *c, Layout *l, int width, int widest, int count)
+static int arrange(Canvas *c, Layout *l, int width, int widest, const Groups *g)
 {
+    unsigned char narrow[BUTTONS_MAX];
+    int k;
+
+    for (k = 0; k < g->count; k++) narrow[k] = !g->size[k];
     return layout_compute(l, width, widest, c->height, theme.bar_margin, theme.bar_spacing,
                           draw_start_width(c, settings.button_content),
                           draw_button_width(c, settings.button_width, settings.button_content),
                           settings.clock ? draw_clock_width(c, clock_text()) : 0,
-                          theme.symbol_size + TRAY_SPACE, settings.symbols ? server_tray()->count : 0, bar.quick_count,
-                          count);
+                          theme.symbol_size + TRAY_SPACE, settings.symbols ? server_tray()->count : 0,
+                          bar.merged ? 0 : bar.quick_count, g->count, narrow,
+                          draw_button_width(c, 0, CONTENT_ICONS));
 }
 
 /**
@@ -328,7 +336,7 @@ static int place_bar(Canvas *c, int *left)
     int least;
 
     if (settings.bar_width == BAR_WIDTH_AUTO) {
-        least = arrange(c, &l, c->screen->Width, c->screen->Width, bar.groups.count);
+        least = arrange(c, &l, c->screen->Width, c->screen->Width, &bar.groups);
     } else {
         least = draw_start_width(c, settings.button_content) + 6 * c->height;
         if (settings.clock) least += draw_clock_width(c, clock_text());
@@ -636,21 +644,28 @@ static BOOL regroup(void)
     static Layout l;    /* large */
     static Groups g;
     BOOL on = settings.group == GROUP_ALWAYS, changed;
-    int k;
+    int width = settings.bar_width == BAR_WIDTH_AUTO ? screen->Width : win->Width;
+    int quick = bar.merged ? bar.quick_count : 0, k;
 
+    groups_build(&g, &bar.windows, on, bar.quick, quick, ICON_MOTIF(MOTIF_WINDOW));
     if (settings.group == GROUP_FULL) {
-        int width = settings.bar_width == BAR_WIDTH_AUTO ? screen->Width : win->Width;
-
-        arrange(&canvas, &l, width, width, bar.windows.count);
-        on = l.squeezed != 0;
+        arrange(&canvas, &l, width, width, &g);
+        if (l.squeezed) groups_build(&g, &bar.windows, on = TRUE, bar.quick, quick, ICON_MOTIF(MOTIF_WINDOW));
     }
-    groups_build(&g, &bar.windows, on, ICON_MOTIF(MOTIF_WINDOW));
+    /* windows are more important than applications that are not running */
+    while (quick > 0) {
+        arrange(&canvas, &l, width, width, &g);
+        if (l.count == g.count) break;
+        groups_build(&g, &bar.windows, on, bar.quick, --quick, ICON_MOTIF(MOTIF_WINDOW));
+    }
     changed = groups_collect(&g, &bar.windows) || g.windows != bar.groups.windows ||
-              g.count != bar.groups.count || memcmp(g.of, bar.groups.of, g.windows * sizeof *g.of);
+              g.count != bar.groups.count || g.fixed != bar.groups.fixed ||
+              memcmp(g.of, bar.groups.of, g.windows * sizeof *g.of) ||
+              memcmp(g.app, bar.groups.app, g.count * sizeof *g.app);
     bar.groups = g;
 
     /* the buttons may have moved under the mouse */
-    if (held >= 0 && (k = groups_find(&g, &bar.windows, held_id)) != held) {
+    if (held >= 0 && (k = held_id ? groups_find(&g, &bar.windows, held_id) : groups_empty(&g, held_app)) != held) {
         if (k < 0) k = LAYOUT_NONE;
         if (bar.pressed == held) bar.pressed = k;
         held = k;
@@ -681,6 +696,7 @@ static const char *group_name(int k)
  */
 static const char *button_label(int k)
 {
+    if (!bar.groups.size[k]) return apps->entry[bar.groups.app[k]].name;
     return bar.groups.size[k] > 1 ? group_name(k) : bar.windows.entry[bar.groups.first[k]].title;
 }
 
@@ -698,6 +714,15 @@ static int bar_hit(int x, int y)
     return hit >= bar.groups.count ? LAYOUT_NONE : hit;
 }
 
+/** @brief Tell the Workbench where icons can be dropped now. */
+static void update_drops(void)
+{
+    int count;
+    const Box *targets = draw_targets(&layout, &bar, &count);
+
+    drops_update(win, &layout, targets, count);
+}
+
 /** @brief Compute the geometry and draw the bar. */
 static void redraw(void)
 {
@@ -710,14 +735,14 @@ static void redraw(void)
     bar.tray = server_tray();
     if (settings.clock) bar.clock = clock_text();
     arrange(&canvas, &layout, canvas.width,
-            settings.bar_width == BAR_WIDTH_AUTO ? screen->Width : canvas.width, bar.groups.count);
+            settings.bar_width == BAR_WIDTH_AUTO ? screen->Width : canvas.width, &bar.groups);
     draw_bar(&canvas, win, &layout, &bar);
     if (drops_signal()) {
         drops_pictures(NULL, NULL);
         draw_pressed(&canvas, &layout, &bar);
         drops_pictures(canvas.bitmap, canvas.pressed);
     }
-    drops_update(win, &layout);
+    update_drops();
 }
 
 /**
@@ -1227,13 +1252,14 @@ static void toggle_window(WinEntry *e)
 /**
  * @brief React to a click on a button.
  *
- * For several windows their list opens.
+ * For several windows their list opens, without any the application starts.
  *
  * @param k The button.
  */
 static void clicked(int k)
 {
-    if (bar.groups.size[k] > 1) open_list(k);
+    if (!bar.groups.size[k]) launch(&apps->entry[bar.groups.app[k]], NULL, FALSE);
+    else if (bar.groups.size[k] > 1) open_list(k);
     else toggle_window(&bar.windows.entry[bar.groups.first[k]]);
 }
 
@@ -1303,7 +1329,8 @@ static void handle(ULONG class, UWORD code, int x, int y)
         if (hit >= 0 && had_list && groups_find(&bar.groups, &bar.windows, context_id) == hit)
             hit = LAYOUT_NONE;
         held = pressed = hit;
-        held_id = hit >= 0 ? bar.windows.entry[bar.groups.first[hit]].id : NULL;
+        held_id = hit >= 0 && bar.groups.size[hit] ? bar.windows.entry[bar.groups.first[hit]].id : NULL;
+        held_app = hit >= 0 ? bar.groups.app[hit] : -1;
     } else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) {
         pressed = LAYOUT_NONE;
         if (hit == held && hit >= 0) clicked(hit);
@@ -1326,8 +1353,8 @@ static void handle(ULONG class, UWORD code, int x, int y)
 /**
  * @brief Handle icons that were dropped on the bar.
  *
- * On a quick launch button they are opened with its application. On a window
- * button only the window comes to the front, or the list of windows opens, so they
+ * On a button of an application for quick launch, also with windows, they are opened
+ * with it. On another window button only the window comes to the front, or the list of windows opens, so they
  * can be dropped there.
  */
 static void handle_drops(void)
@@ -1339,6 +1366,8 @@ static void handle_drops(void)
 
         if (hit <= LAYOUT_QUICK) {
             launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], drop, FALSE);
+        } else if (hit >= 0 && bar.groups.app[hit] >= 0) {
+            launch(&apps->entry[bar.groups.app[hit]], drop, FALSE);
         } else if (hit >= 0) {
             if (bar.groups.size[hit] > 1) open_list(hit);
             else bring(&bar.windows.entry[bar.groups.first[hit]]);
@@ -1395,7 +1424,8 @@ static void update_tip(void)
         !calwin_is_open() && windows_under_mouse(screen, win)) {
         hit = bar_hit(screen->MouseX - win->LeftEdge, screen->MouseY - win->TopEdge);
         if (hit >= 0) {
-            target = bar.windows.entry[bar.groups.first[hit]].id;
+            if (bar.groups.size[hit]) target = bar.windows.entry[bar.groups.first[hit]].id;
+            else target = &apps->entry[bar.groups.app[hit]];
             text = button_label(hit);
             x = layout.button[hit].x;
         } else if (hit <= LAYOUT_QUICK) {
@@ -1423,7 +1453,7 @@ static void tick(void)
     backdrop_tick();
     windows_cleanup();
     if (server_check()) symbols_changed();
-    if (win) drops_update(win, &layout);    /* the Workbench may have started after us */
+    if (win) update_drops();    /* the Workbench may have started after us */
     if (!system_poll()) DisplayBeep(screen);
     if (appdb_tries > 0) {
         appdb_tries--;
@@ -1626,6 +1656,22 @@ static void add_group_items(int k)
 }
 
 /**
+ * @brief Add the items for an application for quick launch to the context menu.
+ * @param app The application.
+ * @param running Whether it has windows; the items follow those for them.
+ */
+static void add_quick_items(const AppEntry *app, BOOL running)
+{
+    context_app = app;
+    add_item(running ? MSG_CTX_AGAIN : MSG_CTX_START, CMD_LAUNCH, TRUE);
+    if (running) context_item[context_count - 1].mark = ROW_SEPARATOR;
+    add_item(MSG_CTX_ENTRY, CMD_ENTRY, TRUE);
+    add_item(MSG_CTX_LEFT, CMD_LEFT, app->quick > 1);
+    add_item(MSG_CTX_RIGHT, CMD_RIGHT, app->quick < (ULONG)bar.quick_count);
+    add_item(MSG_CTX_REMOVE, CMD_REMOVE, TRUE);
+}
+
+/**
  * @brief Open the context menu of the bar.
  * @param x Position of the mouse in the bar.
  * @param hit Its button (see layout_hit()): a window, a quick launch button, a
@@ -1647,7 +1693,7 @@ static void open_context(int x, int hit)
         context_id = bar.windows.entry[bar.groups.first[hit]].id;
         add_group_items(hit);
         x = layout.button[hit].x;
-    } else if (hit >= 0) {
+    } else if (hit >= 0 && bar.groups.size[hit]) {
         const WinEntry *e = &bar.windows.entry[bar.groups.first[hit]];
         int can = windows_abilities(screen, e->id);
 
@@ -1657,14 +1703,11 @@ static void open_context(int x, int hit)
         add_item(MSG_CTX_ZOOM, CMD_ZOOM, !e->hidden && (can & WINDOW_CAN_ZOOM));
         add_item(MSG_CTX_CLOSE, CMD_CLOSE, (can & WINDOW_CAN_CLOSE) != 0);
         x = layout.button[hit].x;
+    } else if (hit >= 0) {
+        x = layout.button[hit].x;
     } else if (hit <= LAYOUT_QUICK) {
         i = LAYOUT_QUICK - hit;
-        context_app = &apps->entry[bar.quick[i]];
-        add_item(MSG_CTX_START, CMD_LAUNCH, TRUE);
-        add_item(MSG_CTX_ENTRY, CMD_ENTRY, TRUE);
-        add_item(MSG_CTX_LEFT, CMD_LEFT, i > 0);
-        add_item(MSG_CTX_RIGHT, CMD_RIGHT, i < bar.quick_count - 1);
-        add_item(MSG_CTX_REMOVE, CMD_REMOVE, TRUE);
+        add_quick_items(&apps->entry[bar.quick[i]], FALSE);
         x = layout.quick[i].x;
     } else if (symbol && symbol->item_count) {
         /* a copy: the program may change its menu while this one is open */
@@ -1685,6 +1728,8 @@ static void open_context(int x, int hit)
         /* the start button has this menu, too: a bar may have no free area */
         if (hit == LAYOUT_START) x = layout.start.x;
     }
+    if (hit >= 0 && bar.groups.app[hit] >= 0)
+        add_quick_items(&apps->entry[bar.groups.app[hit]], bar.groups.size[hit] > 0);
     show_context(win->LeftEdge + x, win->TopEdge);
 }
 
@@ -1822,8 +1867,9 @@ static void edit_entry(const char *id)
  * @brief Carry out a command for an application.
  * @param command The command.
  * @param app The application.
+ * @return FALSE if it is another command.
  */
-static void app_command(Command command, const AppEntry *app)
+static BOOL app_command(Command command, const AppEntry *app)
 {
     LONG result = APPDB_OK;
 
@@ -1834,9 +1880,10 @@ static void app_command(Command command, const AppEntry *app)
     case CMD_RIGHT: result = appdb_quick(app->id, app->quick + 1); break;
     case CMD_REMOVE: result = appdb_quick(app->id, 0); break;
     case CMD_ADD: result = appdb_quick(app->id, ~0UL); break;     /* at the end */
-    default: break;
+    default: return FALSE;
     }
     if (result != APPDB_OK) DisplayBeep(screen);
+    return TRUE;
 }
 
 /**
@@ -1855,9 +1902,8 @@ static void context_action(int chosen)
     }
     command = context_command[chosen];
     close_menu(command != CMD_LAUNCH);
-    if (context_app) {
-        app_command(command, context_app);
-    } else if (command == CMD_SYMBOL) {
+    if (context_app && app_command(command, context_app)) return;
+    if (command == CMD_SYMBOL) {
         server_menu(context_symbol, symbol_item[chosen].id);
     } else if (command == CMD_ALL) {
         toggle_all();

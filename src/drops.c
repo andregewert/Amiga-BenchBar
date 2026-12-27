@@ -29,7 +29,7 @@ static struct AppWindow *app_window;            /**< the bar, or NULL */
 static struct AppWindowDropZone *zone[ZONES];   /**< the zones or NULL */
 static struct SignalSemaphore lock;             /**< for the two pictures */
 static struct BitMap *normal_picture;           /**< the bar, or NULL */
-static struct BitMap *pressed_picture;          /**< its quick launch buttons pressed, or NULL */
+static struct BitMap *pressed_picture;          /**< its buttons of applications pressed, or NULL */
 static Box place[ZONES];                        /**< where they are, width 0: none */
 
 void drops_open(void)
@@ -110,21 +110,22 @@ static void set_zone(int i, const Box *b)
                                    TAG_DONE);
 }
 
-void drops_update(struct Window *win, const Layout *l)
+void drops_update(struct Window *win, const Layout *l, const Box *targets, int count)
 {
     static const Box none;
     Box windows = none;
-    int i;
+    /* buttons of applications may be the first ones of the window buttons */
+    int i, k = targets == l->button ? count : 0;
 
     if (!port) return;
     if (!app_window && !(app_window = AddAppWindowA(0, 0, win, port, NULL))) return;
     /* this one first: without any zone the whole bar would take icons */
-    if (l->count) {
-        windows = l->button[0];
+    if (k < l->count) {
+        windows = l->button[k];
         windows.w = (l->area.w ? l->area.x : win->Width) - windows.x;
     }
     set_zone(QUICK_MAX, &windows);
-    for (i = 0; i < QUICK_MAX; i++) set_zone(i, i < l->quick_count ? &l->quick[i] : &none);
+    for (i = 0; i < QUICK_MAX; i++) set_zone(i, i < count ? &targets[i] : &none);
 }
 
 void drops_detach(BOOL last)
