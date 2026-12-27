@@ -11,7 +11,7 @@
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
  * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
- * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent, or auto), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
+ * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent, or auto), BarPosition (left, center or right), ProgramIcons. Switches are yes or no (also true/false, on/off, 1/0).
  *
  * ButtonContent, BarWidth, BarPosition, MenuIcons, ButtonWidth, QuickLaunch and
  * Font may also have the value "theme", which is their default: the theme
@@ -79,6 +79,7 @@ typedef struct Settings {
     int quick;          /**< whether the bar has quick launch buttons (T) */
     int symbols;        /**< whether symbols of other programs are shown */
     int attention;      /**< whether windows that need attention are highlighted */
+    int program_icons;  /**< whether windows of unknown programs show the icon of the program's file */
     int recent;         /**< whether the start menu has the applications started last */
     int recent_count;   /**< how many of them */
     char menu_key[HOTKEY_SIZE];   /**< key for the start menu, description for

@@ -141,6 +141,7 @@ enum GadgetId {
     ID_APPLETS,     /**< list of the applets */
     ID_UP,          /**< move the applet up */
     ID_DOWN,        /**< move the applet down */
+    ID_PROGRAMS,    /**< icons of unknown programs */
     ID_ATTENTION,   /**< windows that need attention */
     ID_CONTENT,     /**< what the buttons show */
     ID_BARWIDTH,    /**< width of the bar */
@@ -178,6 +179,7 @@ static Object *theme_kind;      /**< choice: with a theme or not */
 static Object *theme;           /**< file of the theme, disabled without one */
 static Object *hints;           /**< checkbox: hints */
 static Object *quick;           /**< choice: quick launch */
+static Object *program_icons;   /**< checkbox: icons of unknown programs */
 static Object *attention;       /**< checkbox: windows that need attention */
 static Object *symbols;         /**< checkbox: symbols of other programs */
 static Object *applet_list;     /**< list of the applets, with checkboxes */
@@ -703,6 +705,7 @@ static Object *build(const Settings *s)
     hints = checkbox(ID_HINTS, MSG_HINTS, s->hints != 0);
     quick = theme_switch(ID_QUICK, s->quick);
     symbols = checkbox(ID_SYMBOLS, MSG_SYMBOLS, s->symbols != 0);
+    program_icons = checkbox(ID_PROGRAMS, MSG_PROGRAMICONS, s->program_icons != 0);
     attention = checkbox(ID_ATTENTION, MSG_ATTENTION, s->attention != 0);
     collect_applets(s->applets);
     make_nodes();
@@ -739,6 +742,7 @@ static Object *build(const Settings *s)
             ROW(auto_hide),
             ROW(hints),
             ROW(attention),
+            ROW(program_icons),
             ROW(halves(clock_on, clock_date)),
             LABELLED_ROW(window_key, MSG_WINDOWKEY),
             LABELLED_ROW(halves(interval, filler()), MSG_INTERVAL),
@@ -967,6 +971,7 @@ static BOOL store(BOOL permanent)
     }
     s.quick = get_switch(quick);
     s.symbols = get(symbols, CHECKBOX_Checked) != 0;
+    s.program_icons = get(program_icons, CHECKBOX_Checked) != 0;
     s.attention = get(attention, CHECKBOX_Checked) != 0;
     s.hints = get(hints, CHECKBOX_Checked) != 0;
     s.menu_icons = get_switch(menu_icons);

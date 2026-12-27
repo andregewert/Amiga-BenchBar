@@ -51,7 +51,8 @@ static const Key keys[] = {
     { "BarWidth",    offsetof(Settings, bar_width), BAR_WIDTH_MIN, BAR_WIDTH_MAX, auto_words, 1 },
     { "BarPosition", offsetof(Settings, bar_position), CHOICE, POSITION_COUNT, position_words, 1 },
     { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL, 0 },
-    { "Applets",     offsetof(Settings, applets), TEXT, APPLETS_SIZE, NULL, 0 }
+    { "Applets",     offsetof(Settings, applets), TEXT, APPLETS_SIZE, NULL, 0 },
+    { "ProgramIcons", offsetof(Settings, program_icons), 0, 0, NULL, 0 }
 };
 
 void settings_defaults(Settings *s)
@@ -70,6 +71,7 @@ void settings_defaults(Settings *s)
     s->quick = SETTING_THEME;
     s->symbols = 1;
     s->attention = 1;
+    s->program_icons = 1;
     s->recent = 1;
     s->recent_count = 5;
     strcpy(s->menu_key, "ctrl esc");

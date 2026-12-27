@@ -35,7 +35,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/popup.c/.h` | Gemeinsames der Menüfenster: Öffnen, Nachrichten, Tastencodes |
 | `src/image.c/.h` | portabel: ARGB-Bilder in ein Quadrat einpassen, mischen |
 | `src/motifs.c/.h` | portabel: eingebaute Icons (Startknopf, Fenster ohne Icon, Kategorien, feste Einträge) als Textbilder, jedes in 16, 24 und 32 Pixeln; Vorschau mit `make motifs` |
-| `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen |
+| `src/icons.c/.h` | Icons der Programme: lesen (icon.library, Datatypes), an den Screen anpassen, zeichnen; auch für laufende Programme, die AppDb nicht kennt (`icons_program()`, Datei aus `windows_program_file()`, dort steht, wie sie ohne Risiko erfragt wird) |
 | `src/appmatch.c/.h` | portabel: Zuordnung Fenster → Programm (Reihenfolge der Regeln im Header) |
 | `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |
 | `src/prefsfile.c/.h` | Einstellungsdatei in `ENV:` lesen und überwachen |

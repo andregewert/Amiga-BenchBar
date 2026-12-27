@@ -835,7 +835,8 @@ static void draw_window_button(Canvas *c, const Box *b, const WinEntry *entry, c
     fill_box(c, &c->rp, b, e);
     draw_frame(c, &c->rp, b, flat ? frame : e, down || active);
     if (active && c->dither) draw_dither(c, b);
-    draw_content(c, b, s->content, entry->app >= 0 ? entry->app : ICON_MOTIF(MOTIF_WINDOW),
+    draw_content(c, b, s->content, entry->app >= 0 ? entry->app : entry->picture ? entry->picture :
+                 ICON_MOTIF(MOTIF_WINDOW),
                  entry->title, e, FALSE, down);
 }
 

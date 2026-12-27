@@ -178,3 +178,6 @@ Mov_e down
 ;
 MSG_AUTOMATIC (//)
 Automatic
+;
+MSG_PROGRAMICONS (//)
+Automaticall_y find icons of other programs

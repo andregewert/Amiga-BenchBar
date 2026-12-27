@@ -111,6 +111,7 @@ void windows_focus(struct Screen *screen, const void *id);
 /** @{ */
 #define WINDOW_CAN_ZOOM  1  /**< it has a zoom gadget */
 #define WINDOW_CAN_CLOSE 2  /**< it has a close gadget that no requester blocks */
+#define WINDOW_CAN_SIZE  4  /**< it has a size gadget */
 /** @} */
 
 /**
@@ -171,7 +172,32 @@ void windows_cleanup(void);
  * @param id The window; may have been closed in the meantime.
  * @param[out] name The name without path, "" if it is unknown.
  * @param size Size of the buffer.
+ * @return FALSE if the window belongs to nobody. That may change: some programs,
+ *         Final Writer for example, open a window without a port for messages
+ *         and add it when everything in the window is set up.
  */
-void windows_program(struct Screen *screen, const void *id, char *name, int size);
+BOOL windows_program(struct Screen *screen, const void *id, char *name, int size);
+
+/**
+ * @brief File of the program a window belongs to.
+ *
+ * That is its name from windows_program() in its home directory (PROGDIR:).
+ * If there is no such file, because the program has started a process with
+ * another name for its window, the program is looked for in this directory.
+ * A process without a home directory is looked for in its current one, but not
+ * in a Shell: resident commands stay unknown.
+ *
+ * The program may end at any time and give back the lock of that directory, so
+ * DupLock() would be too late. Instead the packet for the copy is sent under
+ * Forbid(), while the program still exists: the file system gets it before that
+ * for freeing the lock, and keeps the order. Only its answer is waited for.
+ *
+ * @param screen The screen.
+ * @param id The window; may have been closed in the meantime.
+ * @param[out] file The full path.
+ * @param size Size of the buffer.
+ * @return FALSE if it is unknown.
+ */
+BOOL windows_program_file(struct Screen *screen, const void *id, char *file, int size);
 
 #endif

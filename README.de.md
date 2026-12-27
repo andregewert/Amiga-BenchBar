@@ -33,7 +33,8 @@ In Entwicklung.
 - Schrift wählbar, sonst die des Bildschirms
 - Themes für das Aussehen, fünf liegen bei; eigene sind einfache Textdateien
 - Hilfetexte: voller Fenstertitel bzw. ausgeschriebenes Datum, wenn die Maus stehen bleibt
-- Icons im Startmenü, auf dem Startknopf und auf den Fensterknöpfen
+- Icons im Startmenü, auf dem Startknopf und auf den Fensterknöpfen, dort auch für Programme, die nicht
+  im Startmenü stehen (abschaltbar), und für Schubladen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs, als Baum nach Kategorien
@@ -114,6 +115,7 @@ Interval=250
 | `QuickLaunch` | Schnellstart neben dem Startknopf | `theme` (`yes`) |
 | `Symbols` | Symbole anderer Programme neben der Uhr; ohne sie startet die Leiste auch keine Applets | `yes` |
 | `Applets` | Applets, die mit der Leiste starten, in der Reihenfolge ihrer Symbole, durch Kommas getrennt; ein `-` vor dem Namen: nicht starten, aber den Platz merken | leer |
+| `ProgramIcons` | Fensterknöpfe von Programmen, die nicht im Startmenü stehen, zeigen das Icon der Programmdatei | `yes` |
 | `Attention` | Fenster hervorheben, für die ihr Programm Aufmerksamkeit verlangt | `yes` |
 | `RecentApps` | zuletzt benutzte Programme oben im Startmenü; `no` löscht auch die gemerkte Liste | `yes` |
 | `RecentCount` | wie viele davon (1–10) | `5` |

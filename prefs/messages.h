@@ -56,7 +56,8 @@
 #define MSG_UP                       51
 #define MSG_DOWN                     52
 #define MSG_AUTOMATIC                53
-#define MSG_COUNT                    54
+#define MSG_PROGRAMICONS             54
+#define MSG_COUNT                    55
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -115,6 +116,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Mo_ve up",
     "Mov_e down",
     "Automatic",
+    "Automaticall_y find icons of other programs",
 };
 #endif
 

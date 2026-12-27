@@ -30,6 +30,9 @@
 #define ICONS_OVER (-1)             /**< instead of a pen: what is behind the icon stays visible */
 #define ICON_MOTIF(m) (-100 - (m))  /**< icons_draw(): a built-in motif instead of an application */
 
+#define ICON_PROGRAMS 64            /**< most programs known by their files, not less than #WINLIST_MAX */
+#define ICON_PROGRAM(n) (-1000 - (n))   /**< icons_draw(): one of these, see icons_program() */
+
 /**
  * @brief Use another screen; forgets all icons.
  *
@@ -53,6 +56,24 @@ void icons_sizes(int bar, int menu);
  */
 void icons_apps(const AppList *apps);
 
+/**
+ * @brief Get the icon of a program that is in no list, in the size for the bar.
+ *
+ * It is read by icons_load(). Until then, and if there is none, #MOTIF_WINDOW is
+ * drawn instead.
+ *
+ * @param file The program with its full path.
+ * @return Its #ICON_PROGRAM, the same one for the same file; 0 if there is no room.
+ */
+int icons_program(const char *file);
+
+/**
+ * @brief Forget the icons of all other programs.
+ * @param used Those that are still needed; other values than #ICON_PROGRAM do no harm.
+ * @param count Their number.
+ */
+void icons_programs_used(const int *used, int count);
+
 /** @brief Forget all icons and close the libraries. */
 void icons_exit(void);
 
@@ -62,8 +83,8 @@ void icons_exit(void);
  * @param x Left edge.
  * @param y Upper edge.
  * @param size Width and height, one of those of icons_sizes() for an application.
- * @param app Place of the application in the list or #ICON_MOTIF; nothing is
- *            drawn if it is neither.
+ * @param app Place of the application in the list #ICON_MOTIF or
+ *            #ICON_PROGRAM; nothing is drawn if it is none of them.
  * @param back Pen of the area behind the icon, already filled with it, or
  *             #ICONS_OVER.
  */
@@ -102,8 +123,8 @@ BOOL icons_waiting(void);
 
 /**
  * @brief Read one icon that is needed.
- * @return Place of its application, which has to be drawn again, or -1 if there
- *         was nothing to read.
+ * @return Place of its application or its #ICON_PROGRAM, which has to be drawn
+ *         again, or -1 if there was nothing to read.
  */
 int icons_load(void);
 

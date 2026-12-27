@@ -26,7 +26,8 @@ of Windows 95/98. English and German.
  - Programs can highlight a window that needs attention
  - ARexx port, so that scripts can do both, too
  - Hints with the full title when the mouse rests on a button
- - Icons in the start menu and on the window buttons, which show icons, text
+ - Icons in the start menu and on the window buttons, there also for programs
+   that are not in the start menu; the buttons show icons, text
    or both
  - Width and position of the bar can be chosen; if you like, it is only as
    wide as its content
@@ -89,7 +90,8 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Programme können Fenster hervorheben, die Aufmerksamkeit brauchen
  - ARexx-Port, damit auch Skripte beides können
  - Hilfetexte mit dem vollen Titel, wenn die Maus auf einem Knopf steht
- - Icons im Startmenü und auf den Fensterknöpfen; diese zeigen Symbole, Text
+ - Icons im Startmenü und auf den Fensterknöpfen, dort auch für Programme,
+   die nicht im Startmenü stehen; die Knöpfe zeigen Symbole, Text
    oder beides
  - Breite und Ausrichtung der Leiste sind wählbar, auf Wunsch ist sie nur
    so breit wie ihr Inhalt

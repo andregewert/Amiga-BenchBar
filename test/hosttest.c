@@ -746,7 +746,7 @@ static void test_settings(void)
                         "AlwaysOnTop=yes\nButtonContent=theme\nButtonWidth=theme\n"
                         "Clock=yes\nClockDate=no\nMenuKey=ctrl esc\nHints=yes\n"
                         "RecentApps=yes\nRecentCount=5\nWindowKey=ctrl tab\nQuickLaunch=theme\nAutoHide=no\nFont=theme\nSymbols=yes\nAttention=yes\n"
-                        "BarWidth=theme\nBarPosition=theme\nTheme=\nApplets=\n"));
+                        "BarWidth=theme\nBarPosition=theme\nTheme=\nApplets=\nProgramIcons=yes\n"));
     settings_defaults(&s);
     settings_parse(text, &s);
     CHECK(s.interval == INTERVAL_MAX && !s.menu_icons && s.on_top);

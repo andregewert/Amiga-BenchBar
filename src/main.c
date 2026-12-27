@@ -858,19 +858,74 @@ static BOOL update_flash(void)
     return changed || bar.flash != old;
 }
 
-/** @brief Find the applications of windows that are new or have a new title. */
-static void find_apps(void)
+/**
+ * @brief Find the applications of new windows and of windows with a new title.
+ *
+ * A window that belongs to nobody yet is looked at again the next time.
+ *
+ * @return TRUE if a button has to be drawn with another icon.
+ */
+static BOOL find_apps(void)
 {
     char program[64];
+    BOOL found = FALSE, owned;
     int i;
 
     for (i = 0; i < bar.windows.count; i++) {
         WinEntry *e = &bar.windows.entry[i];
 
         if (e->app != WIN_APP_UNKNOWN) continue;
-        windows_program(screen, e->id, program, sizeof program);
+        owned = windows_program(screen, e->id, program, sizeof program);
         e->app = appmatch_find(apps, program, e->title, match_title);
+        if (e->app >= 0) found = TRUE;
+        else if (!owned) e->app = WIN_APP_UNKNOWN;
+        /* its drawers have a size gadget, its requesters do not */
+        if (!e->picture && !strcmp(program, "Workbench") &&
+            (windows_abilities(screen, e->id) & WINDOW_CAN_SIZE)) {
+            e->picture = ICON_MOTIF(MOTIF_OTHER);
+            found = TRUE;
+        }
     }
+    return found;
+}
+
+/**
+ * @brief Find a window whose program has to be looked for, to show its icon.
+ * @return Its place or -1.
+ */
+static int nameless_window(void)
+{
+    int i;
+
+    /* AppDb comes first, if it is about to start */
+    if (!settings.program_icons || settings.button_content == CONTENT_TEXT || (!apps && appdb_tries > 0))
+        return -1;
+    for (i = 0; i < bar.windows.count; i++) {
+        if (bar.windows.entry[i].app == WIN_APP_NONE && !bar.windows.entry[i].picture) return i;
+    }
+    return -1;
+}
+
+/**
+ * @brief Look for the program of a window; its icon is read later.
+ * @param i Place of the window.
+ */
+static void find_program(int i)
+{
+    WinEntry *e = &bar.windows.entry[i];
+    char file[256];
+
+    if (windows_program_file(screen, e->id, file, sizeof file)) e->picture = icons_program(file);
+    if (!e->picture) e->picture = ICON_MOTIF(MOTIF_WINDOW);
+}
+
+/** @brief Forget the icons of programs that have no window any more. */
+static void clean_programs(void)
+{
+    int used[WINLIST_MAX], i;
+
+    for (i = 0; i < bar.windows.count; i++) used[i] = bar.windows.entry[i].picture;
+    icons_programs_used(used, i);
 }
 
 /**
@@ -889,9 +944,12 @@ static void update(BOOL force)
     BOOL covered;
     int count = windows_snapshot(screen, win, snap, WINLIST_MAX, &active, &menus);
 
-    if (winlist_update(&bar.windows, snap, count)) force = TRUE;
+    if (winlist_update(&bar.windows, snap, count)) {
+        force = TRUE;
+        clean_programs();
+    }
     if (settings.clock && clock_update(settings.clock_date)) force = TRUE;
-    find_apps();
+    if (find_apps()) force = TRUE;
     if (active != win && !menu_owns(active) && !context_owns(active) &&
         !calwin_owns(active) && !tip_owns(active) &&
         active != bar.current) {
@@ -1718,6 +1776,9 @@ static void settings_changed(void)
     close_menu(TRUE);
     read_settings();
     for (i = 0; !settings.attention && i < bar.windows.count; i++) bar.windows.entry[i].urgent = 0;
+    for (i = 0; !settings.program_icons && i < bar.windows.count; i++) {
+        if (bar.windows.entry[i].picture <= ICON_PROGRAM(0)) bar.windows.entry[i].picture = 0;
+    }
     if (win && needs_window()) renew_bar();
     if (win) update(TRUE);
     if (timer_running) start_timer();   /* with the new interval */
@@ -1745,9 +1806,10 @@ static void load_icon(void)
     int app = icons_load(), i;
     BOOL shown = FALSE;
 
-    if (app < 0) return;
-    menu_icon(app);
-    for (i = 0; i < bar.windows.count; i++) shown |= bar.windows.entry[i].app == app;
+    if (app == -1) return;
+    if (app >= 0) menu_icon(app);
+    for (i = 0; i < bar.windows.count; i++)
+        shown |= bar.windows.entry[i].app == app || bar.windows.entry[i].picture == app;
     for (i = 0; i < bar.quick_count; i++) {
         if (bar.quick[i] != app) continue;
         shown = TRUE;
@@ -1775,7 +1837,7 @@ static void run(void)
                      rexx_signal() | drops_signal() | SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
-        got = win && (icons_waiting() || server_waiting()) ? SetSignal(0, mask) & mask : Wait(mask);
+        got = win && (icons_waiting() || server_waiting() || nameless_window() >= 0) ? SetSignal(0, mask) & mask : Wait(mask);
         handle_notify();
         if (win) handle_window();
         if (win) handle_drops();
@@ -1802,6 +1864,8 @@ static void run(void)
         } else if (win && server_waiting()) {
             server_load();
             redraw();
+        } else if (win && nameless_window() >= 0) {
+            find_program(nameless_window());
         }
     }
 }

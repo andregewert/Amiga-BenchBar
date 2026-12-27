@@ -32,7 +32,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Font of your choice, or that of the screen
 - Themes for the look, five come along; your own ones are simple text files
 - Hints: full title of the window or the long date when the mouse rests
-- Icons in the start menu, on the start button and on the window buttons
+- Icons in the start menu, on the start button and on the window buttons, there also for programs that
+  are not in the start menu (can be switched off) and for drawers
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu, as a tree of categories
@@ -112,6 +113,7 @@ Interval=250
 | `QuickLaunch` | quick launch area beside the start button | `theme` (`yes`) |
 | `Symbols` | symbols of other programs beside the clock; without them the bar starts no applets, either | `yes` |
 | `Applets` | applets that start with the bar, in the order of their symbols, separated by commas; a `-` before the name: do not start it, but keep its place | empty |
+| `ProgramIcons` | window buttons of programs that are not in the start menu show the icon of the program file | `yes` |
 | `Attention` | highlight windows whose program reports that they need attention | `yes` |
 | `RecentApps` | recently used programs at the top of the start menu; `no` also deletes the stored list | `yes` |
 | `RecentCount` | how many of them (1–10) | `5` |
