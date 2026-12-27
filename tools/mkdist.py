@@ -7,7 +7,7 @@
 # laid out as in bin/ (BenchBar runs from the archive), the installer, the
 # documentation (README*.md converted to ISO-8859-1), the drawer Developer
 # with the public interfaces (reference: build/BenchBar.guide), the sources, which
-# build without git, and icons: classic ones next to the files and a
+# build without git, and icons: those of DEFAULT_STYLE next to the files and a
 # complete set of every style in Icons/<Style>/. Then packs it with lha. The
 # common parts come from amiga-devkit/tools/distlib.py. Run "make dist".
 
@@ -19,6 +19,8 @@ from distlib import copy, copytree, copy_devkit, latin1_copy, package_icons, pac
 
 NAME = 'BenchBar'
 DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
+# keeps the classic picture for a Workbench without colour icons
+DEFAULT_STYLE = 'ModernIcons'
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
 PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
@@ -124,6 +126,10 @@ def main():
         icons.append((d, 'drawer', WBDRAWER, {}))
     # the drawer is called like the program, whose icon is BenchBar.info
     package_icons(PKG, NAME, icons, DRAWER_ICON)
+    # it puts classic icons next to the files: replace them, like the script in Icons does
+    style = os.path.join(PKG, 'Icons', DEFAULT_STYLE)
+    copytree(style, PKG, ignore=(DRAWER_ICON + '.info',))
+    copy(os.path.join(style, DRAWER_ICON + '.info'), PKG + '.info')
 
     pack(DIST, NAME)
 
