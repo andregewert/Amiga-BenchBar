@@ -1,0 +1,26 @@
+; ClipHistory.cd - catalog description of ClipHistory (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. The first
+; three are hints of the symbol, at most 38 characters; the beginning of the
+; text follows the first one.
+;
+MSG_NEWEST (//38)
+Clipboard:
+;
+MSG_EMPTY (//38)
+No text was copied yet
+;
+MSG_NODEVICE (//38)
+The clipboard cannot be opened
+;
+MSG_CLEAR (//39)
+Clear history
+;
+MSG_QUIT (//39)
+Quit
+;
+MSG_EXISTS (//)
+ClipHistory is already running.
+;
+MSG_FAILED (//)
+The symbol cannot be shown.

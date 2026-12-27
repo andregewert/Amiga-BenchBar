@@ -28,6 +28,7 @@
 typedef struct SymbolItem {
     unsigned long id;       /**< number the program knows it by */
     int disabled;           /**< whether it cannot be chosen */
+    int line;               /**< whether there is a line above it */
     char label[40];         /**< its text */
 } SymbolItem;
 
@@ -51,6 +52,7 @@ typedef struct Symbol {
     int has_pixels;                     /**< whether there is a picture */
     int size;                           /**< its width and height */
     Argb pixels[SYMBOL_MAX * SYMBOL_MAX];   /**< size lines of as many pixels */
+    int click_menu;                     /**< whether a click opens the menu, too */
     int item_count;                     /**< number of items in the menu */
     SymbolItem item[SYMBOL_ITEMS];      /**< its menu */
     int event_count;                    /**< number of events that are kept */

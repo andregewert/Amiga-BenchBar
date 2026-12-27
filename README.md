@@ -45,7 +45,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **AppScan**: Shell command that searches drawers for known programs and enters them into the start menu
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
-  **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks
+  **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks,
+  **ClipHistory** keeps the texts that were copied last
 
 ## Requirements
 
@@ -272,7 +273,7 @@ Options are tooltypes of the icon or arguments in the Shell, which have priority
 
 | Option | Meaning | Default |
 |---|---|---|
-| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now |
+| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now; ClipHistory: open the menu |
 | `INTERVAL=<seconds>` | only NetStatus and SysMeter: time between two checks | `5` and `2` |
 
 ### PolarClock and BinaryClock
@@ -316,6 +317,15 @@ Colours, written like those of the clocks:
 | `FASTCOLOR` | Fast RAM | `#FFD040` |
 | `OFFCOLOR` | empty part of the bars | `#505060` |
 | `GROUNDCOLOR` | frame | `#101018` |
+
+### ClipHistory
+
+ClipHistory keeps the last six texts that were copied to the clipboard. A click on the symbol shows their
+beginnings, the newest one at the top; the text you choose goes to the clipboard again and can be pasted.
+"Clear history" forgets them all.
+
+The texts are only kept in memory and are gone when the applet ends. Pictures and texts of more than 32 KB
+are not kept.
 
 ## ARexx
 

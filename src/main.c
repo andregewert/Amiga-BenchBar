@@ -1270,14 +1270,21 @@ static void open_calendar(void)
     else DisplayBeep(screen);
 }
 
+static void open_context(int x, int hit);
+
 /**
- * @brief Pass on that a symbol was clicked.
+ * @brief Pass on that a symbol was clicked, or open its menu if it wants that.
  * @param i Place of the symbol.
  */
 static void click_symbol(int i)
 {
+    const Symbol *symbol = server_tray()->symbol[i];
     Box box = layout.tray[i];
 
+    if (symbol->click_menu && symbol->item_count) {
+        open_context(box.x, LAYOUT_TRAY - i);
+        return;
+    }
     box.x += win->LeftEdge;
     box.y += win->TopEdge;
     if (!server_click(i, &box)) DisplayBeep(screen);
@@ -1309,6 +1316,7 @@ static void handle(ULONG class, UWORD code, int x, int y)
     if (class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN) {
         BOOL was_open = menu_is_open(), had_calendar = calwin_is_open();
         BOOL had_list = context_is_open() && context_list;
+        ULONG had_symbol = context_is_open() ? context_symbol : 0;
 
         if (!settings.on_top) WindowToFront(win);   /* may be partly covered */
         tip_close();
@@ -1328,6 +1336,12 @@ static void handle(ULONG class, UWORD code, int x, int y)
         if (hit >= 0) hit = bar_hit(x, y);
         if (hit >= 0 && had_list && groups_find(&bar.groups, &bar.windows, context_id) == hit)
             hit = LAYOUT_NONE;
+        /* and with the menu of a symbol that opens with a click */
+        if (had_symbol && LAYOUT_IS_TRAY(hit)) {
+            const Symbol *symbol = server_tray()->symbol[LAYOUT_TRAY - hit];
+
+            if (symbol->number == had_symbol && symbol->click_menu) hit = LAYOUT_NONE;
+        }
         held = pressed = hit;
         held_id = hit >= 0 && bar.groups.size[hit] ? bar.windows.entry[bar.groups.first[hit]].id : NULL;
         held_app = hit >= 0 ? bar.groups.app[hit] : -1;
@@ -1716,6 +1730,7 @@ static void open_context(int x, int hit)
         for (i = 0; i < symbol->item_count; i++) {
             add_item(0, CMD_SYMBOL, !symbol_item[i].disabled);
             context_item[i].label = symbol_item[i].label;
+            if (symbol_item[i].line) context_item[i].mark = ROW_SEPARATOR;
         }
         x = layout.tray[LAYOUT_TRAY - hit].x;
     } else {

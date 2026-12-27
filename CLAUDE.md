@@ -75,10 +75,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |
 | `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nach `bin/Applets/` und im Archiv nach `Developer/Examples`; ebenso `Symbol.rexx` für den ARexx-Port |
-| `applets/common/applet.c/.h` | Gerüst aller Applets: Start, Optionen, Symbol, Menü, Zeitgeber; das Applet beschreibt sich in `struct AppletProgram`; `colour.c` portabel (Farben in Optionen) |
+| `applets/common/applet.c/.h` | Gerüst aller Applets: Start, Optionen, Symbol, Menü (auch eigene Einträge), Zeitgeber, eigene Signale; das Applet beschreibt sich in `struct AppletProgram`; `colour.c` portabel (Farben in Optionen) |
 | `applets/clocks/` | Applets `PolarClock` und `BinaryClock` aus denselben Quellen (`main.c` je Uhr einmal übersetzt), gemeinsamer Katalog `BenchBarClocks`; `faces.c` portabel (Bilder) |
 | `applets/sysmeter/` | Applet `SysMeter`: CPU-Last und Speicher; `meter.c` portabel (Bild, Text), `cpuload.c` misst mit Stichproben in einem Software-Interrupt (Verfahren und Annahme über exec im Header). `test/CpuTest.c` prüft das auf dem Amiga (`bin/CpuTest`, nicht im Archiv) |
 | `applets/netstatus/` | Applet `NetStatus`: Symbol für den Zustand des Netzwerks; `netinfo.c`, `netpics.c` portabel (Antwort des Stacks auswerten, Bilder), `query.c` fragt den Stack, ohne ihn zu starten; eigener Katalog |
+| `applets/cliphistory/` | Applet `ClipHistory`: zuletzt kopierte Texte; `clips.c`, `clippic.c` portabel (Liste, IFF FTXT, Beschriftung; Bild), `clipdev.c` überwacht clipboard.device mit einem Hook (im Header, warum angekündigte Texte ausgelassen werden); Texte nie auf die Platte schreiben; eigener Katalog |
 | `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
 | `src/applets.c/.h` | portabel: Einstellung `Applets` (welche die Leiste startet, ihre Reihenfolge); im Header die Schubladen und wie ein Applet endet. Gestartet und beendet in `update_applets()` in `main.c` |
 | `prefs/finder.c/.h` | sucht die vorhandenen Applets |
@@ -91,14 +92,17 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
 - Keine Intuition-Funktionen patchen (Entscheidung des Benutzers). Nur der Workbench-Screen.
 - ScreenNotify liegt unter `~/AmiLib/ScreenNotify10`. Seine Lizenz verbietet, Dateien daraus in andere
   Pakete zu übernehmen: weder Header noch Library ins Repository oder Archiv kopieren.
-- ReAction nur in `prefs/` und `appdb/editor/`, die Leiste selbst bleibt ohne. BenchBarPrefs und Leiste kennen nur die
+- Die Leiste mit ihren Menüs zeichnet alles selbst und nie mit einem UI-Toolkit (ReAction, GadTools): Nur so
+  können Themes ihr Aussehen frei bestimmen (Vorgabe des Benutzers). Eigenständige Programme mit eigenem Fenster
+  (`prefs/`, `appdb/editor/`, Applets) dürfen ReAction benutzen; ein Applet öffnet sein Fenster selbst, nie die Leiste.
+- BenchBarPrefs und Leiste kennen nur die
   gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes; fünf Karteireiter statt einer Kategorienliste
   (Aussehen: das Theme und alles, was es vorschlagen darf; Leiste; Startmenü; Applets; Über). Einige Einstellungen darf das Theme vorschlagen (`settings_merge()`): In `main.c` ist `chosen` die
   Datei des Benutzers, `settings` das zusammengeführte Ergebnis; nur dieses benutzen. Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
@@ -114,7 +118,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Alles, was ein Programm sucht (andere Programme, Applets, Themes, Kataloge), zuerst in seiner eigenen Schublade
   suchen: BenchBar läuft auch aus dem Archiv und bei Installation in eine Schublade.
 - Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBarClocks.cd`, `applets/sysmeter/catalogs/SysMeter.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBarClocks.cd`, `applets/sysmeter/catalogs/SysMeter.cd`, `applets/cliphistory/catalogs/ClipHistory.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt
   werden sie nach ihrer Übersetzung sortiert.

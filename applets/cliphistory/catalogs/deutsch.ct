@@ -1,0 +1,24 @@
+## version $VER: ClipHistory.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_NEWEST
+Zwischenablage:
+;
+MSG_EMPTY
+Noch kein Text kopiert
+;
+MSG_NODEVICE
+Zwischenablage nicht verfügbar
+;
+MSG_CLEAR
+Verlauf leeren
+;
+MSG_QUIT
+Beenden
+;
+MSG_EXISTS
+ClipHistory läuft bereits.
+;
+MSG_FAILED
+Das Symbol kann nicht gezeigt werden.

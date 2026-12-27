@@ -30,14 +30,14 @@ enum Item { ITEM_COLOUR = 1, ITEM_BUSY, ITEM_REPORT, ITEM_END, ITEM_NOMENU, ITEM
 
 /** The menu. */
 static const struct BarMenuItem menu[] = {
-    { ITEM_COLOUR, "Next colour", FALSE },
-    { ITEM_BUSY, "Do not listen for 10 seconds", FALSE },
-    { ITEM_REPORT, "Report the Shell in 5 seconds", FALSE },
-    { ITEM_END, "End this report", FALSE },
-    { 0, "Cannot be chosen", TRUE },
-    { ITEM_NOMENU, "Remove this menu", FALSE },
-    { ITEM_QUIT, "Quit", FALSE },
-    { 0, NULL, FALSE }
+    { ITEM_COLOUR, "Next colour", 0 },
+    { ITEM_BUSY, "Do not listen for 10 seconds", 0 },
+    { ITEM_REPORT, "Report the Shell in 5 seconds", 0 },
+    { ITEM_END, "End this report", 0 },
+    { 0, "Cannot be chosen", BAR_ITEM_DISABLED },
+    { ITEM_NOMENU, "Remove this menu", BAR_ITEM_LINE },
+    { ITEM_QUIT, "Quit", 0 },
+    { 0, NULL, 0 }
 };
 
 struct IntuitionBase *IntuitionBase = NULL;     /**< only for the active window */

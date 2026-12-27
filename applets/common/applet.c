@@ -40,6 +40,11 @@ static LONG size;                   /**< width and height of its picture */
 static ULONG shown_pixels[BAR_SIZE_MAX * BAR_SIZE_MAX];     /**< picture it shows */
 static LONG shown_size;             /**< size of this picture */
 static char shown_hint[BAR_HINT_SIZE];      /**< hint it shows */
+static struct BarMenuItem shown_menu[BAR_MENU_MAX + 1];     /**< menu it has, with these labels: */
+static char shown_label[BAR_MENU_MAX][BAR_LABEL_SIZE];      /**< texts of the items */
+
+/** All items fit into a menu, with "Quit". */
+typedef char items_fit[APPLET_ITEMS + 1 <= BAR_MENU_MAX ? 1 : -1];
 
 /**
  * @brief Take over the command for a click.
@@ -193,6 +198,53 @@ static void next_look(void)
 }
 
 /**
+ * @brief Describe the menu: the items of the applet, then those of all applets.
+ * @param[out] menu The menu, room for BAR_MENU_MAX items and the end.
+ */
+static void make_menu(struct BarMenuItem *menu)
+{
+    memset(menu, 0, (BAR_MENU_MAX + 1) * sizeof *menu);
+    if (program->menu) menu += program->menu(menu);
+    if (program->again >= 0) {
+        menu->id = ITEM_AGAIN;
+        menu++->label = S(program->again);
+    }
+    menu->id = ITEM_QUIT;
+    menu->label = S(MSG_QUIT);
+}
+
+/**
+ * @brief Test whether the symbol has this menu already.
+ * @param menu The menu.
+ * @return TRUE if it does.
+ */
+static BOOL same_menu(const struct BarMenuItem *menu)
+{
+    const struct BarMenuItem *old = shown_menu;
+
+    for (; menu->label && old->label; menu++, old++) {
+        if (menu->id != old->id || menu->flags != old->flags ||
+            strncmp(menu->label, old->label, BAR_LABEL_SIZE - 1)) return FALSE;
+    }
+    return !menu->label && !old->label;
+}
+
+/**
+ * @brief Remember the menu that the symbol has now.
+ * @param menu The menu.
+ */
+static void keep_menu(const struct BarMenuItem *menu)
+{
+    int i;
+
+    memcpy(shown_menu, menu, sizeof shown_menu);
+    for (i = 0; menu[i].label; i++) {
+        strncpy(shown_label[i], menu[i].label, BAR_LABEL_SIZE - 1);
+        shown_menu[i].label = shown_label[i];
+    }
+}
+
+/**
  * @brief Look and show the result.
  *
  * Opens the symbol if there is none; otherwise only a change is sent.
@@ -202,14 +254,16 @@ static void next_look(void)
 static LONG look(void)
 {
     static ULONG pixels[BAR_SIZE_MAX * BAR_SIZE_MAX];
-    struct BarMenuItem menu[3], *item = menu;
+    struct BarMenuItem menu[BAR_MENU_MAX + 1];
     char hint[BAR_HINT_SIZE];
-    struct TagItem tags[5];
+    struct TagItem tags[6];
     LONG result = BAR_OK;
 
     if (!symbol) size = bar_size();
     program->look(size, pixels, hint);
-    if (symbol && size == shown_size && !memcmp(pixels, shown_pixels, size * size * sizeof *pixels) && !strcmp(hint, shown_hint))
+    make_menu(menu);
+    if (symbol && size == shown_size && !memcmp(pixels, shown_pixels, size * size * sizeof *pixels) &&
+        !strcmp(hint, shown_hint) && same_menu(menu))
         return BAR_OK;
 
     tags[0].ti_Tag = BAR_Pixels;
@@ -218,26 +272,18 @@ static LONG look(void)
     tags[1].ti_Data = (ULONG)hint;
     tags[2].ti_Tag = BAR_Size;
     tags[2].ti_Data = size;
-    tags[3].ti_Tag = TAG_DONE;
-    if (symbol) {
-        result = bar_set(symbol, tags);
-    } else {
-        memset(menu, 0, sizeof menu);
-        if (program->again >= 0) {
-            item->id = ITEM_AGAIN;
-            item++->label = S(program->again);
-        }
-        item->id = ITEM_QUIT;
-        item->label = S(MSG_QUIT);
-        tags[3].ti_Tag = BAR_Menu;
-        tags[3].ti_Data = (ULONG)menu;
-        tags[4].ti_Tag = TAG_DONE;
-        symbol = bar_open(program->name, tags, &result);
-    }
+    tags[3].ti_Tag = BAR_Menu;
+    tags[3].ti_Data = (ULONG)menu;
+    tags[4].ti_Tag = BAR_ClickMenu;
+    tags[4].ti_Data = program->menu && !*click;
+    tags[5].ti_Tag = TAG_DONE;
+    if (symbol) result = bar_set(symbol, tags);
+    else symbol = bar_open(program->name, tags, &result);
     if (result == BAR_OK) {
         memcpy(shown_pixels, pixels, size * size * sizeof *pixels);
         shown_size = size;
         strcpy(shown_hint, hint);
+        keep_menu(menu);
     }
     return result;
 }
@@ -269,6 +315,8 @@ static BOOL handle_events(void)
             return event.value == BAR_GONE_QUIT;
         }
         if (event.type == BAR_EV_MENU && event.value == ITEM_QUIT) return FALSE;
+        if (event.type == BAR_EV_MENU && event.value >= APPLET_ITEM_ID && program->chosen)
+            program->chosen(event.value);
         if (event.type == BAR_EV_SIZE) size = event.value;
         if (event.type == BAR_EV_CLICK && *click) run_click();
         else again = TRUE;
@@ -287,6 +335,7 @@ static BOOL handle_events(void)
 static LONG run(void)
 {
     ULONG timersig = 1UL << timer_port->mp_SigBit;
+    ULONG own = program->signals ? program->signals() : 0;
 
     for (;;) {
         ULONG got;
@@ -299,13 +348,15 @@ static LONG run(void)
             if (symbol) next_look();
             else start_timer(RETRY);
         }
-        got = Wait(timersig | SIGBREAKF_CTRL_C | (symbol ? bar_signal(symbol) : 0));
+        got = Wait(timersig | own | SIGBREAKF_CTRL_C | (symbol ? bar_signal(symbol) : 0));
         if (got & SIGBREAKF_CTRL_C) return BAR_OK;
         if (symbol && !handle_events()) return BAR_OK;
         if (timer_running && CheckIO((struct IORequest *)timer)) {
             WaitIO((struct IORequest *)timer);
             timer_running = FALSE;
         }
+        /* the next round looks; without a symbol the timer goes on trying */
+        if ((got & own) && symbol) stop_timer();
     }
 }
 

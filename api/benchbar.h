@@ -14,7 +14,7 @@
  * The use of a symbol:
  *
  * @code
- * static const struct BarMenuItem menu[] = { { 1, "Quit", FALSE }, { 0, NULL, FALSE } };
+ * static const struct BarMenuItem menu[] = { { 1, "Quit", 0 }, { 0, NULL, 0 } };
  * struct TagItem tags[] = { { BAR_Pixels, (ULONG)pixels }, { BAR_Hint, (ULONG)"Example" },
  *                           { BAR_Menu, (ULONG)menu }, { TAG_DONE, 0 } };
  * struct BarSymbol *symbol = bar_open("Example", tags, NULL);
@@ -135,13 +135,29 @@
  * Type: ULONG. Default: #BAR_SYMBOL_SIZE.
  */
 #define BAR_Size        (BAR_Dummy + 5)
+
+/**
+ * @brief Whether a click with the left button opens the menu, too.
+ *
+ * For symbols whose main purpose is their menu. There is no #BAR_EV_CLICK then,
+ * except while the symbol has no menu.
+ *
+ * Type: BOOL. Default: FALSE.
+ */
+#define BAR_ClickMenu   (BAR_Dummy + 6)
+/** @} */
+
+/** @name Flags of a menu item, BarMenuItem.flags */
+/** @{ */
+#define BAR_ITEM_DISABLED 1     /**< it cannot be chosen */
+#define BAR_ITEM_LINE     2     /**< a separating line above it; not for the first item */
 /** @} */
 
 /** An item of a context menu. */
 struct BarMenuItem {
     ULONG id;               /**< reported as BarEvent.value */
     const char *label;      /**< its text, ISO-8859-1; NULL ends the array */
-    BOOL disabled;          /**< whether it cannot be chosen */
+    UWORD flags;            /**< #BAR_ITEM_DISABLED, #BAR_ITEM_LINE or 0 */
 };
 
 /** Kinds of events. */

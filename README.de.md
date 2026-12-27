@@ -46,7 +46,8 @@ In Entwicklung.
 - **AppScan**: Shell-Befehl, der Schubladen nach bekannten Programmen durchsucht und sie ins Startmenü aufnimmt
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
-  **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren
+  **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren,
+  **ClipHistory** merkt sich die zuletzt kopierten Texte
 
 ## Voraussetzungen
 
@@ -277,7 +278,7 @@ Workbench. Optionen sind Tooltypes des Icons oder Argumente in der Shell, die Vo
 
 | Option | Bedeutung | Vorgabe |
 |---|---|---|
-| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen |
+| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen, bei ClipHistory das Menü öffnen |
 | `INTERVAL=<Sekunden>` | nur NetStatus und SysMeter: Abstand zwischen zwei Abfragen | `5` bzw. `2` |
 
 ### PolarClock und BinaryClock
@@ -322,6 +323,15 @@ Farben, geschrieben wie bei den Uhren:
 | `FASTCOLOR` | Fast-RAM | `#FFD040` |
 | `OFFCOLOR` | leerer Teil der Balken | `#505060` |
 | `GROUNDCOLOR` | Rahmen | `#101018` |
+
+### ClipHistory
+
+ClipHistory merkt sich die letzten sechs Texte, die in die Zwischenablage kopiert wurden. Ein Klick auf das
+Symbol zeigt ihre Anfänge, der neueste steht oben; der gewählte Text kommt wieder in die Zwischenablage und
+lässt sich einfügen. „Verlauf leeren“ vergisst alle.
+
+Die Texte stehen nur im Speicher und sind nach dem Ende des Applets weg. Bilder und Texte über 32 KB werden
+nicht gemerkt.
 
 ## ARexx
 

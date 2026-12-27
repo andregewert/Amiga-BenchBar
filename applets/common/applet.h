@@ -14,6 +14,10 @@
  * - INTERVAL: seconds between two looks, only if AppletProgram.interval is set
  * - those in AppletProgram.options
  *
+ * An applet may have items of its own in the menu (AppletProgram.menu) and wait
+ * for signals of its own (AppletProgram.signals). If it has such items and
+ * there is no CLICK, a click opens the menu.
+ *
  * If BenchBar is not running, the applet waits for it. It ends with Ctrl-C,
  * with its menu, or when its symbol is removed.
  */
@@ -25,6 +29,8 @@
 #include "benchbar.h"
 
 #define APPLET_OPTIONS 8    /**< most options of its own that an applet can have */
+#define APPLET_ITEMS   7    /**< most items of its own in the menu, one less if AppletProgram.again is set */
+#define APPLET_ITEM_ID 16   /**< ids of these items start here; those below belong to applet.c */
 
 /** An applet. */
 typedef struct AppletProgram {
@@ -52,6 +58,25 @@ typedef struct AppletProgram {
      * @return FALSE if the value cannot be used.
      */
     BOOL (*option)(int i, const char *value);
+    /**
+     * @brief Describe its own items of the menu, or NULL. Called after look().
+     *
+     * They come first in the menu. The labels have to stay until the next call.
+     *
+     * @param[out] items Room for #APPLET_ITEMS; ids from #APPLET_ITEM_ID on.
+     * @return Their number.
+     */
+    int (*menu)(struct BarMenuItem *items);
+    /**
+     * @brief One of its items was chosen. It looks again afterwards.
+     * @param id The id of the item. It may be gone from the menu by now.
+     */
+    void (*chosen)(ULONG id);
+    /**
+     * @brief The signals at which to look at once, or NULL.
+     * @return The signal mask; must not change while the applet runs.
+     */
+    ULONG (*signals)(void);
 } AppletProgram;
 
 /**

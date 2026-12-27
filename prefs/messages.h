@@ -133,7 +133,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "When space is short",
     "Always",
     "About",
-    "Taskbar for the Workbench of AmigaOS 3.2",
+    "Taskbar for the Workbench",
     "Version %s",
     "Released under the MIT License",
     "Off",

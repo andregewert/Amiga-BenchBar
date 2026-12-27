@@ -205,6 +205,8 @@ static BOOL set_symbol(Symbol *s, const struct TagItem *tags)
             drawn = TRUE;
         } else if (tag->ti_Tag == BAR_Hint) {
             copy_text(s->hint, data, sizeof s->hint);
+        } else if (tag->ti_Tag == BAR_ClickMenu) {
+            s->click_menu = tag->ti_Data != 0;
         } else if (tag->ti_Tag == BAR_Menu) {
             const struct BarMenuItem *item = data;
 
@@ -213,7 +215,8 @@ static BOOL set_symbol(Symbol *s, const struct TagItem *tags)
                 SymbolItem *to = &s->item[s->item_count++];
 
                 to->id = item->id;
-                to->disabled = item->disabled != 0;
+                to->disabled = (item->flags & BAR_ITEM_DISABLED) != 0;
+                to->line = (item->flags & BAR_ITEM_LINE) && s->item_count > 1;
                 copy_text(to->label, item->label, sizeof to->label);
             }
         }
