@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "clips.h"
+#include "label.h"
 
 /**
  * @brief Read a number of an IFF file.
@@ -77,51 +78,13 @@ void clip_pack(const char *text, long length, char *file)
     memcpy(file + CLIP_HEADER + 8, text, length);
 }
 
-/**
- * @brief Test whether a character is shown as a space.
- * @param c The character, ISO-8859-1.
- * @return Non-zero for blanks and control characters.
- */
-static int is_blank(char c)
-{
-    unsigned char u = (unsigned char)c;
-
-    return u <= ' ' || (u >= 0x7F && u <= 0xA0);
-}
-
-int clip_label(const char *text, long length, char *label)
-{
-    int n = 0, space = 0;
-    long i;
-
-    for (i = 0; i < length; i++) {
-        if (is_blank(text[i])) {
-            space = n > 0;
-            continue;
-        }
-        if (n + space >= CLIP_LABEL - 1) {
-            /* full, and there is more */
-            n = CLIP_LABEL - 4;
-            while (label[n - 1] == ' ') n--;
-            memcpy(label + n, "...", 3);
-            n += 3;
-            break;
-        }
-        if (space) label[n++] = ' ';
-        label[n++] = text[i];
-        space = 0;
-    }
-    label[n] = 0;
-    return n > 0;
-}
-
 char *clips_add(Clips *c, char *text, long length)
 {
     char label[CLIP_LABEL], *old = NULL;
     Clip clip;
     int i;
 
-    if (!clip_label(text, length, label)) return text;
+    if (!label_make(text, length, label, CLIP_LABEL)) return text;
     for (i = 0; i < c->count; i++) {
         if (c->clip[i].length == length && !memcmp(c->clip[i].text, text, length)) break;
     }

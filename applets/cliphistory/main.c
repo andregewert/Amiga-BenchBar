@@ -117,8 +117,10 @@ static void chosen(ULONG id)
  */
 int main(int argc, char **argv)
 {
-    static const AppletProgram cliphistory = { APPNAME, -1, 0, hour, look, NULL, NULL,
-                                               menu, chosen, clipdev_signal };
+    static const AppletProgram cliphistory = {
+        .name = APPNAME, .again = -1, .pause = hour, .look = look,
+        .menu = menu, .chosen = chosen, .signals = clipdev_signal
+    };
     int rc;
 
     /* if this fails, the hint says so */

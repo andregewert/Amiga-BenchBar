@@ -8,6 +8,7 @@
 
 #include "clippic.h"
 #include "clips.h"
+#include "label.h"
 
 static int failed;  /**< number of failed checks */
 
@@ -71,17 +72,17 @@ static void test_label(void)
     char label[CLIP_LABEL], text[60];
     int n;
 
-    CHECK(!clip_label(" \n\t\0\240", 5, label) && !*label);
-    CHECK(clip_label("\n  a \t\r\n b\xE4 \n", 13, label) && !strcmp(label, "a b\xE4"));
+    CHECK(!label_make(" \n\t\0\240", 5, label, CLIP_LABEL) && !*label);
+    CHECK(label_make("\n  a \t\r\n b\xE4 \n", 13, label, CLIP_LABEL) && !strcmp(label, "a b\xE4"));
     memset(text, 'x', sizeof text);
     for (n = 1; n < 60; n++) {
-        CHECK(clip_label(text, n, label) && strlen(label) == (size_t)(n < CLIP_LABEL ? n : CLIP_LABEL - 1));
+        CHECK(label_make(text, n, label, CLIP_LABEL) && strlen(label) == (size_t)(n < CLIP_LABEL ? n : CLIP_LABEL - 1));
         CHECK(!strcmp(label + strlen(label) - 1, n < CLIP_LABEL ? "x" : "."));
     }
     text[35] = ' ';                         /* no space before the dots */
-    CHECK(clip_label(text, 60, label) && !strcmp(label + 33, "xx..."));
+    CHECK(label_make(text, 60, label, CLIP_LABEL) && !strcmp(label + 33, "xx..."));
     memset(text + 39, '\n', 21);            /* nothing more to see */
-    CHECK(clip_label(text, 60, label) && strlen(label) == 39 && label[38] == 'x');
+    CHECK(label_make(text, 60, label, CLIP_LABEL) && strlen(label) == 39 && label[38] == 'x');
 }
 
 /** @brief Order, limit and numbers of the list. */

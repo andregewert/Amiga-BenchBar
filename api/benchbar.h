@@ -177,11 +177,17 @@ enum BarGone {
     BAR_GONE_CLOSED         /**< the program itself has closed it; never seen by bar_event() */
 };
 
-/** An event of a symbol. */
+/**
+ * @brief An event of a symbol.
+ *
+ * The place of a click is the part of the bar with the symbol, from the upper
+ * edge of the bar to the lower one. So a window that ends at its upper edge is
+ * not covered by the bar.
+ */
 struct BarEvent {
     ULONG type;             /**< enum BarEventType */
     ULONG value;            /**< depends on the type */
-    WORD left;              /**< #BAR_EV_CLICK: left edge of the symbol on the Workbench screen */
+    WORD left;              /**< #BAR_EV_CLICK: left edge of its place on the Workbench screen */
     WORD top;               /**< its upper edge */
     WORD width;             /**< its width */
     WORD height;            /**< its height */

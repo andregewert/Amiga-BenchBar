@@ -47,7 +47,7 @@ In Entwicklung.
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
   **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren,
-  **ClipHistory** merkt sich die zuletzt kopierten Texte
+  **ClipHistory** merkt sich die zuletzt kopierten Texte, **Notes** ist ein Notizzettel
 
 ## Voraussetzungen
 
@@ -278,7 +278,7 @@ Workbench. Optionen sind Tooltypes des Icons oder Argumente in der Shell, die Vo
 
 | Option | Bedeutung | Vorgabe |
 |---|---|---|
-| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen, bei ClipHistory das Menü öffnen |
+| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen, bei ClipHistory das Menü, bei Notes das Fenster öffnen |
 | `INTERVAL=<Sekunden>` | nur NetStatus und SysMeter: Abstand zwischen zwei Abfragen | `5` bzw. `2` |
 
 ### PolarClock und BinaryClock
@@ -332,6 +332,18 @@ lässt sich einfügen. „Verlauf leeren“ vergisst alle.
 
 Die Texte stehen nur im Speicher und sind nach dem Ende des Applets weg. Bilder und Texte über 32 KB werden
 nicht gemerkt.
+
+### Notes
+
+Ein Klick auf das Symbol öffnet ein kleines Fenster für Notizen, ein weiterer schließt es. Es gibt genau
+einen Text, der von selbst gespeichert wird: beim Schließen des Fensters und sobald ein anderes Fenster aktiv
+wird. Der Hilfetext des Symbols zeigt seinen Anfang. Größe und Position des Fensters bleiben erhalten.
+
+Der Text ist die einfache Textdatei `ENVARC:BenchBar/Notes`. Leere Zeilen am Ende werden nicht gespeichert.
+
+| Option | Bedeutung | Vorgabe |
+|---|---|---|
+| `BORDERLESS` | `YES`: Fenster ohne Titel und Rahmen, immer am Symbol; die Größe ändert man an der linken und oberen Kante | `NO` |
 
 ## ARexx
 

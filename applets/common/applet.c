@@ -24,8 +24,12 @@
 /** Items of the menu. */
 enum Item { ITEM_AGAIN = 1, ITEM_QUIT };
 
+#ifndef APPLET_STACK
+#define APPLET_STACK 16384  /**< stack of the program, more for one with a window */
+#endif
+
 /** Stack of the program (the Workbench may give only 4 KB). */
-unsigned long __stack = 16384;
+unsigned long __stack = APPLET_STACK;
 
 struct Library *IconBase = NULL;    /**< only open while tooltypes are read */
 
@@ -275,7 +279,7 @@ static LONG look(void)
     tags[3].ti_Tag = BAR_Menu;
     tags[3].ti_Data = (ULONG)menu;
     tags[4].ti_Tag = BAR_ClickMenu;
-    tags[4].ti_Data = program->menu && !*click;
+    tags[4].ti_Data = program->menu && !program->clicked && !*click;
     tags[5].ti_Tag = TAG_DONE;
     if (symbol) result = bar_set(symbol, tags);
     else symbol = bar_open(program->name, tags, &result);
@@ -318,8 +322,12 @@ static BOOL handle_events(void)
         if (event.type == BAR_EV_MENU && event.value >= APPLET_ITEM_ID && program->chosen)
             program->chosen(event.value);
         if (event.type == BAR_EV_SIZE) size = event.value;
-        if (event.type == BAR_EV_CLICK && *click) run_click();
-        else again = TRUE;
+        if (event.type == BAR_EV_CLICK && *click) {
+            run_click();
+            continue;
+        }
+        if (event.type == BAR_EV_CLICK && program->clicked) program->clicked(&event);
+        again = TRUE;
     }
     if (again) {
         look();
@@ -335,10 +343,9 @@ static BOOL handle_events(void)
 static LONG run(void)
 {
     ULONG timersig = 1UL << timer_port->mp_SigBit;
-    ULONG own = program->signals ? program->signals() : 0;
 
     for (;;) {
-        ULONG got;
+        ULONG got, own;
 
         if (!timer_running) {
             LONG result = look();
@@ -348,6 +355,7 @@ static LONG run(void)
             if (symbol) next_look();
             else start_timer(RETRY);
         }
+        own = program->signals ? program->signals() : 0;
         got = Wait(timersig | own | SIGBREAKF_CTRL_C | (symbol ? bar_signal(symbol) : 0));
         if (got & SIGBREAKF_CTRL_C) return BAR_OK;
         if (symbol && !handle_events()) return BAR_OK;
@@ -356,7 +364,7 @@ static LONG run(void)
             timer_running = FALSE;
         }
         /* the next round looks; without a symbol the timer goes on trying */
-        if ((got & own) && symbol) stop_timer();
+        if ((got & own) && (!program->signalled || program->signalled()) && symbol) stop_timer();
     }
 }
 
@@ -388,6 +396,7 @@ int applet_main(const AppletProgram *applet, int argc, char **argv)
     open_locale();
     if (open_timer()) result = run();
     bar_close(symbol);
+    if (program->end) program->end();
     close_timer();
     /* from the Workbench there is nowhere to print to */
     if (argc > 0 && result != BAR_OK) {

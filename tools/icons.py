@@ -15,10 +15,11 @@
 #   binary    a clock of dots (BinaryClock)
 #   meter     three bars (SysMeter)
 #   clip      a clipboard with a written sheet (ClipHistory)
+#   notes     a yellow note with a folded corner (Notes)
 # The NewIcons have motifs of their own, without a screen: a start button for
 # benchbar, the same with a cog wheel for prefs, blue layers for appdb and
 # editor, a globe with a network cable for netstatus. Those of the clocks,
-# the bars and the clipboard stand on the platform.
+# the bars, the clipboard and the note stand on the platform.
 #
 # Run directly (or "make icons") to write sample icons of all styles to
 # icons/<Style>/ and a preview picture icons/preview.png.
@@ -337,6 +338,31 @@ def m_clip(s, c):
     c.rect(14, 5, 25, 9, s.ramp(*gi.GREY)(14, 5, 25, 9))
 
 
+def pic_notes():
+    c = gi.Canvas(40, 24)
+    for y in range(1, 23):                      # the lower right corner is folded
+        right = min(31, 46 - y)
+        c.rect(8, y, right, y, 1)
+        if 1 < y < 22:
+            c.rect(9, y, right - 1, y, 3 if y < 5 else 2)
+        if y > 15:
+            c.rect(24, y, right - 1, y, 3)
+            c.rect(24, y, 24, y, 1)
+    c.rect(24, 15, 31, 15, 1)
+    for y, x in ((7, 27), (10, 24), (13, 27), (16, 20), (19, 18)):
+        c.rect(12, y, x, y, 1)
+    return c
+
+
+def m_notes(s, c):
+    line = s.line((150, 104, 16))
+    c.poly([(5, 5), (35, 5), (35, 26), (26, 35), (5, 35)], s.ramp((255, 238, 130), (250, 206, 60))(5, 5, 35, 35), line)
+    c.rect(6, 6, 34, 9, s.ramp((248, 198, 70), (232, 166, 40))(6, 6, 34, 9))
+    c.poly([(26, 26), (35, 26), (26, 35)], (255, 247, 200), line)
+    for i, y in enumerate(range(13, 31, 4)):
+        c.rect(9, y, (30, 26, 30, 21, 18)[i], y + 1, gi.TEXT)
+
+
 CLOCK_OFF, CLOCK_GROUND = (84, 86, 100), ((62, 64, 76), (30, 31, 40))
 
 
@@ -557,6 +583,20 @@ def n_clip(c, sel):
             box.face_line(c, t, u, u, BLACK)
 
 
+def n_notes(c, sel):
+    """ a block of yellow notes, standing; selected: another text """
+    box = gi.Box(8, 13, 10, 3, 20)
+    gi.platform(c, 3, 33, 13, 6, box)
+    box.draw(c, WHITE, gi.N_G204, gi.N_YELLOW, edge=WHITE)
+    for u in range(1, 2 * box.b, 2):            # the edges of the sheets
+        for t in range(2, box.h):
+            c.put(box.x0 + u, box.ymid(u) + t, gi.N_G136)
+    for t in (2, 3):
+        box.face_line(c, t, 8, box.w - 2, gi.N_TAN)
+    for i, t in enumerate(range(6, 18, 3)):
+        box.face_line(c, t, 10, ((20, 16, 22, 14) if sel else (22, 18, 20, 15))[i], gi.N_G51)
+
+
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
 gi.register('prefs', pic_prefs, m_prefs, n_prefs)
 gi.register('appdb', pic_appdb, m_appdb, n_appdb)
@@ -566,8 +606,9 @@ gi.register('polar', pic_polar, m_polar, n_polar)
 gi.register('binary', pic_binary, m_binary, n_binary)
 gi.register('meter', pic_meter, m_meter, n_meter)
 gi.register('clip', pic_clip, m_clip, n_clip)
+gi.register('notes', pic_notes, m_notes, n_notes)
 
-ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'meter', 'clip', 'readme', 'license', 'install')
+ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'meter', 'clip', 'notes', 'readme', 'license', 'install')
 SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BenchBar', 'benchbar', WBTOOL, {}),
            ('BenchBarPrefs', 'prefs', WBTOOL, {}),
@@ -577,7 +618,8 @@ SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('PolarClock', 'polar', WBTOOL, {}),
            ('BinaryClock', 'binary', WBTOOL, {}),
            ('SysMeter', 'meter', WBTOOL, {}),
-           ('ClipHistory', 'clip', WBTOOL, {}))
+           ('ClipHistory', 'clip', WBTOOL, {}),
+           ('Notes', 'notes', WBTOOL, {}))
 
 if __name__ == '__main__':
     gi.write_samples(os.path.join(ROOT, 'icons'), SAMPLES, ROLES)

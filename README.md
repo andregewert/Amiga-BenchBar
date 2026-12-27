@@ -46,7 +46,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
   **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks,
-  **ClipHistory** keeps the texts that were copied last
+  **ClipHistory** keeps the texts that were copied last, **Notes** is a sheet for notes
 
 ## Requirements
 
@@ -273,7 +273,7 @@ Options are tooltypes of the icon or arguments in the Shell, which have priority
 
 | Option | Meaning | Default |
 |---|---|---|
-| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now; ClipHistory: open the menu |
+| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now; ClipHistory: open the menu; Notes: open the window |
 | `INTERVAL=<seconds>` | only NetStatus and SysMeter: time between two checks | `5` and `2` |
 
 ### PolarClock and BinaryClock
@@ -326,6 +326,18 @@ beginnings, the newest one at the top; the text you choose goes to the clipboard
 
 The texts are only kept in memory and are gone when the applet ends. Pictures and texts of more than 32 KB
 are not kept.
+
+### Notes
+
+A click on the symbol opens a small window for notes, another one closes it. There is exactly one text, which
+is saved by itself: when the window is closed and as soon as another window becomes active. The hint of the
+symbol shows its beginning. The window keeps its size and position.
+
+The text is the plain text file `ENVARC:BenchBar/Notes`. Empty lines at its end are not saved.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `BORDERLESS` | `YES`: a window without title and border, always at the symbol; its size is changed at the left and upper edge | `NO` |
 
 ## ARexx
 

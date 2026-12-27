@@ -108,8 +108,10 @@ static LONG until_minute(void)
  */
 int main(int argc, char **argv)
 {
-    static const AppletProgram clock = { CLOCK_NAME, -1, 0, until_minute, look, options, set_option,
-                                         NULL, NULL, NULL };
+    static const AppletProgram clock = {
+        .name = CLOCK_NAME, .again = -1, .pause = until_minute, .look = look,
+        .options = options, .option = set_option
+    };
 
     colours = face_colours;
     return applet_main(&clock, argc, argv);

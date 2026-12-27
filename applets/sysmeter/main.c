@@ -76,8 +76,10 @@ static void look(int size, ULONG *pixels, char *hint)
  */
 int main(int argc, char **argv)
 {
-    static const AppletProgram sysmeter = { APPNAME, -1, 2, NULL, look, options, set_option,
-                                            NULL, NULL, NULL };
+    static const AppletProgram sysmeter = {
+        .name = APPNAME, .again = -1, .interval = 2, .look = look,
+        .options = options, .option = set_option
+    };
     int rc;
 
     colours = meter_colours;

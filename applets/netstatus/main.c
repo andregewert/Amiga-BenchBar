@@ -48,8 +48,9 @@ static void look(int size, ULONG *pixels, char *hint)
  */
 int main(int argc, char **argv)
 {
-    static const AppletProgram netstatus = { APPNAME, MSG_ASK, 5, NULL, look, NULL, NULL,
-                                             NULL, NULL, NULL };
+    static const AppletProgram netstatus = {
+        .name = APPNAME, .again = MSG_ASK, .interval = 5, .look = look
+    };
 
     return applet_main(&netstatus, argc, argv);
 }

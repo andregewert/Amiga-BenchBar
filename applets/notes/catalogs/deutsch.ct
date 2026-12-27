@@ -1,0 +1,60 @@
+## version $VER: BenchBar-Notes.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_TITLE
+Notizen
+;
+MSG_EMPTY
+Noch keine Notizen
+;
+MSG_REQ_OK
+OK
+;
+MSG_REQ_CLOSE
+Erneut versuchen|Fenster offen lassen|Änderungen verwerfen
+;
+MSG_REQ_END
+Erneut versuchen|Änderungen verwerfen
+;
+MSG_ERR_OPEN
+%s\nlässt sich nicht öffnen.
+;
+MSG_ERR_WINDOW
+Das Fenster lässt sich nicht öffnen.
+;
+MSG_ERR_READ
+Die Notizen lassen sich nicht lesen:\n%s
+;
+MSG_ERR_SAVE
+Die Notizen lassen sich nicht speichern:\n%s
+;
+MSG_QUIT
+Beenden
+;
+MSG_EXISTS
+Notes läuft bereits.
+;
+MSG_FAILED
+Das Symbol kann nicht gezeigt werden.
+;
+MSG_MENU
+Bearbeiten
+;
+MSG_UNDO
+Rückgängig
+;
+MSG_REDO
+Wiederholen
+;
+MSG_CUT
+Ausschneiden
+;
+MSG_COPY
+Kopieren
+;
+MSG_PASTE
+Einfügen
+;
+MSG_ALL
+Alles markieren

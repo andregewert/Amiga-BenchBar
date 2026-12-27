@@ -1,0 +1,63 @@
+; BenchBar-Notes.cd - catalog description of Notes (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. In texts for
+; requesters %s is a name or a reason and \n a new line.
+;
+MSG_TITLE (//)
+Notes
+;
+MSG_EMPTY (//79)
+No notes yet
+;
+MSG_REQ_OK (//)
+OK
+;
+MSG_REQ_CLOSE (//)
+Try again|Keep window open|Discard changes
+;
+MSG_REQ_END (//)
+Try again|Discard changes
+;
+MSG_ERR_OPEN (//)
+%s\ncannot be opened.
+;
+MSG_ERR_WINDOW (//)
+The window cannot be opened.
+;
+MSG_ERR_READ (//)
+The notes cannot be read:\n%s
+;
+MSG_ERR_SAVE (//)
+The notes cannot be saved:\n%s
+;
+MSG_QUIT (//39)
+Quit
+;
+MSG_EXISTS (//)
+Notes is already running.
+;
+MSG_FAILED (//)
+The symbol cannot be shown.
+;
+; the menu, in the order of enum Item in notewin.c
+;
+MSG_MENU (//)
+Edit
+;
+MSG_UNDO (//)
+Undo
+;
+MSG_REDO (//)
+Redo
+;
+MSG_CUT (//)
+Cut
+;
+MSG_COPY (//)
+Copy
+;
+MSG_PASTE (//)
+Paste
+;
+MSG_ALL (//)
+Select all

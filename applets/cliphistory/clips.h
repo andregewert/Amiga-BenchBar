@@ -19,7 +19,7 @@ typedef struct Clip {
     unsigned long number;       /**< identifies it, from 1 on, never used again */
     char *text;                 /**< its characters, not terminated */
     long length;                /**< their number */
-    char label[CLIP_LABEL];     /**< how it is shown, see clip_label() */
+    char label[CLIP_LABEL];     /**< how it is shown, see label_make() */
 } Clip;
 
 /** The texts, the newest first. All 0 at the start. */
@@ -59,19 +59,6 @@ long clip_size(long length);
  * @param[out] file Room for clip_size() bytes.
  */
 void clip_pack(const char *text, long length, char *file);
-
-/**
- * @brief Make a label: the beginning of the text in one line.
- *
- * Each run of blanks, line ends and other control characters becomes one
- * space. "..." at the end shows that there is more.
- *
- * @param text The text.
- * @param length Its length.
- * @param[out] label Room for #CLIP_LABEL characters.
- * @return 0 if nothing of the text is visible.
- */
-int clip_label(const char *text, long length, char *label);
 
 /**
  * @brief Add a text as the newest one. One that is there already moves to the front.

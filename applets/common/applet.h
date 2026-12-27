@@ -15,8 +15,8 @@
  * - those in AppletProgram.options
  *
  * An applet may have items of its own in the menu (AppletProgram.menu) and wait
- * for signals of its own (AppletProgram.signals). If it has such items and
- * there is no CLICK, a click opens the menu.
+ * for signals of its own (AppletProgram.signals). Without CLICK a click calls
+ * AppletProgram.clicked, or opens the menu if there are such items.
  *
  * If BenchBar is not running, the applet waits for it. It ends with Ctrl-C,
  * with its menu, or when its symbol is removed.
@@ -32,7 +32,7 @@
 #define APPLET_ITEMS   7    /**< most items of its own in the menu, one less if AppletProgram.again is set */
 #define APPLET_ITEM_ID 16   /**< ids of these items start here; those below belong to applet.c */
 
-/** An applet. */
+/** An applet. The functions that are not needed are NULL. */
 typedef struct AppletProgram {
     const char *name;       /**< its name, that of its file and of its symbol */
     LONG again;             /**< number of the text for "look now" in the menu, -1 for none */
@@ -74,9 +74,21 @@ typedef struct AppletProgram {
     void (*chosen)(ULONG id);
     /**
      * @brief The signals at which to look at once, or NULL.
-     * @return The signal mask; must not change while the applet runs.
+     * @return The signal mask, 0 for none; asked for before each Wait().
      */
     ULONG (*signals)(void);
+    /**
+     * @brief One of these signals has arrived, or NULL if it only has to look.
+     * @return Whether to look now.
+     */
+    BOOL (*signalled)(void);
+    /**
+     * @brief The symbol was clicked, or NULL. It looks again afterwards.
+     * @param event The click, with the place of the symbol.
+     */
+    void (*clicked)(const struct BarEvent *event);
+    /** @brief The applet ends, or NULL. The symbol is gone, the catalog still open. */
+    void (*end)(void);
 } AppletProgram;
 
 /**

@@ -1,4 +1,4 @@
-; NetStatus.cd - catalog description of NetStatus (built-in language: english)
+; BenchBar-NetStatus.cd - catalog description of NetStatus (built-in language: english)
 ;
 ; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. The first
 ; four are hints of the symbol; addresses follow the third one.

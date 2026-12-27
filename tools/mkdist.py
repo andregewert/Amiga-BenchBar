@@ -22,8 +22,8 @@ DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
 PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun', 'AppScan')
-APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter', 'ClipHistory')
-CATALOGS = PROGRAMS + ('NetStatus', 'BenchBarClocks', 'SysMeter', 'ClipHistory')
+APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter', 'ClipHistory', 'Notes')
+CATALOGS = PROGRAMS + tuple('BenchBar-' + name for name in ('NetStatus', 'Clocks', 'SysMeter', 'ClipHistory', 'Notes'))
 # Developer/: what other programs and scripts need, file in the repository
 DEVELOPER = (('C', ('api/benchbar.h', 'api/benchbar_rexx.h', 'api/benchbar_client.c', 'appdb/include/appdb.h',
                     'appdb/include/applist.h', 'appdb/include/appdb_rexx.h', 'appdb/client/appdb_client.c')),
@@ -88,7 +88,7 @@ def main():
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
     for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package'):
-        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest', 'clockstest', 'metertest', 'cliptest'))
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest', 'clockstest', 'metertest', 'cliptest', 'notestest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))
@@ -114,6 +114,8 @@ def main():
                                            '(FASTCOLOR=#FFD040)', '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)'))),
              ('Applets/ClipHistory', 'clip', WBTOOL,
               dict(stack=16384, tooltypes=('DONOTWAIT',))),
+             ('Applets/Notes', 'notes', WBTOOL,
+              dict(stack=32768, tooltypes=('DONOTWAIT', '(CLICK=SYS:Utilities/MultiView ENVARC:BenchBar/Notes)', '(BORDERLESS=YES)'))),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),

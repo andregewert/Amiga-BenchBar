@@ -1285,8 +1285,10 @@ static void click_symbol(int i)
         open_context(box.x, LAYOUT_TRAY - i);
         return;
     }
+    /* as high as the bar, so that a window can be placed beside it */
     box.x += win->LeftEdge;
-    box.y += win->TopEdge;
+    box.y = win->TopEdge;
+    box.h = win->Height;
     if (!server_click(i, &box)) DisplayBeep(screen);
 }
 

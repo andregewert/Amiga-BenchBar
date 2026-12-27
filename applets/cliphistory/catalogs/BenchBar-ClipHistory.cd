@@ -1,4 +1,4 @@
-; ClipHistory.cd - catalog description of ClipHistory (built-in language: english)
+; BenchBar-ClipHistory.cd - catalog description of ClipHistory (built-in language: english)
 ;
 ; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. The first
 ; three are hints of the symbol, at most 38 characters; the beginning of the

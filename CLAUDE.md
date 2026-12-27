@@ -75,11 +75,12 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |
 | `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nach `bin/Applets/` und im Archiv nach `Developer/Examples`; ebenso `Symbol.rexx` für den ARexx-Port |
-| `applets/common/applet.c/.h` | Gerüst aller Applets: Start, Optionen, Symbol, Menü (auch eigene Einträge), Zeitgeber, eigene Signale; das Applet beschreibt sich in `struct AppletProgram`; `colour.c` portabel (Farben in Optionen) |
-| `applets/clocks/` | Applets `PolarClock` und `BinaryClock` aus denselben Quellen (`main.c` je Uhr einmal übersetzt), gemeinsamer Katalog `BenchBarClocks`; `faces.c` portabel (Bilder) |
+| `applets/common/applet.c/.h` | Gerüst aller Applets: Start, Optionen, Symbol, Menü (auch eigene Einträge), Zeitgeber, eigene Signale, Klick; das Applet beschreibt sich in `struct AppletProgram`; `colour.c` portabel (Farben in Optionen), `label.c` portabel (Anfang eines Textes in einer Zeile) |
+| `applets/clocks/` | Applets `PolarClock` und `BinaryClock` aus denselben Quellen (`main.c` je Uhr einmal übersetzt), gemeinsamer Katalog `BenchBar-Clocks`; `faces.c` portabel (Bilder) |
 | `applets/sysmeter/` | Applet `SysMeter`: CPU-Last und Speicher; `meter.c` portabel (Bild, Text), `cpuload.c` misst mit Stichproben in einem Software-Interrupt (Verfahren und Annahme über exec im Header). `test/CpuTest.c` prüft das auf dem Amiga (`bin/CpuTest`, nicht im Archiv) |
 | `applets/netstatus/` | Applet `NetStatus`: Symbol für den Zustand des Netzwerks; `netinfo.c`, `netpics.c` portabel (Antwort des Stacks auswerten, Bilder), `query.c` fragt den Stack, ohne ihn zu starten; eigener Katalog |
 | `applets/cliphistory/` | Applet `ClipHistory`: zuletzt kopierte Texte; `clips.c`, `clippic.c` portabel (Liste, IFF FTXT, Beschriftung; Bild), `clipdev.c` überwacht clipboard.device mit einem Hook (im Header, warum angekündigte Texte ausgelassen werden); Texte nie auf die Platte schreiben; eigener Katalog |
+| `applets/notes/` | Applet `Notes`: Notizzettel mit eigenem ReAction-Fenster (`notewin.c`, Klassen nur bei offenem Fenster geöffnet); `notefile.c` schreibt sicher (neue Datei, dann umbenennen); `notes.c`, `notepic.c` portabel (Fensterposition, Textende, Bild); eigener Katalog |
 | `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
 | `src/applets.c/.h` | portabel: Einstellung `Applets` (welche die Leiste startet, ihre Reihenfolge); im Header die Schubladen und wie ein Applet endet. Gestartet und beendet in `update_applets()` in `main.c` |
 | `prefs/finder.c/.h` | sucht die vorhandenen Applets |
@@ -92,7 +93,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -118,13 +119,13 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Alles, was ein Programm sucht (andere Programme, Applets, Themes, Kataloge), zuerst in seiner eigenen Schublade
   suchen: BenchBar läuft auch aus dem Archiv und bei Installation in eine Schublade.
 - Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBarClocks.cd`, `applets/sysmeter/catalogs/SysMeter.cd`, `applets/cliphistory/catalogs/ClipHistory.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBar-Clocks.cd`, `applets/sysmeter/catalogs/BenchBar-SysMeter.cd`, `applets/cliphistory/catalogs/BenchBar-ClipHistory.cd`, `applets/notes/catalogs/BenchBar-Notes.cd` und `applets/netstatus/catalogs/BenchBar-NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt
   werden sie nach ihrer Übersetzung sortiert.
 - Namen, die der Anwender sieht, mit `natsort.h` aus dem Devkit sortieren, nicht mit eigenen Vergleichen.
 - Applets (`applets/`) benutzen von der Leiste nur `api/`, nichts aus `src/`. Ihr Symbol heißt wie ihre Datei, die
-  in `bin/Applets/` landet; ein neues auch in `APPLETS` und seinen Katalog in `CATALOGS` in `tools/mkdist.py` eintragen. Sie starten wie aus der Shell und lesen trotzdem ihre Tooltypes.
+  in `bin/Applets/` landet; ein neues auch in `APPLETS` und seinen Katalog in `CATALOGS` in `tools/mkdist.py` eintragen. Kataloge der Applets heißen `BenchBar-<Name>.catalog`, weil sie in das Verzeichnis des Systems kommen; mit Endung höchstens 30 Zeichen (Grenze von FFS). Sie starten wie aus der Shell und lesen trotzdem ihre Tooltypes.
 - Neue öffentliche Header in `DEVHEADERS` (Makefile, für `make guide` → `BenchBar.guide`) und `DEVELOPER`
   (`tools/mkdist.py`, Schublade `Developer` des Archivs) eintragen; ihre Kommentare lesen Anwender der Schnittstelle.
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
