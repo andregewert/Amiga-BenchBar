@@ -44,7 +44,9 @@
  * @param[out] snap The windows, oldest first.
  * @param max Size of the array.
  * @param[out] active The active window of the system, may be the bar or NULL.
- * @param[out] menus Non-zero while the active window shows its menus.
+ * @param[out] menus Non-zero while the active window shows its menus, or while it
+ *              covers the whole screen and cannot be moved (a picture, a film):
+ *              the bar must not come to the front then.
  * @return Number of windows.
  */
 int windows_snapshot(struct Screen *screen, struct Window *bar, WinEntry *snap, int max,

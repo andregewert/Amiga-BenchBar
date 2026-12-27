@@ -47,7 +47,7 @@ In Entwicklung.
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
   **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren,
-  **ClipHistory** merkt sich die zuletzt kopierten Texte, **Notes** ist ein Notizzettel
+  **ClipHistory** merkt sich die zuletzt kopierten Texte, **Notes** ist ein Notizzettel, **Screenshot** nimmt Bildschirmfotos auf
 
 ## Voraussetzungen
 
@@ -278,7 +278,7 @@ Workbench. Optionen sind Tooltypes des Icons oder Argumente in der Shell, die Vo
 
 | Option | Bedeutung | Vorgabe |
 |---|---|---|
-| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen, bei ClipHistory das Menü, bei Notes das Fenster öffnen |
+| `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms | neu abfragen, bei ClipHistory und Screenshot das Menü, bei Notes das Fenster öffnen |
 | `INTERVAL=<Sekunden>` | nur NetStatus und SysMeter: Abstand zwischen zwei Abfragen | `5` bzw. `2` |
 
 ### PolarClock und BinaryClock
@@ -344,6 +344,21 @@ Der Text ist die einfache Textdatei `ENVARC:BenchBar/Notes`. Leere Zeilen am End
 | Option | Bedeutung | Vorgabe |
 |---|---|---|
 | `BORDERLESS` | `YES`: Fenster ohne Titel und Rahmen, immer am Symbol; die Größe ändert man an der linken und oberen Kante | `NO` |
+
+### Screenshot
+
+Ein Klick auf das Symbol öffnet ein Menü: der ganze Workbench-Bildschirm, sofort oder in 5 Sekunden (genug,
+um ein Menü zu öffnen), oder ein Bereich. Für einen Bereich steht der Bildschirm still, und man zieht mit der
+Maus einen Rahmen auf; Esc oder die rechte Maustaste bricht ab.
+
+Die Bilder werden ohne Nachfrage als `Screenshot-001.iff` und so weiter gespeichert (IFF ILBM, auf
+Bildschirmen mit mehr als 256 Farben mit 24 Bit). Die Lampe der Kamera zeigt das Ergebnis: grün für
+gespeichert, rot für einen Fehler. Der Hilfetext nennt den Namen oder den Grund. Der Mauszeiger ist nicht im
+Bild.
+
+| Option | Bedeutung | Vorgabe |
+|---|---|---|
+| `DRAWER` | Schublade für die Bilder; sie wird angelegt, wenn es sie nicht gibt | `SYS:Screenshots` |
 
 ## ARexx
 

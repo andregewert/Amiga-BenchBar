@@ -37,7 +37,9 @@ int windows_snapshot(struct Screen *screen, struct Window *bar, WinEntry *snap, 
     lock = LockIBase(0);
     w = IntuitionBase->ActiveWindow;
     *active = w;
-    *menus = w && (w->Flags & WFLG_MENUSTATE);
+    *menus = w && ((w->Flags & WFLG_MENUSTATE) ||
+                   (w->WScreen == screen && !(w->Flags & (WFLG_BACKDROP | WFLG_DRAGBAR)) &&
+                    w->Width >= screen->Width && w->Height >= screen->Height));
 
     for (w = screen->FirstWindow; w && n < max; w = w->NextWindow) {
         WinEntry *e = &snap[n];

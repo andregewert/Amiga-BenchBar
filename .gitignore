@@ -11,6 +11,7 @@ test/clockstest
 test/metertest
 test/cliptest
 test/notestest
+test/shottest
 *.o
 *.debug
 

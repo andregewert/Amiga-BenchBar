@@ -25,8 +25,9 @@ of Windows 95/98. English and German.
  - Applets: small programs with a symbol beside the clock, open to every
    programmer; which ones are started, and their order, is up to you.
    NetStatus (state of the network), SysMeter (load of the CPU, memory),
-   ClipHistory (the texts copied last), Notes (a sheet for notes) and two
-   unusual clocks (PolarClock, BinaryClock) come along
+   ClipHistory (the texts copied last), Notes (a sheet for notes),
+   Screenshot (pictures of the screen) and two unusual clocks (PolarClock,
+   BinaryClock) come along
  - Programs can highlight a window that needs attention
  - ARexx port, so that scripts can do both, too
  - Hints with the full title when the mouse rests on a button
@@ -95,8 +96,9 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Applets: kleine Programme mit einem Symbol neben der Uhr, offen für alle
    Programmierer; welche starten, und ihre Reihenfolge, ist einstellbar.
    NetStatus (Zustand des Netzwerks), SysMeter (CPU-Last, Speicher),
-   ClipHistory (zuletzt kopierte Texte), Notes (ein Notizzettel) und zwei
-   ungewöhnliche Uhren (PolarClock, BinaryClock) liegen bei
+   ClipHistory (zuletzt kopierte Texte), Notes (ein Notizzettel),
+   Screenshot (Bildschirmfotos) und zwei ungewöhnliche Uhren (PolarClock,
+   BinaryClock) liegen bei
  - Programme können Fenster hervorheben, die Aufmerksamkeit brauchen
  - ARexx-Port, damit auch Skripte beides können
  - Hilfetexte mit dem vollen Titel, wenn die Maus auf einem Knopf steht

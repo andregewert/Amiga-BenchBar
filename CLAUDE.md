@@ -81,6 +81,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `applets/netstatus/` | Applet `NetStatus`: Symbol für den Zustand des Netzwerks; `netinfo.c`, `netpics.c` portabel (Antwort des Stacks auswerten, Bilder), `query.c` fragt den Stack, ohne ihn zu starten; eigener Katalog |
 | `applets/cliphistory/` | Applet `ClipHistory`: zuletzt kopierte Texte; `clips.c`, `clippic.c` portabel (Liste, IFF FTXT, Beschriftung; Bild), `clipdev.c` überwacht clipboard.device mit einem Hook (im Header, warum angekündigte Texte ausgelassen werden); Texte nie auf die Platte schreiben; eigener Katalog |
 | `applets/notes/` | Applet `Notes`: Notizzettel mit eigenem ReAction-Fenster (`notewin.c`, Klassen nur bei offenem Fenster geöffnet); `notefile.c` schreibt sicher (neue Datei, dann umbenennen); `notes.c`, `notepic.c` portabel (Fensterposition, Textende, Bild); eigener Katalog |
+| `applets/screenshot/` | Applet `Screenshot`: Bilder der Workbench als IFF ILBM; `ilbm.c`, `shots.c`, `campic.c` portabel (Encoder, Dateinamen und Bereich, Bild), `grab.c` kopiert die Bitmap des Screens an den Layern vorbei und speichert, `area.c` zeigt die Kopie bildschirmfüllend zum Aufziehen eines Rahmens (die Leiste bleibt dann hinten, siehe `windows_snapshot()`); eigener Katalog |
 | `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
 | `src/applets.c/.h` | portabel: Einstellung `Applets` (welche die Leiste startet, ihre Reihenfolge); im Header die Schubladen und wie ein Applet endet. Gestartet und beendet in `update_applets()` in `main.c` |
 | `prefs/finder.c/.h` | sucht die vorhandenen Applets |
@@ -93,7 +94,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c`, `ilbm.c`, `shots.c`, `campic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -119,7 +120,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Alles, was ein Programm sucht (andere Programme, Applets, Themes, Kataloge), zuerst in seiner eigenen Schublade
   suchen: BenchBar läuft auch aus dem Archiv und bei Installation in eine Schublade.
 - Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBar-Clocks.cd`, `applets/sysmeter/catalogs/BenchBar-SysMeter.cd`, `applets/cliphistory/catalogs/BenchBar-ClipHistory.cd`, `applets/notes/catalogs/BenchBar-Notes.cd` und `applets/netstatus/catalogs/BenchBar-NetStatus.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBar-Clocks.cd`, `applets/sysmeter/catalogs/BenchBar-SysMeter.cd`, `applets/cliphistory/catalogs/BenchBar-ClipHistory.cd`, `applets/notes/catalogs/BenchBar-Notes.cd`, `applets/screenshot/catalogs/BenchBar-Screenshot.cd` und `applets/netstatus/catalogs/BenchBar-NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt
   werden sie nach ihrer Übersetzung sortiert.

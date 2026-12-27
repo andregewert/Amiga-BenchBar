@@ -46,7 +46,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
   **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks,
-  **ClipHistory** keeps the texts that were copied last, **Notes** is a sheet for notes
+  **ClipHistory** keeps the texts that were copied last, **Notes** is a sheet for notes, **Screenshot** takes pictures of the screen
 
 ## Requirements
 
@@ -273,7 +273,7 @@ Options are tooltypes of the icon or arguments in the Shell, which have priority
 
 | Option | Meaning | Default |
 |---|---|---|
-| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now; ClipHistory: open the menu; Notes: open the window |
+| `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program | check now; ClipHistory and Screenshot: open the menu; Notes: open the window |
 | `INTERVAL=<seconds>` | only NetStatus and SysMeter: time between two checks | `5` and `2` |
 
 ### PolarClock and BinaryClock
@@ -338,6 +338,20 @@ The text is the plain text file `ENVARC:BenchBar/Notes`. Empty lines at its end 
 | Option | Meaning | Default |
 |---|---|---|
 | `BORDERLESS` | `YES`: a window without title and border, always at the symbol; its size is changed at the left and upper edge | `NO` |
+
+### Screenshot
+
+A click on the symbol opens a menu: the whole Workbench screen, at once or in 5 seconds (enough to open a
+menu), or an area. For an area the screen stands still, and you drag a frame with the mouse; Esc or the right
+mouse button cancels.
+
+The pictures are saved without asking as `Screenshot-001.iff` and so on (IFF ILBM, with 24 bits on screens
+with more than 256 colours). The lamp of the camera shows the result: green for saved, red for a failure. The
+hint gives the name or the reason. The mouse pointer is not in the picture.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `DRAWER` | drawer for the pictures; created if it does not exist | `SYS:Screenshots` |
 
 ## ARexx
 

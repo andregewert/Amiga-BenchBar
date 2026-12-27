@@ -1,0 +1,36 @@
+## version $VER: BenchBar-Screenshot.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_READY
+Bildschirmfoto aufnehmen
+;
+MSG_WAITING
+Gleich wird das Bildschirmfoto aufgenommen
+;
+MSG_SAVED
+Gespeichert:
+;
+MSG_NOTSAVED
+Nicht gespeichert:
+;
+MSG_SCREEN
+Ganzer Bildschirm
+;
+MSG_AREA
+Bereich auswählen...
+;
+MSG_LATER
+Ganzer Bildschirm in 5 Sekunden
+;
+MSG_HELP
+Rahmen mit der Maus aufziehen. Abbrechen: Esc oder rechte Maustaste
+;
+MSG_QUIT
+Beenden
+;
+MSG_EXISTS
+Screenshot läuft bereits.
+;
+MSG_FAILED
+Das Symbol kann nicht gezeigt werden.

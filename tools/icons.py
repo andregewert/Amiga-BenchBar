@@ -16,6 +16,7 @@
 #   meter     three bars (SysMeter)
 #   clip      a clipboard with a written sheet (ClipHistory)
 #   notes     a yellow note with a folded corner (Notes)
+#   camera    a camera (Screenshot)
 # The NewIcons have motifs of their own, without a screen: a start button for
 # benchbar, the same with a cog wheel for prefs, blue layers for appdb and
 # editor, a globe with a network cable for netstatus. Those of the clocks,
@@ -597,6 +598,53 @@ def n_notes(c, sel):
         box.face_line(c, t, 10, ((20, 16, 22, 14) if sel else (22, 18, 20, 15))[i], gi.N_G51)
 
 
+def pic_camera():
+    c = gi.Canvas(40, 24)
+    c.rect(13, 1, 24, 5, 1)
+    c.rect(14, 2, 23, 5, 2)
+    c.rect(4, 5, 35, 22, 1)
+    c.rect(5, 6, 34, 21, 3)
+    c.rect(5, 6, 34, 7, 2)
+    c.rect(29, 9, 32, 10, 2)
+    for y in range(6, 22):                      # the lens; pixels are higher than wide
+        for r, colour in ((8.0, 1), (7.0, 2), (5.0, 1)):
+            half = int(1.35 * max(0, r * r - (y - 13.5) ** 2) ** 0.5)
+            if half:
+                c.rect(19 - half, y, 18 + half, y, colour)
+    c.rect(15, 11, 17, 12, 2)
+    return c
+
+
+def m_camera(s, c):
+    line = s.line((50, 54, 70))
+    c.poly([(12, 11), (14, 6), (25, 6), (27, 11)], s.ramp((190, 196, 212), (130, 138, 160))(12, 6, 27, 11), line)
+    c.poly([(4, 10), (35, 10), (37, 12), (37, 32), (35, 34), (4, 34), (2, 32), (2, 12)],
+           s.ramp((176, 184, 204), (92, 100, 124))(2, 10, 37, 34), line)
+    c.rect(4, 11, 35, 11, (216, 222, 234))
+    c.disc(20, 22, 9, s.ramp((255, 255, 255), (170, 176, 190))(10, 13, 29, 32), line)
+    c.disc(20, 22, 6, s.ramp((110, 170, 250), (20, 50, 130))(13, 16, 26, 29), line)
+    c.disc(18, 20, 1, (225, 240, 255))
+    c.rect(31, 14, 34, 16, s.ramp((255, 220, 110), (225, 150, 30))(31, 14, 34, 16))
+
+
+def n_camera(c, sel):
+    """ a camera, standing; selected: the lamp is on """
+    box = gi.Box(5, 17, 12, 4, 15)
+    gi.platform(c, 1, 34, 14, 6, gi.Box(5, 32, 12, 4, 0))
+    box.draw(c, gi.N_G204, gi.N_G102, gi.N_G136, edge=WHITE)
+    gi.Box(15, 13, 4, 2, 4).draw(c, gi.N_G204, gi.N_G102, gi.N_G136, edge=WHITE)     # the finder
+    middle = 19                                 # the lens, sheared like the face
+    for t in range(1, 14):
+        for r, colour in ((6.5, BLACK), (5.5, gi.N_G204), (4.0, gi.N_BLUE)):
+            half = int((max(0, r * r - (t - 7) ** 2)) ** 0.5)
+            if half:
+                box.face_line(c, t, middle - half, middle + half, colour)
+    for t in (4, 5):
+        box.face_line(c, t, 17, 18, N_SKY)
+    for t in (2, 3):
+        box.face_line(c, t, 28, 30, gi.N_YELLOW if sel else gi.N_G51)
+
+
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
 gi.register('prefs', pic_prefs, m_prefs, n_prefs)
 gi.register('appdb', pic_appdb, m_appdb, n_appdb)
@@ -607,8 +655,9 @@ gi.register('binary', pic_binary, m_binary, n_binary)
 gi.register('meter', pic_meter, m_meter, n_meter)
 gi.register('clip', pic_clip, m_clip, n_clip)
 gi.register('notes', pic_notes, m_notes, n_notes)
+gi.register('camera', pic_camera, m_camera, n_camera)
 
-ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'meter', 'clip', 'notes', 'readme', 'license', 'install')
+ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'meter', 'clip', 'notes', 'camera', 'readme', 'license', 'install')
 SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BenchBar', 'benchbar', WBTOOL, {}),
            ('BenchBarPrefs', 'prefs', WBTOOL, {}),
@@ -619,7 +668,8 @@ SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BinaryClock', 'binary', WBTOOL, {}),
            ('SysMeter', 'meter', WBTOOL, {}),
            ('ClipHistory', 'clip', WBTOOL, {}),
-           ('Notes', 'notes', WBTOOL, {}))
+           ('Notes', 'notes', WBTOOL, {}),
+           ('Screenshot', 'camera', WBTOOL, {}))
 
 if __name__ == '__main__':
     gi.write_samples(os.path.join(ROOT, 'icons'), SAMPLES, ROLES)
