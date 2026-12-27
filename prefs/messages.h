@@ -61,7 +61,11 @@
 #define MSG_GROUPING_NEVER           56
 #define MSG_GROUPING_FULL            57
 #define MSG_GROUPING_ALWAYS          58
-#define MSG_COUNT                    59
+#define MSG_PAGE_ABOUT               59
+#define MSG_SUBTITLE                 60
+#define MSG_VERSION                  61
+#define MSG_LICENSE                  62
+#define MSG_COUNT                    63
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -125,6 +129,10 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Never",
     "When space is short",
     "Always",
+    "About",
+    "Taskbar for the Workbench of AmigaOS 3.2",
+    "Version %s",
+    "Released under the MIT License",
 };
 #endif
 

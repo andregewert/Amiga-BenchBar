@@ -91,7 +91,7 @@ wieder angezeigt.
 
 **BenchBarPrefs** ändert die Einstellungen in einem Fenster. Es öffnet sich über das
 Menü der Leiste (Rechtsklick auf den Startknopf), wenn es im selben Verzeichnis oder in `SYS:Prefs` liegt. Mit
-`BenchBarPrefs.desktop` aus `Applications` erscheint es auch im Startmenü (nur in `SYS:Prefs`).
+`BenchBarPrefs.desktop` aus `Applications` erscheint es auch im Startmenü (nur in `SYS:Prefs`). Der Reiter „Über“ zeigt Version und Lizenz.
 
 Die Einstellungen stehen in der Textdatei `ENV:BenchBar/BenchBar.prefs`, dauerhaft in
 `ENVARC:BenchBar/BenchBar.prefs`. Änderungen in `ENV:` wirken sofort.

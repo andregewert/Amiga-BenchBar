@@ -48,7 +48,7 @@ CKOBJS  := $(addprefix $(B)/clocks/,applet.o colour.o faces.o locale.o timeforma
 SMOBJS  := $(addprefix $(B)/sysmeter/,main.o applet.o colour.o cpuload.o meter.o locale.o benchbar_client.o)
 
 # the preferences program
-PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o finder.o settings.o applets.o prefsfile.o themepath.o natsort.o locale.o)
+PFOBJS  := $(addprefix $(B)/prefs/,main.o about.o save.o finder.o settings.o applets.o prefsfile.o themepath.o natsort.o locale.o)
 
 HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/appscan/*.h appdb/include/*.h api/*.h applets/*/*.h) $(DEVKIT)/src/natsort.h \
            src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h appdb/appscan/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h applets/sysmeter/messages.h

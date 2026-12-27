@@ -89,7 +89,7 @@ To quit, use the menu of the bar, start BenchBar a second time, or use Exchange 
 
 **BenchBarPrefs** changes the settings in a window. It opens from the menu of the bar
 (right click on the start button), if it is in the same drawer or in `SYS:Prefs`. With `BenchBarPrefs.desktop` from
-`Applications` it is also in the start menu (only in `SYS:Prefs`).
+`Applications` it is also in the start menu (only in `SYS:Prefs`). The tab "About" shows version and license.
 
 The settings are in the text file `ENV:BenchBar/BenchBar.prefs`, permanently in
 `ENVARC:BenchBar/BenchBar.prefs`. Changes in `ENV:` take effect at once.

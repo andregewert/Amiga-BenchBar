@@ -194,3 +194,16 @@ When space is short
 ;
 MSG_GROUPING_ALWAYS (//)
 Always
+;
+; the last page and its texts; %s is number and date of the version
+MSG_PAGE_ABOUT (//)
+About
+;
+MSG_SUBTITLE (//)
+Taskbar for the Workbench of AmigaOS 3.2
+;
+MSG_VERSION (//)
+Version %s
+;
+MSG_LICENSE (//)
+Released under the MIT License

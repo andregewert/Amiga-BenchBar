@@ -51,6 +51,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `themes/*.theme` | mitgelieferte Themes; `Example.theme` beschreibt alle Schlüssel und entspricht dem Aussehen ohne Theme (Host-Test) |
 | `src/commodity.c/.h` | Commodity: Exchange, Rechtsklick auf die (nicht aktive) Leiste, Tasten für Startmenü und Fensterwechsel |
 | `prefs/main.c` | Voreinsteller `BenchBarPrefs`: ReAction-Fenster, eigener Katalog in `prefs/catalogs/` |
+| `prefs/about.c/.h` | Seite „Über“ von BenchBarPrefs (Zeichenhook von `space.gadget`), Aussehen wie in TinyDev |
 | `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
 | `tools/icons.py`, `tools/mkdist.py` | Motive der Programm-Icons (`make icons`), Aminet-Archiv (`make dist`) |
 | `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade), `Startup` ist das Projekt für `WBStartup` dazu |
@@ -98,8 +99,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - ScreenNotify liegt unter `~/AmiLib/ScreenNotify10`. Seine Lizenz verbietet, Dateien daraus in andere
   Pakete zu übernehmen: weder Header noch Library ins Repository oder Archiv kopieren.
 - ReAction nur in `prefs/` und `appdb/editor/`, die Leiste selbst bleibt ohne. BenchBarPrefs und Leiste kennen nur die
-  gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes; vier Karteireiter statt einer Kategorienliste
-  (Aussehen: das Theme und alles, was es vorschlagen darf; Leiste; Startmenü; Applets). Einige Einstellungen darf das Theme vorschlagen (`settings_merge()`): In `main.c` ist `chosen` die
+  gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes; fünf Karteireiter statt einer Kategorienliste
+  (Aussehen: das Theme und alles, was es vorschlagen darf; Leiste; Startmenü; Applets; Über). Einige Einstellungen darf das Theme vorschlagen (`settings_merge()`): In `main.c` ist `chosen` die
   Datei des Benutzers, `settings` das zusammengeführte Ergebnis; nur dieses benutzen. Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
 - Die Leiste wartet nie auf ein fremdes Programm und schickt ihm nichts von sich aus, sie beantwortet nur
   dessen Nachrichten. Eine liegende Nachricht nur nach `alive()` anfassen (`server.c`).

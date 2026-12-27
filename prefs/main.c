@@ -4,7 +4,7 @@
  *
  * A ReAction window. "Use" writes the settings file in ENV:, "Save" also the
  * one in ENVARC:. BenchBar watches the file, so both programs do not have to
- * know each other. Four pages with tabs keep the window low enough for small
+ * know each other. Five pages with tabs keep the window low enough for small
  * screens. A second start brings the open window to the front.
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -51,6 +51,7 @@
 
 #include <string.h>
 
+#include "about.h"
 #include "finder.h"
 #include "locale.h"
 #include "prefsfile.h"
@@ -65,7 +66,7 @@
 #define PAGE_TOPBOT  6      /**< space above and below inside a page */
 #define ROW_SPACING  4      /**< space between the rows of a page */
 #define AREA_SPACING 6      /**< space between window border, pages and buttons */
-#define PAGES        4      /**< number of pages */
+#define PAGES        5      /**< number of pages */
 #define KEY_ESC      27     /**< character of Esc */
 
 /** The choices for the width of the bar. */
@@ -96,6 +97,7 @@ struct Library *GetFileBase = NULL;         /**< getfile.gadget */
 struct Library *GetFontBase = NULL;         /**< getfont.gadget */
 struct Library *IntegerBase = NULL;         /**< integer.gadget */
 struct Library *ListBrowserBase = NULL;     /**< listbrowser.gadget */
+struct Library *SpaceBase = NULL;           /**< space.gadget */
 struct Library *StringBase = NULL;          /**< string.gadget */
 struct Library *CxBase = NULL;              /**< commodities.library or NULL */
 struct Library *LabelBase = NULL;           /**< label.image */
@@ -119,6 +121,7 @@ static const struct {
     { &GetFontBase,  "gadgets/getfont.gadget", 44 },
     { &IntegerBase,  "gadgets/integer.gadget", 44 },
     { &ListBrowserBase, "gadgets/listbrowser.gadget", 44 },
+    { &SpaceBase,    "gadgets/space.gadget", 44 },
     { &StringBase,   "gadgets/string.gadget", 44 },
     { &LabelBase,    "images/label.image", 44 }
 };
@@ -572,7 +575,8 @@ static Object *applet_field(void)
  */
 static Object *tab_gadget(void)
 {
-    static const LONG names[PAGES] = { MSG_PAGE_LOOK, MSG_GROUP_BAR, MSG_GROUP_MENU, MSG_PAGE_APPLETS };
+    static const LONG names[PAGES] = { MSG_PAGE_LOOK, MSG_GROUP_BAR, MSG_GROUP_MENU, MSG_PAGE_APPLETS,
+                                       MSG_PAGE_ABOUT };
     struct Node *node;
     LONG i;
 
@@ -773,6 +777,9 @@ static Object *build(const Settings *s)
                 CHILD_WeightedWidth, 0,
                 LAYOUT_AddChild, (ULONG)filler(),
                 TAG_DONE)),
+            TAG_DONE),
+        PAGE_Add, (ULONG)NewObject(LAYOUT_GetClass(), NULL, PAGE_GROUP,
+            LAYOUT_AddChild, (ULONG)about_gadget(),
             TAG_DONE),
         TAG_DONE);
     if (!pages) return NULL;
@@ -1121,9 +1128,13 @@ int main(void)
     locale_open();
     if (!open_classes()) {
         rc = RETURN_FAIL;
-    } else if (!run()) {
-        error(MSG_ERR_WINDOW, "");
-        rc = RETURN_FAIL;
+    } else {
+        about_open(VERSION_TEXT);
+        if (!run()) {
+            error(MSG_ERR_WINDOW, "");
+            rc = RETURN_FAIL;
+        }
+        about_close();
     }
     close_classes();
     locale_close();

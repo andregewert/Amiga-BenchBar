@@ -188,3 +188,15 @@ Bei Platzmangel
 ;
 MSG_GROUPING_ALWAYS
 Immer
+;
+MSG_PAGE_ABOUT
+Über
+;
+MSG_SUBTITLE
+Taskleiste für die Workbench von AmigaOS 3.2
+;
+MSG_VERSION
+Version %s
+;
+MSG_LICENSE
+Veröffentlicht unter der MIT-Lizenz
