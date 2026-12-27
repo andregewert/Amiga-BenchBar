@@ -25,7 +25,9 @@ BOOL system_command(const char *command);
  * @brief Open the "Execute Command" window of the Workbench.
  *
  * Workbench offers it through its ARexx port (V44): the command is
- * "MENU INVOKE WORKBENCH.EXECUTE". RexxMast need not run, only
+ * "MENU WINDOW ROOT INVOKE WORKBENCH.EXECUTE". Without WINDOW it is meant for
+ * the active window of the Workbench, and fails with error 10 while a window
+ * of another program is active. RexxMast need not run, only
  * rexxsyslib.library is needed. The reply may take until the window is
  * closed, so nobody waits for it; see system_poll().
  *

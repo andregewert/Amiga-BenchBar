@@ -19,7 +19,8 @@
 #include "system.h"
 
 #define WB_PORT     "WORKBENCH"                         /**< ARexx port of the Workbench */
-#define WB_EXECUTE  "MENU INVOKE WORKBENCH.EXECUTE"     /**< opens the window */
+/** Opens the window; why ROOT is necessary: see system_execute(). */
+#define WB_EXECUTE  "MENU WINDOW ROOT INVOKE WORKBENCH.EXECUTE"
 #define MAX_VOLUMES 64      /**< most volumes whose buffers are written */
 #define DISK_TICKS  100     /**< time for the drives to finish (1/50 s) */
 
