@@ -66,8 +66,14 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * follow the start button. They and the symbols beside the clock take a third
  * of the remaining room each at most.
  *
+ * For a bar as wide as its content call it with the largest width first, then
+ * with the width that it returns, and the largest one as widest: the result has
+ * the same buttons.
+ *
  * @param[out] l The result.
  * @param width Width of the bar.
+ * @param widest Width that the bar may grow to, for the limits above; the same as
+ *               width if it stays as it is.
  * @param height Height of the bar.
  * @param margin Space around the buttons.
  * @param spacing Space between two window buttons.
@@ -77,8 +83,9 @@ int layout_place(int screen, int percent, int position, int least, int *left);
  * @param tray Wanted number of symbols.
  * @param quick Wanted number of quick launch buttons.
  * @param count Number of windows.
+ * @return The width that is really needed, at most width.
  */
-void layout_compute(Layout *l, int width, int height, int margin, int spacing, int start_width,
+int layout_compute(Layout *l, int width, int widest, int height, int margin, int spacing, int start_width,
                     int button_width, int clock_width, int tray, int quick, int count);
 
 /**

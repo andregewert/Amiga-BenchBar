@@ -46,7 +46,8 @@
 # where BenchBarPrefs says "Like the theme". The names are those of the
 # settings file.
 [Settings]
-# width of the bar in percent of the screen, 20 to 100
+# width of the bar in percent of the screen, 20 to 100, or auto: as wide as
+# its content
 #BarWidth=100
 # place of a narrower bar: left, center or right
 #BarPosition=left

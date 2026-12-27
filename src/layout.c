@@ -18,30 +18,34 @@ int layout_place(int screen, int percent, int position, int least, int *left)
     return width;
 }
 
-void layout_compute(Layout *l, int width, int height, int margin, int spacing, int start_width,
+int layout_compute(Layout *l, int width, int widest, int height, int margin, int spacing, int start_width,
                     int button_width, int clock_width, int tray, int quick, int count)
 {
     int h = height - 2 * margin - 1;  /* one more line for the bar's upper edge */
     int y = margin + 1;
     int left = margin + start_width + GROUP;
     int room = width - margin - left;
-    int w = button_width, third, i;
+    int spare = widest - width, squeezed = 0;
+    int w = button_width, third, extra, i;
 
     l->start.x = margin;
     l->start.y = y;
     l->start.w = start_width;
     l->start.h = h;
 
-    if (clock_width > 0 && room - clock_width - GROUP < h) clock_width = 0;
+    if (clock_width > 0 && room + spare - clock_width - GROUP < h) clock_width = 0;
     l->clock.x = width - margin - clock_width;
     l->clock.y = y;
     l->clock.w = clock_width;
     l->clock.h = h;
     if (clock_width > 0) room -= clock_width + GROUP;
 
-    third = room > 0 ? room / 3 : 0;
+    third = room + spare > 0 ? (room + spare) / 3 : 0;
     if (tray > TRAY_MAX) tray = TRAY_MAX;
     if (tray * TRAY_WIDTH > third) tray = third / TRAY_WIDTH;
+    /* the bar may still be too narrow for what the widest one has room for */
+    extra = INSET + (clock_width > 0 ? 0 : INSET + GROUP);
+    if (tray * TRAY_WIDTH + extra > room) tray = room > extra ? (room - extra) / TRAY_WIDTH : 0;
     l->tray_count = tray;
     l->area = l->clock;
     if (tray > 0) {
@@ -62,6 +66,7 @@ void layout_compute(Layout *l, int width, int height, int margin, int spacing, i
     /* a bit wider than high, so that an icon can move with a pressed button */
     if (quick > QUICK_MAX) quick = QUICK_MAX;
     if (quick * (h + 2) > third) quick = third / (h + 2);
+    if (quick * (h + 2) + GROUP > room) quick = room > GROUP ? (room - GROUP) / (h + 2) : 0;
     l->quick_count = quick;
     for (i = 0; i < quick; i++) {
         l->quick[i].x = left;
@@ -78,6 +83,7 @@ void layout_compute(Layout *l, int width, int height, int margin, int spacing, i
 
     if (count > WINLIST_MAX) count = WINLIST_MAX;
     if (count > 0 && count * (w + spacing) - spacing > room) {
+        squeezed = 1;
         w = (room + spacing) / count - spacing;
         if (w < h) {
             w = h;
@@ -91,6 +97,8 @@ void layout_compute(Layout *l, int width, int height, int margin, int spacing, i
         l->button[i].w = w;
         l->button[i].h = h;
     }
+    if (squeezed || room < 0) return width;
+    return width - room + (count > 0 ? count * (w + spacing) - spacing : 0);
 }
 
 /**

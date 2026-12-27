@@ -175,3 +175,6 @@ Mo_ve up
 ;
 MSG_DOWN (//)
 Mov_e down
+;
+MSG_AUTOMATIC (//)
+Automatic

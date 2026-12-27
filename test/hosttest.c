@@ -156,15 +156,15 @@ static void test_together(void)
 /** @brief Buttons stay on the bar and do not overlap, whatever the size. */
 static void test_layout(void)
 {
-    static Layout l;
-    int width, n, i, clock, quick, tray;
+    static Layout l, m;
+    int width, n, i, clock, quick, tray, needed, now;
 
     for (width = 60; width <= 1920; width += 31) {
         for (n = 0; n <= 2 * WINLIST_MAX + 1; n++) {
             clock = n & 1 ? 70 : 0;
             quick = n % 20;
             tray = n * 7 % 19;
-            layout_compute(&l, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2);
+            needed = layout_compute(&l, width, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2);
             CHECK(l.tray_count <= tray && l.tray_count <= TRAY_MAX);
             CHECK(l.tray_count >= (tray < 5 ? tray : 5) || width < 640);
             CHECK(!l.area.w == !(l.clock.w || l.tray_count));
@@ -199,6 +199,19 @@ static void test_layout(void)
                 CHECK(layout_hit(&l, b->x, b->y) == i);
                 CHECK(layout_hit(&l, b->x + b->w, b->y) != i);
             }
+            /* a bar of the needed width has the same buttons; a narrower one stays in order */
+            CHECK(needed <= width);
+            CHECK(layout_compute(&m, needed, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2) == needed);
+            CHECK(m.count == l.count && m.quick_count == l.quick_count && m.tray_count == l.tray_count);
+            CHECK(m.clock.w == l.clock.w && (!l.count || m.button[0].w == l.button[0].w));
+            now = 60 + (n * 37 + width) % 400;
+            if (now < needed && now >= 200) {
+                layout_compute(&m, now, width, 20, n % 5, n % 3 * 2, 50, 160, clock, tray, quick, n / 2);
+                i = m.start.x + m.start.w;
+                if (m.quick_count) i = m.quick[m.quick_count - 1].x + m.quick[m.quick_count - 1].w;
+                if (m.count) i = m.button[m.count - 1].x + m.button[m.count - 1].w;
+                CHECK(i <= m.area.x && m.area.x + m.area.w <= now);
+            }
         }
     }
     CHECK(layout_place(640, 100, 2, 200, &i) == 640 && i == 0);
@@ -207,7 +220,7 @@ static void test_layout(void)
     CHECK(layout_place(640, 50, 2, 200, &i) == 320 && i == 320);
     CHECK(layout_place(640, 20, 2, 200, &i) == 200 && i == 440);
     CHECK(layout_place(640, 20, 1, 900, &i) == 640 && i == 0);
-    layout_compute(&l, 640, 20, 2, 2, 50, 160, 0, 0, 0, 2);
+    layout_compute(&l, 640, 640, 20, 2, 2, 50, 160, 0, 0, 0, 2);
     CHECK(l.count == 2 && l.button[0].w == 160);
     CHECK(layout_hit(&l, 10, 10) == LAYOUT_START);
     CHECK(layout_hit(&l, 639, 10) == LAYOUT_NONE);
@@ -709,6 +722,13 @@ static void test_settings(void)
     CHECK(s.bar_position == POSITION_RIGHT);
     settings_parse("ButtonContent=\nBarPosition=top", &s);
     CHECK(s.button_content == CONTENT_ICONS && s.bar_position == POSITION_RIGHT);
+    settings_parse("BarWidth= Auto", &s);
+    CHECK(s.bar_width == BAR_WIDTH_AUTO);
+    CHECK(settings_write("BarWidth=50\n", &s, text, sizeof text) && !strncmp(text, "BarWidth=auto\n", 14));
+    settings_merge(&s, &s);
+    CHECK(s.bar_width == BAR_WIDTH_AUTO);
+    settings_parse("BarWidth=0", &s);
+    CHECK(s.bar_width == BAR_WIDTH_MIN);
     settings_parse("ButtonIcons=no", &s);
     CHECK(s.button_content == CONTENT_TEXT);
     CHECK(settings_write("ButtonIcons=no\n", &s, text, sizeof text));

@@ -99,7 +99,7 @@ Interval=250
 | `AlwaysOnTop` | `yes`: Die Leiste bleibt vor allen Fenstern. `no`: Fenster dürfen sie verdecken; sie kommt nach vorn, wenn die Maus unter ihr den Bildschirmrand berührt | `yes` |
 | `AutoHide` | Leiste ausblenden, solange sie nicht benutzt wird; sie kommt wieder, wenn die Maus unter ihr den Bildschirmrand berührt | `no` |
 | `Interval` | wie das Argument `INTERVAL`, das Vorrang hat | `250` |
-| `BarWidth` | Breite der Leiste in Prozent des Bildschirms (20–100); für Startknopf und Uhr bleibt immer Platz | `theme` (`100`) |
+| `BarWidth` | Breite der Leiste in Prozent des Bildschirms (20–100; für Startknopf und Uhr bleibt immer Platz) oder `auto`: so breit wie ihr Inhalt | `theme` (`100`) |
 | `BarPosition` | Ausrichtung einer schmaleren Leiste: `left`, `center` oder `right`; gilt nur mit eigener `BarWidth` | `theme` (`left`) |
 | `ButtonContent` | was Startknopf und Fensterknöpfe zeigen: `both` (Symbol und Text), `icons` oder `text` | `theme` (`both`) |
 | `MenuIcons` | Icons im Startmenü | `theme` (`yes`) |
@@ -128,7 +128,7 @@ BenchBarPrefs. Ein Theme kann außerdem Breite und
 Ausrichtung der Leiste, Inhalt und Breite der Knöpfe, Schnellstart, Icons im Startmenü und die Schrift
 vorschlagen. Das gilt überall dort, wo in BenchBarPrefs „Wie Theme“ eingestellt ist (in der Datei `theme`,
 die Vorgabe); in Klammern steht in der Tabelle der Wert, falls das Theme nichts vorschlägt. Mitgeliefert werden
-`Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` und `Dock` (große Symbole in der Mitte des Bildschirms).
+`Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` und `Dock` (große Symbole in der Mitte des Bildschirms, so breit wie nötig).
 
 Für ein eigenes Theme `Example.theme` in der Schublade der Themes kopieren: Darin sind alle Schlüssel
 beschrieben. Schon eine Zeile genügt, alles andere bleibt, wie es ohne Theme ist:

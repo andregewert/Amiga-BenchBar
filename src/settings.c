@@ -16,7 +16,7 @@ typedef struct Key {
     size_t offset;      /**< place in Settings */
     int min;            /**< smallest number, #TEXT or #CHOICE */
     int max;            /**< largest number, 0 for a switch, size of a text, number of words */
-    const char *const *words;   /**< the words of a #CHOICE, else NULL */
+    const char *const *words;   /**< the words of a #CHOICE; for a number the word for 0, or NULL */
     int shared;         /**< whether a theme may suggest it */
 } Key;
 
@@ -25,6 +25,9 @@ static const char *const content_words[CONTENT_COUNT] = { "both", "icons", "text
 
 /** The words for enum BarPosition. */
 static const char *const position_words[POSITION_COUNT] = { "left", "center", "right" };
+
+/** The word for #BAR_WIDTH_AUTO. */
+static const char *const auto_words[] = { "auto" };
 
 /** All keys. */
 static const Key keys[] = {
@@ -45,7 +48,7 @@ static const Key keys[] = {
     { "Font",        offsetof(Settings, font), TEXT, FONT_SIZE, NULL, 1 },
     { "Symbols",     offsetof(Settings, symbols), 0, 0, NULL, 0 },
     { "Attention",   offsetof(Settings, attention), 0, 0, NULL, 0 },
-    { "BarWidth",    offsetof(Settings, bar_width), BAR_WIDTH_MIN, BAR_WIDTH_MAX, NULL, 1 },
+    { "BarWidth",    offsetof(Settings, bar_width), BAR_WIDTH_MIN, BAR_WIDTH_MAX, auto_words, 1 },
     { "BarPosition", offsetof(Settings, bar_position), CHOICE, POSITION_COUNT, position_words, 1 },
     { "Theme",       offsetof(Settings, theme), TEXT, THEME_SIZE, NULL, 0 },
     { "Applets",     offsetof(Settings, applets), TEXT, APPLETS_SIZE, NULL, 0 }
@@ -230,6 +233,7 @@ static void read_value(const Line *line, Settings *s)
         }
     } else if (key->shared && same(line->value, line->value_end, "theme")) *field = SETTING_THEME;
     else if (key->min == CHOICE) read_choice(line->value, line->value_end, key, field);
+    else if (key->words && same(line->value, line->value_end, key->words[0])) *field = 0;
     else if (key->max) read_number(line->value, line->value_end, key, field);
     else read_switch(line->value, line->value_end, field);
 }
@@ -338,6 +342,10 @@ static void append_setting(Output *o, const Key *key, const Settings *s)
     }
     if (!key->max) {
         append(o, n ? "yes" : "no", NULL);
+        return;
+    }
+    if (key->words && !n) {
+        append(o, key->words[0], NULL);
         return;
     }
     if (n < key->min) n = key->min;

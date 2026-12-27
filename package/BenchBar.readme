@@ -28,7 +28,8 @@ of Windows 95/98. English and German.
  - Hints with the full title when the mouse rests on a button
  - Icons in the start menu and on the window buttons, which show icons, text
    or both
- - Width and position of the bar can be chosen
+ - Width and position of the bar can be chosen; if you like, it is only as
+   wide as its content
  - Preferences program BenchBarPrefs, changes take effect at once
  - AppDbEditor for adding and changing the entries of the start menu, just
    drop an icon on its window
@@ -90,7 +91,8 @@ Vorbild von Windows 95/98. Deutsch und Englisch.
  - Hilfetexte mit dem vollen Titel, wenn die Maus auf einem Knopf steht
  - Icons im Startmenü und auf den Fensterknöpfen; diese zeigen Symbole, Text
    oder beides
- - Breite und Ausrichtung der Leiste sind wählbar
+ - Breite und Ausrichtung der Leiste sind wählbar, auf Wunsch ist sie nur
+   so breit wie ihr Inhalt
  - Voreinsteller BenchBarPrefs, Änderungen wirken sofort
  - AppDbEditor zum Anlegen und Ändern der Einträge des Startmenüs, dazu
    einfach ein Icon auf sein Fenster ziehen

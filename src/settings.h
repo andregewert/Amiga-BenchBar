@@ -11,7 +11,7 @@
  * Clock, ClockDate, MenuKey (a text, may be empty), Hints,
  * RecentApps, RecentCount, WindowKey (a text, may be empty),
  * QuickLaunch, AutoHide, Font (see settings_font()), Symbols, Attention,
- * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
+ * Applets (names, see applets.h), Theme (a name or path, may be empty), BarWidth (percent, or auto), BarPosition (left, center or right). Switches are yes or no (also true/false, on/off, 1/0).
  *
  * ButtonContent, BarWidth, BarPosition, MenuIcons, ButtonWidth, QuickLaunch and
  * Font may also have the value "theme", which is their default: the theme
@@ -34,6 +34,7 @@
 
 #define THEME_SIZE       128    /**< size of the name of the theme with NUL */
 
+#define BAR_WIDTH_AUTO   0      /**< Settings.bar_width: as wide as the content */
 #define BAR_WIDTH_MIN    20     /**< narrowest bar (percent of the screen) */
 #define BAR_WIDTH_MAX    100    /**< widest bar (percent of the screen) */
 
@@ -68,7 +69,7 @@ typedef struct Settings {
     int auto_hide;      /**< whether the bar disappears while it is not used */
     int interval;       /**< time between two looks at the windows (ms) */
     int button_content; /**< what the buttons show, enum ButtonContent (T) */
-    int bar_width;      /**< width of the bar (percent of the screen) (T) */
+    int bar_width;      /**< width of the bar (percent of the screen) or #BAR_WIDTH_AUTO (T) */
     int bar_position;   /**< where a narrower bar is, enum BarPosition (T) */
     int menu_icons;     /**< whether the start menu has icons (T) */
     int button_width;   /**< largest width of a window button (characters) (T) */

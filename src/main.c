@@ -115,6 +115,10 @@ static int tries;                   /**< remaining attempts to open the bar */
 static struct Screen *screen;       /**< the Workbench screen, NULL while closed */
 static struct Window *win;          /**< the window of the bar, NULL while closed */
 static Recent recent;               /**< applications started last */
+static int asked_width;                 /**< width asked for last, see fit_bar() */
+static int asked_left;                  /**< left edge asked for last */
+static ULONG asked_time;                /**< when that was */
+static BOOL undrawn;                    /**< whether drawing waits for that */
 static BOOL tucked;                 /**< whether the bar is hidden (setting AutoHide) */
 static ULONG used;                  /**< when the bar was used last (ms) */
 static ULONG stay = HIDE_MS;        /**< how long it stays from then on (ms) */
@@ -276,9 +280,28 @@ static BOOL read_args(void)
 }
 
 /**
+ * @brief Compute the geometry of the bar.
+ * @param c Its canvas.
+ * @param[out] l The geometry.
+ * @param width Width of the bar.
+ * @param widest Width that it may grow to, see layout_compute().
+ * @return The width that is really needed.
+ */
+static int arrange(Canvas *c, Layout *l, int width, int widest)
+{
+    return layout_compute(l, width, widest, c->height, theme.bar_margin, theme.bar_spacing,
+                          draw_start_width(c, settings.button_content),
+                          draw_button_width(c, settings.button_width, settings.button_content),
+                          settings.clock ? draw_clock_width(c, clock_text()) : 0,
+                          settings.symbols ? server_tray()->count : 0, bar.quick_count,
+                          bar.windows.count);
+}
+
+/**
  * @brief Compute width and place of the bar from the settings.
  *
- * It gets at least room for the start button, the clock and some more buttons.
+ * It is as wide as its content, or has a fixed width with at least room for the
+ * start button, the clock and some more buttons.
  *
  * @param c Its canvas.
  * @param[out] left Its left edge.
@@ -286,11 +309,14 @@ static BOOL read_args(void)
  */
 static int place_bar(Canvas *c, int *left)
 {
-    int least = draw_start_width(c, settings.button_content) + 6 * c->height;
+    static Layout l;    /* large */
+    int least;
 
-    if (settings.clock) {
-        clock_update(settings.clock_date);
-        least += draw_clock_width(c, clock_text());
+    if (settings.bar_width == BAR_WIDTH_AUTO) {
+        least = arrange(c, &l, c->screen->Width, c->screen->Width);
+    } else {
+        least = draw_start_width(c, settings.button_content) + 6 * c->height;
+        if (settings.clock) least += draw_clock_width(c, clock_text());
     }
     return layout_place(c->screen->Width, settings.bar_width, settings.bar_position, least, left);
 }
@@ -304,7 +330,10 @@ static struct Window *open_window(Canvas *c)
 {
     int left;
 
-    c->width = place_bar(c, &left);
+    if (settings.clock) clock_update(settings.clock_date);
+    c->width = asked_width = place_bar(c, &left);
+    asked_left = left;
+    undrawn = FALSE;
     return OpenWindowTags(NULL,
         WA_PubScreen, (ULONG)c->screen,
         WA_Left, left,
@@ -316,7 +345,9 @@ static struct Window *open_window(Canvas *c)
         WA_NoCareRefresh, TRUE,
         WA_RMBTrap, TRUE,
         WA_ReportMouse, TRUE,
-        WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW,
+        WA_IDCMP, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW | IDCMP_CHANGEWINDOW,
+        WA_MinWidth, 1,
+        WA_MaxWidth, ~0,
         TAG_DONE);
 }
 
@@ -326,8 +357,15 @@ static struct Window *open_window(Canvas *c)
  */
 static LONG open_bar(void)
 {
+    static WinEntry snap[WINLIST_MAX];
+    const void *active;
+    int menus;
+
     /* the lock is released once the window keeps the screen open */
     if (!(screen = LockPubScreen((STRPTR)"Workbench"))) return MSG_ERR_SCREEN;
+    /* its width may depend on them */
+    set_quick();
+    winlist_update(&bar.windows, snap, windows_snapshot(screen, NULL, snap, WINLIST_MAX, &active, &menus));
     if (draw_init(&canvas, screen, settings.font, &theme)) win = open_window(&canvas);
     if (!win) draw_exit(&canvas);
     UnlockPubScreen(NULL, screen);
@@ -341,7 +379,6 @@ static LONG open_bar(void)
     icons_screen(screen);
     server_reload();
     bar.pressed = LAYOUT_NONE;
-    set_quick();
     tucked = FALSE;
     used = system_milliseconds();
     return 0;
@@ -356,8 +393,9 @@ static BOOL needs_window(void)
     int left, width;
 
     if (restyle || strcmp(font, settings.font)) return TRUE;
+    if (settings.clock) clock_update(settings.clock_date);
     width = place_bar(&canvas, &left);
-    return width != canvas.width || left != win->LeftEdge;
+    return width != win->Width || left != win->LeftEdge;
 }
 
 /**
@@ -517,21 +555,62 @@ static void update(BOOL force);
 static void start_prefs(void);
 static void open_app_context(const AppEntry *app);
 
+/**
+ * @brief Test whether a bar as wide as its content needs another size now.
+ *
+ * It stays as it is while something hangs on it or a button is held.
+ *
+ * @param[out] width The size it needs.
+ * @param[out] left Its left edge then.
+ * @return TRUE if it does.
+ */
+static BOOL misfit(int *width, int *left)
+{
+    if (settings.bar_width != BAR_WIDTH_AUTO || tucked || held != LAYOUT_NONE || menu_is_open() ||
+        context_is_open() || calwin_is_open())
+        return FALSE;
+    *width = place_bar(&canvas, left);
+    return *width != win->Width || *left != win->LeftEdge;
+}
+
+/**
+ * @brief Give a bar as wide as its content the right size.
+ *
+ * Intuition changes the window with the next input event, in the task of
+ * input.device, and sends IDCMP_CHANGEWINDOW then. That task must not have to wait
+ * for the layers: while the Workbench drags icons it holds them and needs the
+ * input. So nothing is asked for as long as they are locked.
+ *
+ * @return TRUE if the window is about to change, so it is not worth drawing.
+ */
+static BOOL fit_bar(void)
+{
+    int width, left;
+
+    if (!misfit(&width, &left)) return FALSE;
+    if (width == asked_width && left == asked_left) {
+        /* should Intuition not do it, the bar is drawn as it is */
+        return undrawn && system_milliseconds() - asked_time < 500;
+    }
+    if (!AttemptSemaphore(&screen->LayerInfo.Lock)) return FALSE;
+    ReleaseSemaphore(&screen->LayerInfo.Lock);
+    tip_close();
+    asked_width = width;
+    asked_left = left;
+    asked_time = system_milliseconds();
+    ChangeWindowBox(win, left, win->TopEdge, width, win->Height);
+    return TRUE;
+}
+
 /** @brief Compute the geometry and draw the bar. */
 static void redraw(void)
 {
-    int clock_width = 0;
-
+    if ((undrawn = fit_bar())) return;
+    canvas.width = win->Width;
     bar.tray = server_tray();
-    if (settings.clock) {
-        bar.clock = clock_text();
-        clock_width = draw_clock_width(&canvas, bar.clock);
-    }
-    layout_compute(&layout, canvas.width, canvas.height, theme.bar_margin, theme.bar_spacing,
-                   draw_start_width(&canvas, settings.button_content),
-                   draw_button_width(&canvas, settings.button_width, settings.button_content),
-                   clock_width, settings.symbols ? bar.tray->count : 0, bar.quick_count,
-                   bar.windows.count);
+    if (settings.clock) bar.clock = clock_text();
+    arrange(&canvas, &layout, canvas.width,
+            settings.bar_width == BAR_WIDTH_AUTO ? screen->Width : canvas.width);
     draw_bar(&canvas, win, &layout, &bar);
     if (drops_signal()) {
         drops_pictures(NULL, NULL);
@@ -591,6 +670,12 @@ static void show_bar(void)
     used = system_milliseconds();
     stay = HIDE_MS;
     if (!tucked) return;
+    /* its content may have changed: a new window has the right size at once */
+    if (settings.bar_width == BAR_WIDTH_AUTO && needs_window()) {
+        renew_bar();
+        redraw();
+        if (!tucked) return;
+    }
     windows_show(screen, win);
     tucked = FALSE;
 }
@@ -798,7 +883,7 @@ static void update(BOOL force)
 {
     static WinEntry snap[WINLIST_MAX];
     const void *active;
-    int menus, i;
+    int menus, width, left, i;
     BOOL covered;
     int count = windows_snapshot(screen, win, snap, WINLIST_MAX, &active, &menus);
 
@@ -839,6 +924,7 @@ static void update(BOOL force)
             (!bar.windows.entry[i].hidden && windows_close(screen, closing) == CLOSE_DONE))
             closing = NULL;
     }
+    if (undrawn || (misfit(&width, &left) && (width != asked_width || left != asked_left))) force = TRUE;
     if (force) redraw();
 
     if (!menus) update_hiding();
@@ -1644,7 +1730,8 @@ static void handle_window(void)
         int x = msg->MouseX, y = msg->MouseY;
 
         ReplyMsg((struct Message *)msg);
-        handle(class, code, x, y);
+        if (class == IDCMP_CHANGEWINDOW) redraw();
+        else handle(class, code, x, y);
     }
 }
 

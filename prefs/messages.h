@@ -55,7 +55,8 @@
 #define MSG_NOAPPLETS                50
 #define MSG_UP                       51
 #define MSG_DOWN                     52
-#define MSG_COUNT                    53
+#define MSG_AUTOMATIC                53
+#define MSG_COUNT                    54
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -113,6 +114,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "No applets found",
     "Mo_ve up",
     "Mov_e down",
+    "Automatic",
 };
 #endif
 

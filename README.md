@@ -97,7 +97,7 @@ Interval=250
 | `AlwaysOnTop` | `yes`: the bar stays in front of all windows. `no`: windows may cover it; it comes to the front when the mouse touches the edge of the screen below it | `yes` |
 | `AutoHide` | hide the bar while it is not used; it comes back when the mouse touches the edge of the screen below it | `no` |
 | `Interval` | like the argument `INTERVAL`, which has priority | `250` |
-| `BarWidth` | width of the bar in percent of the screen (20–100); start button and clock always have room | `theme` (`100`) |
+| `BarWidth` | width of the bar in percent of the screen (20–100; start button and clock always have room) or `auto`: as wide as its content | `theme` (`100`) |
 | `BarPosition` | position of a narrower bar: `left`, `center` or `right`; only counts with a `BarWidth` of your own | `theme` (`left`) |
 | `ButtonContent` | what start button and window buttons show: `both` (icon and text), `icons` or `text` | `theme` (`both`) |
 | `MenuIcons` | icons in the start menu | `theme` (`yes`) |
@@ -125,7 +125,7 @@ Buttons and menus can be translucent (menus only with more than 256 colours). Ch
 A theme can also suggest width and position of the bar, contents and width of the buttons, the quick launch
 area, icons in the start menu and the font. That counts wherever BenchBarPrefs says "Like the theme" (`theme`
 in the file, the default); the table has the value for themes that suggest nothing in brackets.
-`Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` and `Dock` (large icons in the middle of the screen) come along.
+`Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` and `Dock` (large icons in the middle of the screen, as wide as needed) come along.
 
 For a theme of your own copy `Example.theme` in the drawer of the themes: it describes all keys. A single
 line is enough, everything else stays as it is without a theme:

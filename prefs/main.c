@@ -68,6 +68,13 @@
 #define PAGES        4      /**< number of pages */
 #define KEY_ESC      27     /**< character of Esc */
 
+/** The choices for the width of the bar. */
+enum BarKind {
+    BAR_AS_THEME,   /**< as the theme suggests */
+    BAR_AUTOMATIC,  /**< as wide as the content */
+    BAR_OWN         /**< percent of the screen */
+};
+
 /** What the choice for the font offers. */
 enum FontChoice {
     FONT_AS_THEME,  /**< as the theme suggests */
@@ -346,6 +353,22 @@ static Object *number_kind(ULONG id, BOOL own)
     labels[0] = (STRPTR)S(MSG_AS_THEME);
     labels[1] = (STRPTR)S(MSG_OWN_VALUE);
     return chooser(id, labels, own != 0);
+}
+
+/**
+ * @brief Make the gadget that says how the width of the bar is chosen.
+ * @param width The setting.
+ * @return The gadget or NULL; its choices are enum BarKind.
+ */
+static Object *bar_choice(int width)
+{
+    static STRPTR labels[4];
+
+    labels[BAR_AS_THEME] = (STRPTR)S(MSG_AS_THEME);
+    labels[BAR_AUTOMATIC] = (STRPTR)S(MSG_AUTOMATIC);
+    labels[BAR_OWN] = (STRPTR)S(MSG_OWN_VALUE);
+    return chooser(ID_BARKIND, labels, width == SETTING_THEME ? BAR_AS_THEME :
+                                       width == BAR_WIDTH_AUTO ? BAR_AUTOMATIC : BAR_OWN);
 }
 
 /**
@@ -666,10 +689,10 @@ static Object *build(const Settings *s)
     if (button_width) SetAttrs(button_width, GA_Disabled, width_as_theme, TAG_DONE);
     width_kind = number_kind(ID_WIDTHKIND, !width_as_theme);
     content = chooser(ID_CONTENT, contents, s->button_content == SETTING_THEME ? 0 : 1 + s->button_content);
-    bar_width = integer(ID_BARWIDTH, bar_as_theme ? standard.bar_width : s->bar_width,
+    bar_width = integer(ID_BARWIDTH, s->bar_width > 0 ? s->bar_width : standard.bar_width,
                         BAR_WIDTH_MIN, BAR_WIDTH_MAX, 5);
-    if (bar_width) SetAttrs(bar_width, GA_Disabled, bar_as_theme, TAG_DONE);
-    bar_kind = number_kind(ID_BARKIND, !bar_as_theme);
+    if (bar_width) SetAttrs(bar_width, GA_Disabled, s->bar_width <= 0, TAG_DONE);
+    bar_kind = bar_choice(s->bar_width);
     bar_position = chooser(ID_POSITION, positions, bar_as_theme || s->bar_position == SETTING_THEME ?
                                                    standard.bar_position : s->bar_position);
     if (bar_position) SetAttrs(bar_position, GA_Disabled, bar_as_theme, TAG_DONE);
@@ -938,7 +961,8 @@ static BOOL store(BOOL permanent)
     if (get(width_kind, CHOOSER_Selected)) s.button_width = get(button_width, INTEGER_Number);
     if ((n = get(content, CHOOSER_Selected))) s.button_content = n - 1;
     if (get(bar_kind, CHOOSER_Selected)) {
-        s.bar_width = get(bar_width, INTEGER_Number);
+        s.bar_width = get(bar_kind, CHOOSER_Selected) == BAR_AUTOMATIC ? BAR_WIDTH_AUTO :
+                      get(bar_width, INTEGER_Number);
         s.bar_position = get(bar_position, CHOOSER_Selected);
     }
     s.quick = get_switch(quick);
@@ -988,7 +1012,7 @@ static BOOL handle(Object *window)
                 disable(font, get(font_kind, CHOOSER_Selected) != FONT_OWN);
                 break;
             case ID_BARKIND:
-                disable(bar_width, !get(bar_kind, CHOOSER_Selected));
+                disable(bar_width, get(bar_kind, CHOOSER_Selected) != BAR_OWN);
                 disable(bar_position, !get(bar_kind, CHOOSER_Selected));
                 break;
             case ID_WIDTHKIND:

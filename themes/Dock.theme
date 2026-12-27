@@ -4,10 +4,10 @@
 Name=Dock
 
 [Settings]
-BarWidth=60
+BarWidth=auto
 BarPosition=center
 ButtonContent=icons
-QuickLaunch=no
+QuickLaunch=yes
 
 [Bar]
 Background=#F4F6F9
