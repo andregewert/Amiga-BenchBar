@@ -21,7 +21,7 @@ NAME = 'BenchBar'
 DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
-PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun')
+PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun', 'AppScan')
 APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter')
 CATALOGS = PROGRAMS + ('NetStatus', 'BenchBarClocks', 'SysMeter')
 # Developer/: what other programs and scripts need, file in the repository
@@ -57,6 +57,7 @@ def main():
 
     for name in PROGRAMS:
         copy(b('bin', name), os.path.join(PKG, name))
+    copy(b('appdb', 'appscan', 'KnownPrograms'), os.path.join(PKG, 'KnownPrograms'))
     for name in APPLETS:
         copy(b('bin', 'Applets', name), os.path.join(PKG, 'Applets', name))
     # not all of bin/: it may hold files of a test on the Amiga

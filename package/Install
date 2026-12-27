@@ -1,14 +1,14 @@
 ;
 ; $VER: Install_BenchBar 0.1 (25.12.2026)
-; Installer script for BenchBar, BenchBarPrefs, AppDb, AppDbEditor, AppRun and
-; the applets
+; Installer script for BenchBar, BenchBarPrefs, AppDb, AppDbEditor, AppRun,
+; AppScan and the applets
 ; Copyright (c) 2026 André Gewert, MIT License
 ;
 ; There are two kinds of installation:
 ; - Spread over the system: BenchBar goes to SYS:WBStartup or a drawer of the
 ;   user's choice, AppDb to C: (BenchBar looks for it there), BenchBarPrefs to
 ;   SYS:Prefs, AppDbEditor to SYS:Tools, the applets to SYS:Tools/Applets,
-;   AppRun to C: if wanted, the themes to ENVARC:BenchBar/Themes and the
+;   AppRun and AppScan to C: if wanted (the list of known programs to S:), the themes to ENVARC:BenchBar/Themes and the
 ;   catalogs to LOCALE:Catalogs.
 ; - Everything in one drawer, laid out like the archive. All programs look
 ;   for each other there first. SYS:WBStartup gets a project (Startup/ in the
@@ -134,8 +134,8 @@
 (if (= #single 0)
     (set #apprun (askbool
         (prompt (select #l
-            "Should the Shell command AppRun go to C:? It lists and starts the programs of the start menu."
-            "Soll der Shell-Befehl AppRun nach C: kopiert werden? Er listet die Programme des Startmenüs auf und startet sie."))
+            "Should the Shell commands AppRun and AppScan go to C:? AppRun lists, starts and enters programs of the start menu, AppScan searches drawers for known programs."
+            "Sollen die Shell-Befehle AppRun und AppScan nach C: kopiert werden? AppRun listet Programme des Startmenüs auf, startet sie und trägt sie ein, AppScan durchsucht Schubladen nach bekannten Programmen."))
         (help @askbool-help)
         (default 1))))
 
@@ -168,7 +168,8 @@
                 "BenchBarPrefs: " #prefs "\n"
                 "AppDbEditor: " #tools "\n"
                 "Applets: " #applets "\n"
-                (if #apprun "AppDb, AppRun: " "AppDb: ") #cmds "\n"
+                (if #apprun "AppDb, AppRun, AppScan: " "AppDb: ") #cmds "\n"
+                (if #apprun "KnownPrograms: S:\n" "")
                 "Themes: " #themes "\n"
                 (if (IN #langs 0)
                     (cat (select #l "Catalogs: " "Kataloge: ") #catalogs "/deutsch\n")
@@ -211,7 +212,12 @@
 (P_COPYFILE "AppDbEditor" #tools (select #l "Copying AppDbEditor" "AppDbEditor wird kopiert"))
 (P_ICON "AppDbEditor" #tools)
 (if #apprun
-    (P_COPYFILE "AppRun" #cmds (select #l "Copying AppRun" "AppRun wird kopiert")))
+    (
+        (P_COPYFILE "AppRun" #cmds (select #l "Copying AppRun" "AppRun wird kopiert"))
+        (P_COPYFILE "AppScan" #cmds (select #l "Copying AppScan" "AppScan wird kopiert"))
+        ; not KnownPrograms.user, that belongs to the user
+        (P_COPYFILE "KnownPrograms" (if #single #dest "S:")
+            (select #l "Copying the list of known programs" "Die Liste der bekannten Programme wird kopiert"))))
 
 ; the start of BenchBar from its own drawer
 (if (AND #single (= #start 0))

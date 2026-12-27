@@ -197,7 +197,7 @@ static int launch(const AppList *list, const char *name)
  */
 static int write_entry(const char *path, int kind, const char *name, int category, BOOL replace)
 {
-    char *text = AllocVec(2 * (DESKIO_MAX + 1), MEMF_ANY), *spare = text + DESKIO_MAX + 1;
+    char *text = AllocVec(2 * (DESKIO_MAX + 1), MEMF_ANY);
     static char file[DESKPROG_FILE];
     LONG error = ERROR_NO_FREE_STORE;
     int rc = RETURN_ERROR;
@@ -210,11 +210,7 @@ static int write_entry(const char *path, int kind, const char *name, int categor
         if (*file && !replace) {
             print_message(MSG_REGISTERED, file);
             rc = RETURN_WARN;
-        } else if (!*file && !deskprog_new_name(name, file)) {
-            error = IoErr();
-        } else if (!deskfile_make(name, path, category, kind == PROG_PROJECT, text, spare, DESKIO_MAX + 1)) {
-            error = ERROR_LINE_TOO_LONG;
-        } else if (!(error = deskio_save(file, text))) {
+        } else if (!(error = deskprog_write(path, kind, name, category, text, file))) {
             print_message(MSG_WRITTEN, file);
             rc = RETURN_OK;
         }

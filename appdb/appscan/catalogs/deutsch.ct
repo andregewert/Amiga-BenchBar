@@ -1,0 +1,21 @@
+## version $VER: AppScan.catalog 1.0 (25.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_NOLIST
+Die Liste der bekannten Programme wurde nicht gefunden:
+;
+MSG_FAULTY
+%s, Zeile %ld ist fehlerhaft.
+;
+MSG_COPY
+Nicht eingetragen, weitere Kopie: %s
+;
+MSG_ENTERED
+Eingetragene Programme: %ld
+;
+MSG_POSSIBLE
+Programme, die eingetragen werden können: %ld
+;
+MSG_PRESENT
+Bekannte Programme, die schon einen Eintrag haben: %ld

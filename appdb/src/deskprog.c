@@ -183,3 +183,11 @@ BOOL deskprog_new_name(const char *name, char *file)
     }
     return FALSE;
 }
+
+LONG deskprog_write(const char *path, int kind, const char *name, int category, char *text, char *file)
+{
+    if (!*file && !deskprog_new_name(name, file)) return IoErr();
+    if (!deskfile_make(name, path, category, kind == PROG_PROJECT, text, text + DESKIO_MAX + 1, DESKIO_MAX + 1))
+        return ERROR_LINE_TOO_LONG;
+    return deskio_save(file, text);
+}

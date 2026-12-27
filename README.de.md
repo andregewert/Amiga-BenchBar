@@ -42,6 +42,7 @@ In Entwicklung.
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs, als Baum nach Kategorien
 - **AppRun**: Shell-Befehl zum Auflisten und Starten von Programmen, legt Einträge an und löscht sie
+- **AppScan**: Shell-Befehl, der Schubladen nach bekannten Programmen durchsucht und sie ins Startmenü aufnimmt
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
   **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren
@@ -62,7 +63,7 @@ Das Skript `Install` im Archiv kennt zwei Arten der Installation und zeigt vor d
 | BenchBar | `SYS:WBStartup` oder Schublade nach Wahl | Schublade `BenchBar` |
 | BenchBarPrefs | `SYS:Prefs` | ebenso |
 | AppDbEditor | `SYS:Tools` | ebenso |
-| AppDb, auf Wunsch AppRun | `C:` | ebenso |
+| AppDb, auf Wunsch AppRun und AppScan | `C:`, die Liste von AppScan `S:` | ebenso |
 | Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
 | Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
 | Kataloge | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
@@ -215,6 +216,29 @@ am Ende einer Installation:
 
 AppDb wird bei Bedarf gestartet, mit `NOSTART` nicht. Rückgabecodes: 0 bei Erfolg, 5 wenn es kein
 solches Programm bzw. keinen Eintrag gibt oder `REGISTER` einen vorfindet, 10 bei anderen Fehlern.
+
+**AppScan** durchsucht Schubladen und alle Schubladen darin nach bekannten Programmen mit Icon und trägt sie ein:
+
+| Befehl | Wirkung |
+|---|---|
+| `AppScan <Schublade> [<Schublade> ...]` | trägt die Programme ein, die noch keinen Eintrag haben; von mehreren Kopien nur die oberste |
+| `AppScan <Schublade> LIST` | zeigt nur, was eingetragen würde |
+| `AppScan <Schublade> UNKNOWN` | gibt die Programme, die weder bekannt noch eingetragen sind, als Zeilen für die Liste aus |
+| `AppScan <Schublade> DATABASE <Datei>[,<Datei> ...]` | benutzt nur diese Listen statt der üblichen, die erste hat Vorrang; mit `LIST` und `UNKNOWN` kombinierbar |
+
+Die bekannten Programme stehen in der Textdatei `KnownPrograms`, eines je Zeile: Dateiname (auch als Muster),
+Kategorie und auf Wunsch ein anderer angezeigter Name. Eigene kommen in `KnownPrograms.user` in derselben Schublade oder in `S:`;
+diese Zeilen haben Vorrang und bleiben bei Updates erhalten:
+
+```
+IBrowse;Internet
+PPaint;Graphics;Personal Paint
+MUI/MUI;Settings
+Demos/#?;-
+```
+
+Schubladen vor dem Namen müssen ebenfalls passen; `-` steht für Programme, die nie eingetragen werden.
+Rückgabecodes: 0 bei Erfolg, 5 wenn eine Schublade nicht lesbar war oder nach Ctrl-C, 10 bei anderen Fehlern.
 
 Skripte erreichen AppDb über den ARexx-Port `APPDB` mit `LIST [Stem]`, `LAUNCH <Name>`, `RESCAN` und
 `QUIT`. `<Name>` ist der Name der Datei ohne `.desktop`:

@@ -1,0 +1,124 @@
+; KnownPrograms - the programs that AppScan enters into the start menu
+;
+; One program per line:   file;category   or   file;category;displayed name
+;
+; file      Name of the program without regard to case. Patterns of AmigaDOS
+;           are possible, and drawers for names that are not unique (MUI/MUI).
+; category  Utility, Development, Education, Game, Graphics, Network, Office,
+;           Science, AudioVideo, System, Settings or Other; also the names in
+;           the start menu, like Internet. "-" is never entered.
+;
+; The first line that fits counts. This file is replaced by updates: put your
+; own programs into KnownPrograms.user in the same drawer or in S:. Its lines
+; come first. "AppScan <drawer> UNKNOWN" prints lines for programs that are
+; missing here.
+;
+; ----- never entered: demos, drivers and the like
+MUI/Demos/#?;-
+Devs/Keymaps/#?;-
+Keymaps/#?;-
+Monitors/#?;-
+Printers/#?;-
+;
+; ----- Internet
+AmFTP;Internet
+AmiMAIL;Internet
+AmIRC;Internet
+AmTelnet;Internet
+AWeb;Internet
+IBrowse;Internet
+MicroDot;Internet
+Miami;Internet
+MiamiDX;Internet
+NetSurf;Internet
+SimpleMail;Internet
+Velox;Internet
+Voyager;Internet
+Voyager/V;Internet;Voyager
+WookieChat;Internet
+YAM;Internet
+;
+; ----- Office
+AmigaWriter;Office
+Apdf;Office
+FinalCalc;Office
+FinalData;Office
+FinalWriter;Office;Final Writer
+Kickdown;Office
+PageStream#?;Office;PageStream
+ProWrite;Office
+RNOPDF;Office
+TurboCalc;Office
+Wordworth;Office
+;
+; ----- Graphics
+ADPro;Graphics
+ArtEffect;Graphics
+Brilliance;Graphics
+Cinema4D;Graphics;Cinema 4D
+DPaint;Graphics;Deluxe Paint
+fxPaint;Graphics
+grafx2;Graphics;GrafX2
+GSGui;Graphics
+ImageFX;Graphics
+Imagine;Graphics
+LightWave;Graphics
+Photogenics;Graphics
+PPaint;Graphics;Personal Paint
+TVPaint;Graphics
+;
+; ----- Sound and video
+AmigaAMP;AudioVideo
+DeliTracker;AudioVideo
+DigiBooster#?;AudioVideo
+EaglePlayer;AudioVideo
+HippoPlayer;AudioVideo
+MilkyTracker;AudioVideo
+OctaMED#?;AudioVideo
+ProTracker#?;AudioVideo
+SoundFX;AudioVideo
+;
+; ----- Development
+AmigaIDE;Development
+ASM-One#?;Development
+BDebug;Development
+BED;Development;BlacksEditor
+CED;Development;CygnusEd
+GoldED;Development
+gVim;Development
+MUIBuilder;Development
+Rebuild;Development
+StormC;Development
+TinyDev;Development
+TTX;Development;TurboText
+TucanStudio;Development
+Vim;Development
+;
+; ----- Games
+SENDESCHLUSS;Game;Sendeschluss
+ShuffleDeal;Game
+Solitude;Game
+;
+; ----- Accessories
+AIBB;Utility
+DirectoryOpus;Utility;Directory Opus
+DiskMaster#?;Utility
+DiskSalv#?;Utility
+DOpus;Utility;Directory Opus
+DosControl;Utility
+FileMaster#?;Utility
+LumiWeather;Utility
+Scout;Utility
+SnoopDos;Utility
+SysInfo;Utility
+SysSpeed;Utility
+;
+; ----- Preferences; those with common names only in a drawer Prefs
+HeraldPrefs;Settings;Herald
+MUI/MUI;Settings
+Picasso96Mode;Settings
+Prefs/AHI;Settings
+Prefs/AmiAirPrint;Settings
+Prefs/BackToSay;Settings
+Prefs/MagicMenuPrefs;Settings;MagicMenu
+Prefs/OpenURL;Settings

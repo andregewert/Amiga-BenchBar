@@ -63,10 +63,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle in `appdb_rexx.h` |
 | `appdb/src/deskfile.c/.h` | portabel: einzelne Schlüssel einer Desktop-Datei ändern, alles andere darin bleibt (auch im Editor) |
 | `appdb/src/deskio.c/.h` | Desktop-Datei als Text lesen und sicher schreiben (auch im Editor) |
-| `appdb/src/deskprog.c/.h` | Programme, für die Desktop-Dateien entstehen: Art der Datei, vorhandener Eintrag, neuer Dateiname, Schublade (Editor und AppRun) |
+| `appdb/src/deskprog.c/.h` | Programme, für die Desktop-Dateien entstehen: Art der Datei, vorhandener Eintrag, neuer Dateiname, Schreiben, Schublade (Editor, AppRun und AppScan) |
 | `appdb/src/quick.c/.h` | Schnellstart ändern (`appdb_quick()`): schreibt die Plätze in die Desktop-Dateien |
 | `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
 | `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten, Einträge anlegen und löschen (`REGISTER`, `UNREGISTER`, ohne AppDb); Suche nach Name und Kategorie (portabel); eigener Katalog |
+| `appdb/appscan/main.c`, `known.c/.h` | Shell-Befehl `AppScan`: sucht bekannte Programme und trägt sie ein (Ablauf im Dateikopf); Zeilen der Liste `KnownPrograms` (portabel, Format im Header); eigener Katalog. Der Host-Test prüft auch die mitgelieferte Liste |
 | `appdb/examples/*.desktop` | Standardumfang: Programme von AmigaOS 3.2 mit eigenem Icon und Fenster, ohne Commodities; Vorgaben für den Schnellstart. `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |
@@ -87,7 +88,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -110,7 +111,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Alles, was ein Programm sucht (andere Programme, Applets, Themes, Kataloge), zuerst in seiner eigenen Schublade
   suchen: BenchBar läuft auch aus dem Archiv und bei Installation in eine Schublade.
 - Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `applets/clocks/catalogs/BenchBarClocks.cd`, `applets/sysmeter/catalogs/SysMeter.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBarClocks.cd`, `applets/sysmeter/catalogs/SysMeter.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt
   werden sie nach ihrer Übersetzung sortiert.

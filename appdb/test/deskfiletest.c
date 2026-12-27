@@ -7,6 +7,7 @@
 
 #include "deskfile.h"
 #include "desktop.h"
+#include "known.h"
 
 static int failed;          /**< number of failed checks */
 static char out[2048];      /**< result of the last function */
@@ -148,15 +149,77 @@ static void test_values(void)
     OUT("Program.desktop");
 }
 
+/** @brief Lines of the list of known programs, ends of paths. */
+static void test_known(void)
+{
+    char line[80], out[80];
+    Known k;
+
+    strcpy(line, " PPaint#? ; graphics;Personal Paint\r");
+    CHECK(known_parse(line, &k) == KNOWN_OK && k.category == MAIN_GRAPHICS && k.depth == 0);
+    CHECK(!strcmp(k.pattern, "PPaint#?") && !strcmp(k.name, "Personal Paint"));
+    strcpy(line, "MUI/Demos/#?;-");
+    CHECK(known_parse(line, &k) == KNOWN_OK && k.category == KNOWN_IGNORE && k.depth == 2 && !*k.name);
+    strcpy(line, " ; comment");
+    CHECK(known_parse(line, &k) == KNOWN_BLANK);
+    strcpy(line, "\r");
+    CHECK(known_parse(line, &k) == KNOWN_BLANK);
+    strcpy(line, "IBrowse");
+    CHECK(known_parse(line, &k) == KNOWN_FAULTY);
+    strcpy(line, "IBrowse;Browser");
+    CHECK(known_parse(line, &k) == KNOWN_FAULTY);
+    strcpy(line, "IBrowse;Internet;IBrowse;more");
+    CHECK(known_parse(line, &k) == KNOWN_FAULTY);
+    strcpy(line, "Work:IBrowse;Internet");
+    CHECK(known_parse(line, &k) == KNOWN_FAULTY);
+
+    CHECK(!strcmp(known_tail("Work:Tools/MUI/MUI", 0), "MUI"));
+    CHECK(!strcmp(known_tail("Work:Tools/MUI/MUI", 1), "MUI/MUI"));
+    CHECK(!strcmp(known_tail("Work:Tools/MUI/MUI", 2), "Tools/MUI/MUI"));
+    CHECK(!known_tail("Work:Tools/MUI/MUI", 3) && !known_tail("Work:MUI", 1));
+    CHECK(!strcmp(known_tail("Work:MUI", 0), "MUI"));
+
+    known_escape("What? (C)*;1", out);
+    OUT("What'? '(C')'*?1");
+}
+
+/**
+ * @brief Check all lines of a list of known programs.
+ * @param file Its path.
+ */
+static void test_list(const char *file)
+{
+    FILE *f = fopen(file, "r");
+    char line[256];
+    Known k;
+    int n = 0;
+
+    CHECK(f != NULL);
+    while (f && fgets(line, sizeof line, f)) {
+        n++;
+        line[strcspn(line, "\n")] = 0;
+        if (known_parse(line, &k) != KNOWN_FAULTY) continue;
+        printf("%s: line %d is faulty\n", file, n);
+        failed = 1;
+    }
+    if (f) fclose(f);
+}
+
 /**
  * @brief Run all tests.
+ * @param argc Number of arguments.
+ * @param argv Lists of known programs to check.
  * @return 0 if all checks passed.
  */
-int main(void)
+int main(int argc, char **argv)
 {
+    int i;
+
     test_get();
     test_set();
     test_values();
+    test_known();
+    for (i = 1; i < argc; i++) test_list(argv[i]);
     puts(failed ? "FAILED" : "all tests passed");
     return failed != 0;
 }

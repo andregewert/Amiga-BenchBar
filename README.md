@@ -41,6 +41,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu, as a tree of categories
 - **AppRun**: Shell command that lists and starts programs, adds and deletes their entries
+- **AppScan**: Shell command that searches drawers for known programs and enters them into the start menu
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
   **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks
@@ -61,7 +62,7 @@ The script `Install` in the archive knows two kinds of installation and shows wh
 | BenchBar | `SYS:WBStartup` or a drawer of your choice | drawer `BenchBar` |
 | BenchBarPrefs | `SYS:Prefs` | the same |
 | AppDbEditor | `SYS:Tools` | the same |
-| AppDb, if wanted AppRun | `C:` | the same |
+| AppDb, if wanted AppRun and AppScan | `C:`, the list of AppScan `S:` | the same |
 | Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
 | Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
 | Catalogs | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
@@ -211,6 +212,29 @@ at the end of an installation:
 
 AppDb is started if necessary, but not with `NOSTART`. Return codes: 0 for success, 5 if there is no
 such program or entry or `REGISTER` finds one, 10 for other errors.
+
+**AppScan** searches drawers and all drawers in them for known programs with an icon and enters them:
+
+| Command | Effect |
+|---|---|
+| `AppScan <drawer> [<drawer> ...]` | enters the programs that have no entry yet; of several copies only the topmost one |
+| `AppScan <drawer> LIST` | only shows what would be entered |
+| `AppScan <drawer> UNKNOWN` | prints the programs that are neither known nor entered, as lines for the list |
+| `AppScan <drawer> DATABASE <file>[,<file> ...]` | uses only these lists instead of the usual ones, the first one has priority; can be combined with `LIST` and `UNKNOWN` |
+
+The known programs are in the text file `KnownPrograms`, one per line: name of the file (also a pattern),
+category and, if wanted, another displayed name. Your own go into `KnownPrograms.user` in the same drawer or in `S:`;
+these lines come first and are not replaced by updates:
+
+```
+IBrowse;Internet
+PPaint;Graphics;Personal Paint
+MUI/MUI;Settings
+Demos/#?;-
+```
+
+With drawers before the name they have to fit, too; `-` stands for programs that are never entered. Return codes:
+0 for success, 5 if a drawer could not be read or after Ctrl-C, 10 for other errors.
 
 Scripts reach AppDb through the ARexx port `APPDB` with `LIST [stem]`, `LAUNCH <name>`, `RESCAN` and
 `QUIT`. `<name>` is the name of the file without `.desktop`:

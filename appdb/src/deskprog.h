@@ -102,4 +102,17 @@ LONG deskprog_find(const char *path, char *text, char *file);
  */
 BOOL deskprog_new_name(const char *name, char *file);
 
+/**
+ * @brief Write the desktop file of a program, with the usual settings.
+ * @param path Path of the program.
+ * @param kind Its enum ProgramKind.
+ * @param name Its displayed name.
+ * @param category Its enum MainCategory.
+ * @param text Buffer for two texts of #DESKIO_MAX characters with NUL.
+ * @param[in,out] file The file to write, #DESKPROG_FILE bytes; if it is "", a new
+ *                name is made and stored here.
+ * @return 0 or the DOS error code.
+ */
+LONG deskprog_write(const char *path, int kind, const char *name, int category, char *text, char *file);
+
 #endif

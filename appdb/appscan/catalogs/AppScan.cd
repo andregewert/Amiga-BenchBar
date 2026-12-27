@@ -1,0 +1,26 @@
+;
+; AppScan.cd - catalog description of AppScan (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. Keep the
+; format specifiers and their order in translations.
+;
+MSG_NOLIST (//)
+The list of known programs was not found:
+;
+; file name and number of the line
+MSG_FAULTY (//)
+%s, line %ld is faulty.
+;
+; %s is the path of a program that is known by the same name as another one
+MSG_COPY (//)
+Not entered, another copy: %s
+;
+; the result, one number each
+MSG_ENTERED (//)
+Programs entered: %ld
+;
+MSG_POSSIBLE (//)
+Programs that can be entered: %ld
+;
+MSG_PRESENT (//)
+Known programs that have an entry already: %ld
