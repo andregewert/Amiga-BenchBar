@@ -53,7 +53,18 @@
 #define MSG_ERR_CLASS                48
 #define MSG_ERR_WINDOW               49
 #define MSG_QUICK                    50
-#define MSG_COUNT                    51
+#define MSG_SEARCH                   51
+#define MSG_TITLE_SEARCH             52
+#define MSG_ASL_SEARCH               53
+#define MSG_COL_PATH                 54
+#define MSG_SEARCHING                55
+#define MSG_FOUND                    56
+#define MSG_ENTER                    57
+#define MSG_ALL                      58
+#define MSG_NONE                     59
+#define MSG_MORE                     60
+#define MSG_ERR_LINE                 61
+#define MSG_COUNT                    62
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -109,6 +120,17 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Cannot open %s.",
     "Cannot open the window.",
     "Show in the _quick launch area",
+    "_Find programs...",
+    "Search for known programs",
+    "Choose the drawer to search",
+    "Path",
+    "Searching %s",
+    "%ld new programs, %ld have an entry already",
+    "_Enter",
+    "_All",
+    "_None",
+    "Another _drawer...",
+    "%s:\nline %ld is faulty and is left out.",
 };
 #endif
 

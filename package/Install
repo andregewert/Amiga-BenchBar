@@ -8,7 +8,7 @@
 ; - Spread over the system: BenchBar goes to SYS:WBStartup or a drawer of the
 ;   user's choice, AppDb to C: (BenchBar looks for it there), BenchBarPrefs to
 ;   SYS:Prefs, AppDbEditor to SYS:Tools, the applets to SYS:Tools/Applets,
-;   AppRun and AppScan to C: if wanted (the list of known programs to S:), the themes to ENVARC:BenchBar/Themes and the
+;   AppRun and AppScan to C: if wanted, the list of known programs to S:, the themes to ENVARC:BenchBar/Themes and the
 ;   catalogs to LOCALE:Catalogs.
 ; - Everything in one drawer, laid out like the archive. All programs look
 ;   for each other there first. SYS:WBStartup gets a project (Startup/ in the
@@ -171,7 +171,7 @@
                 "AppDbEditor: " #tools "\n"
                 "Applets: " #applets "\n"
                 (if #apprun "AppDb, AppRun, AppScan: " "AppDb: ") #cmds "\n"
-                (if #apprun "KnownPrograms: S:\n" "")
+                "KnownPrograms: S:\n"
                 "Themes: " #themes "\n"
                 (if (IN #langs 0)
                     (cat (select #l "Catalogs: " "Kataloge: ") #catalogs "/deutsch\n")
@@ -216,10 +216,10 @@
 (if #apprun
     (
         (P_COPYFILE "AppRun" #cmds (select #l "Copying AppRun" "AppRun wird kopiert"))
-        (P_COPYFILE "AppScan" #cmds (select #l "Copying AppScan" "AppScan wird kopiert"))
-        ; not KnownPrograms.user, that belongs to the user
-        (P_COPYFILE "KnownPrograms" (if #single #dest "S:")
-            (select #l "Copying the list of known programs" "Die Liste der bekannten Programme wird kopiert"))))
+        (P_COPYFILE "AppScan" #cmds (select #l "Copying AppScan" "AppScan wird kopiert"))))
+; for AppScan and AppDbEditor. KnownPrograms.user belongs to the user
+(P_COPYFILE "KnownPrograms" (if #single #dest "S:")
+    (select #l "Copying the list of known programs" "Die Liste der bekannten Programme wird kopiert"))
 
 ; the start of BenchBar from its own drawer
 (if (AND #single (= #start 0))

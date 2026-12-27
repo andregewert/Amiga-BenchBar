@@ -63,7 +63,8 @@ Das Skript `Install` im Archiv kennt zwei Arten der Installation und zeigt vor d
 | BenchBar | `SYS:WBStartup` oder Schublade nach Wahl | Schublade `BenchBar` |
 | BenchBarPrefs | `SYS:Prefs` | ebenso |
 | AppDbEditor | `SYS:Tools` | ebenso |
-| AppDb, auf Wunsch AppRun und AppScan | `C:`, die Liste von AppScan `S:` | ebenso |
+| AppDb, auf Wunsch AppRun und AppScan | `C:` | ebenso |
+| `KnownPrograms` (Liste für AppDbEditor und AppScan) | `S:` | ebenso |
 | Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
 | Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
 | Kataloge | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
@@ -162,6 +163,10 @@ Im Dialog ersetzt ein Icon, das auf die Zeile „Icon“ gezogen wird, das Bild 
 Änderungen erscheinen sofort im Startmenü. Kommentare, Übersetzungen und weitere Schlüssel einer
 Datei bleiben erhalten. Eine Datei darf mehrere Kategorien nennen; im Startmenü und im
 Editor zählt die erste Hauptkategorie. `AppDbEditor <Pfad>` bearbeitet ein anderes Verzeichnis.
+
+**Programme suchen...** im AppDbEditor durchsucht eine Schublade oder ein Laufwerk samt allen Schubladen darin nach bekannten
+Programmen, die noch keinen Eintrag haben. Eingetragen wird, was ein Häkchen hat. Die bekannten Programme stehen in der
+Liste von AppScan (siehe unten).
 
 Die Dateien lassen sich auch von Hand schreiben:
 

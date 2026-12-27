@@ -48,6 +48,20 @@ void deskprog_use_sys(char *path)
     UnLock(lock);
 }
 
+BOOL deskprog_full_path(const char *path, char *full)
+{
+    BPTR lock = Lock((STRPTR)path, ACCESS_READ);
+    BOOL ok;
+    LONG error;
+
+    if (!lock) return FALSE;
+    ok = NameFromLock(lock, (STRPTR)full, DESKPROG_PATH) != 0;
+    error = IoErr();
+    UnLock(lock);
+    SetIoErr(error);
+    return ok;
+}
+
 int deskprog_kind(const char *path)
 {
     BPTR lock = Lock((STRPTR)path, ACCESS_READ), fh;

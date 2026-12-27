@@ -62,7 +62,8 @@ The script `Install` in the archive knows two kinds of installation and shows wh
 | BenchBar | `SYS:WBStartup` or a drawer of your choice | drawer `BenchBar` |
 | BenchBarPrefs | `SYS:Prefs` | the same |
 | AppDbEditor | `SYS:Tools` | the same |
-| AppDb, if wanted AppRun and AppScan | `C:`, the list of AppScan `S:` | the same |
+| AppDb, if wanted AppRun and AppScan | `C:` | the same |
+| `KnownPrograms` (list for AppDbEditor and AppScan) | `S:` | the same |
 | Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
 | Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
 | Catalogs | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
@@ -158,6 +159,9 @@ use "Add..."), enter its name and category, done. Project icons work, too. In th
 is dropped on the row "Icon" becomes the picture of the entry. Changes appear in the start menu at once. Comments, translations and other keys of a file are kept.
 A file may name several categories; the start menu and the editor use the first main category.
 `AppDbEditor <path>` edits another drawer.
+
+**Find programs...** in AppDbEditor searches a drawer or disk and all drawers in it for known programs that have no entry
+yet. Those that are checked are entered. The known programs are in the list of AppScan (see below).
 
 The files can also be written by hand:
 

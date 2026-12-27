@@ -1,6 +1,6 @@
 /**
  * @file ui.c
- * @brief Classes, gadgets and requesters for both windows of the editor.
+ * @brief Classes, gadgets and requesters for all windows of the editor.
  */
 #include <exec/types.h>
 #include <dos/dos.h>

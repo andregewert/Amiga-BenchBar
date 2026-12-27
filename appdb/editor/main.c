@@ -42,6 +42,7 @@
 #include "editwin.h"
 #include "entries.h"
 #include "locale.h"
+#include "search.h"
 #include "ui.h"
 
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
@@ -60,6 +61,7 @@ enum GadgetId {
     ID_ADD,         /**< Add */
     ID_EDIT,        /**< Edit */
     ID_DELETE,      /**< Delete */
+    ID_SEARCH,      /**< Search for programs */
     ID_CLOSE        /**< Close */
 };
 
@@ -429,6 +431,14 @@ static void delete_file(void)
     if (answer == 1) show_entries(next);
 }
 
+/** @brief Let the user search drawers for known programs. */
+static void search(void)
+{
+    char file[FILE_SIZE];
+
+    if (search_programs(window, win, file)) show_entries(file);
+}
+
 /** @brief Edit the selected entry, or open or close the selected category. */
 static void activate(void)
 {
@@ -485,6 +495,8 @@ static Object *build(void)
             CHILD_WeightedWidth, 0,
             LAYOUT_AddChild, (ULONG)del,
             CHILD_WeightedWidth, 0,
+            LAYOUT_AddChild, (ULONG)ui_button(ID_SEARCH, MSG_SEARCH),
+            CHILD_WeightedWidth, 0,
             LAYOUT_AddChild, (ULONG)ui_filler(),
             LAYOUT_AddChild, (ULONG)ui_button(ID_CLOSE, MSG_CLOSE),
             CHILD_WeightedWidth, 0,
@@ -531,6 +543,7 @@ static BOOL handle(void)
         case ID_ADD: edit_file(NULL, NULL); break;
         case ID_EDIT: if (selected()) edit_file(selected(), NULL); break;
         case ID_DELETE: delete_file(); break;
+        case ID_SEARCH: search(); break;
         case ID_CLOSE: return FALSE;
         }
     }

@@ -49,7 +49,8 @@ along. It reads .desktop files, modelled on the freedesktop.org standard,
 from SYS:S/Applications. Entries for programs of AmigaOS 3.2 are included.
 Other programs and ARexx scripts can use AppDb, too, and the Shell command
 AppRun lists and starts the applications, adds and deletes entries.
-AppScan searches drawers for known programs and enters them.
+AppScan searches drawers for known programs and enters them,
+as does AppDbEditor.
 
 Installation: start the script Install. It spreads the files over the
 system or puts everything into one drawer, as you like. To try BenchBar

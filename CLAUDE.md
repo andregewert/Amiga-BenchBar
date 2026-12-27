@@ -65,9 +65,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/deskio.c/.h` | Desktop-Datei als Text lesen und sicher schreiben (auch im Editor) |
 | `appdb/src/deskprog.c/.h` | Programme, für die Desktop-Dateien entstehen: Art der Datei, vorhandener Eintrag, neuer Dateiname, Schreiben, Schublade (Editor, AppRun und AppScan) |
 | `appdb/src/quick.c/.h` | Schnellstart ändern (`appdb_quick()`): schreibt die Plätze in die Desktop-Dateien |
-| `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
+| `appdb/editor/entries.c`, `editwin.c`, `search.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, Suche nach Programmen, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
 | `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten, Einträge anlegen und löschen (`REGISTER`, `UNREGISTER`, ohne AppDb); Suche nach Name und Kategorie (portabel); eigener Katalog |
-| `appdb/appscan/main.c`, `known.c/.h` | Shell-Befehl `AppScan`: sucht bekannte Programme und trägt sie ein (Ablauf im Dateikopf); Zeilen der Liste `KnownPrograms` (portabel, Format im Header); eigener Katalog. Der Host-Test prüft auch die mitgelieferte Liste |
+| `appdb/src/progscan.c/.h` | Suche nach bekannten Programmen für AppScan und den Editor (Reihenfolge und Listen im Header) |
+| `appdb/src/known.c/.h` | portabel: Zeilen der Liste `KnownPrograms` (Format im Header); der Host-Test prüft auch die mitgelieferte Liste |
+| `appdb/appscan/main.c`, `KnownPrograms` | Shell-Befehl `AppScan`: trägt gefundene Programme ein; mitgelieferte Liste; eigener Katalog |
 | `appdb/examples/*.desktop` | Standardumfang: Programme von AmigaOS 3.2 mit eigenem Icon und Fenster, ohne Commodities; Vorgaben für den Schnellstart. `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |

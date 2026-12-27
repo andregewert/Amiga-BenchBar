@@ -154,3 +154,36 @@ Das Fenster lässt sich nicht öffnen.
 ;
 MSG_QUICK
 Im Schnellsta_rt zeigen
+;
+MSG_SEARCH
+_Programme suchen...
+;
+MSG_TITLE_SEARCH
+Bekannte Programme suchen
+;
+MSG_ASL_SEARCH
+Schublade zum Durchsuchen wählen
+;
+MSG_COL_PATH
+Pfad
+;
+MSG_SEARCHING
+Durchsuche %s
+;
+MSG_FOUND
+%ld neue Programme, %ld haben schon einen Eintrag
+;
+MSG_ENTER
+_Eintragen
+;
+MSG_ALL
+A_lle
+;
+MSG_NONE
+_Keine
+;
+MSG_MORE
+_Weitere Schublade...
+;
+MSG_ERR_LINE
+%s:\nZeile %ld ist fehlerhaft und wird ausgelassen.

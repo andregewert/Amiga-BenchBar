@@ -30,13 +30,13 @@ DBAMIGA := main scan launch rexx deskio quick
 DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) natsort locale appdb_client))
 
 # the editor of AppDb's desktop files
-EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o deskio.o deskprog.o desktop.o natsort.o locale.o)
+EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o search.o drops.o ui.o progscan.o known.o deskfile.o deskio.o deskprog.o desktop.o natsort.o locale.o)
 
 # the Shell command
 SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o deskfile.o deskio.o deskprog.o desktop.o locale.o appdb_client.o)
 
 # the Shell command that looks for known programs
-SCOBJS  := $(addprefix $(B)/appscan/,main.o known.o deskfile.o deskio.o deskprog.o desktop.o natsort.o locale.o)
+SCOBJS  := $(addprefix $(B)/appscan/,main.o progscan.o known.o deskfile.o deskio.o deskprog.o desktop.o natsort.o locale.o)
 
 # the applets, programs with a symbol beside the clock: state of the network
 NTOBJS  := $(addprefix $(B)/netstatus/,main.o applet.o query.o netinfo.o netpics.o locale.o benchbar_client.o)
@@ -186,7 +186,7 @@ $(B)/appdb/%.o: $(DEVKIT)/src/%.c $(HEADERS)
 
 $(B)/editor/%.o: appdb/editor/%.c $(HEADERS)
 	$(EDCC)
-$(B)/editor/desk%.o: appdb/src/desk%.c $(HEADERS)
+$(B)/editor/%.o: appdb/src/%.c $(HEADERS)
 	$(EDCC)
 $(B)/editor/%.o: $(DEVKIT)/src/%.c $(HEADERS)
 	$(EDCC)
@@ -195,7 +195,7 @@ $(B)/editor/%.o: common/%.c $(HEADERS)
 
 $(B)/appscan/%.o: appdb/appscan/%.c $(HEADERS)
 	$(SCCC)
-$(B)/appscan/desk%.o: appdb/src/desk%.c $(HEADERS)
+$(B)/appscan/%.o: appdb/src/%.c $(HEADERS)
 	$(SCCC)
 $(B)/appscan/%.o: common/%.c $(HEADERS)
 	$(SCCC)
@@ -335,9 +335,9 @@ test/appdbtest: appdb/test/appdbtest.c appdb/shell/lookup.c $(DEVKIT)/src/natsor
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/shell -Iappdb/include -I$(DEVKIT)/src -o $@ \
 		appdb/test/appdbtest.c appdb/shell/lookup.c $(DEVKIT)/src/natsort.c $(addprefix appdb/src/,$(addsuffix .c,$(DBCORE)))
 
-test/deskfiletest: appdb/test/deskfiletest.c appdb/appscan/known.c appdb/src/deskfile.c appdb/src/desktop.c $(HEADERS)
-	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/appscan -Iappdb/include -o $@ \
-		appdb/test/deskfiletest.c appdb/appscan/known.c appdb/src/deskfile.c appdb/src/desktop.c
+test/deskfiletest: appdb/test/deskfiletest.c appdb/src/known.c appdb/src/deskfile.c appdb/src/desktop.c $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Iappdb/src -Iappdb/include -o $@ \
+		appdb/test/deskfiletest.c appdb/src/known.c appdb/src/deskfile.c appdb/src/desktop.c
 
 test/natsorttest: $(DEVKIT)/src/natsort_test.c $(DEVKIT)/src/natsort.c $(DEVKIT)/src/natsort.h
 	cc -g -Wall -Wextra -fsanitize=address,undefined -o $@ $(DEVKIT)/src/natsort_test.c $(DEVKIT)/src/natsort.c

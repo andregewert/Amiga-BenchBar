@@ -40,6 +40,14 @@ BPTR deskprog_drawer(const char *drawer);
 void deskprog_use_sys(char *path);
 
 /**
+ * @brief The complete path of a file, spelled as on the disk.
+ * @param path Some path of it.
+ * @param[out] full The complete one, #DESKPROG_PATH bytes.
+ * @return FALSE if there is no such file, see IoErr().
+ */
+BOOL deskprog_full_path(const char *path, char *full);
+
+/**
  * @brief Find out what a file is.
  * @param path Its path.
  * @return An enum ProgramKind.

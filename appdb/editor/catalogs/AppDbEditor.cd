@@ -17,7 +17,7 @@ Applications
 MSG_COL_NAME (//)
 Name
 ;
-; not used any more, keeps the numbers of the following strings
+; for the window that searches programs
 MSG_COL_CATEGORY (//)
 Category
 ;
@@ -164,3 +164,42 @@ Cannot open the window.
 ;
 MSG_QUICK (//)
 Show in the _quick launch area
+;
+; main window: search drawers for known programs
+MSG_SEARCH (//)
+_Find programs...
+;
+MSG_TITLE_SEARCH (//)
+Search for known programs
+;
+; title of the requester
+MSG_ASL_SEARCH (//)
+Choose the drawer to search
+;
+MSG_COL_PATH (//)
+Path
+;
+; status line, %s is the path
+MSG_SEARCHING (//)
+Searching %s
+;
+; status line, programs found and programs that have an entry
+MSG_FOUND (//)
+%ld new programs, %ld have an entry already
+;
+; the buttons, together with Cancel
+MSG_ENTER (//)
+_Enter
+;
+MSG_ALL (//)
+_All
+;
+MSG_NONE (//)
+_None
+;
+MSG_MORE (//)
+Another _drawer...
+;
+; file, number of the line
+MSG_ERR_LINE (//)
+%s:\nline %ld is faulty and is left out.

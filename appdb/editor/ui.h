@@ -1,6 +1,6 @@
 /**
  * @file ui.h
- * @brief Classes, gadgets and requesters for both windows of the editor.
+ * @brief Classes, gadgets and requesters for all windows of the editor.
  */
 #ifndef UI_H
 #define UI_H
