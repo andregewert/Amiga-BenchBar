@@ -40,7 +40,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/settings.c/.h` | portabel: Einstellungen, ihre Vorgaben und das Textformat |
 | `src/prefsfile.c/.h` | Einstellungsdatei in `ENV:` lesen und überwachen |
 | `src/theme.c/.h` | portabel: Theme-Datei lesen, Fehlendes ergänzen (Reihenfolge der Elemente und Vererbung im Header) |
-| `src/themefile.c/.h` | Theme-Datei finden, lesen und überwachen |
+| `src/themefile.c/.h` | Theme-Datei lesen und überwachen |
+| `src/themepath.c/.h` | Theme-Datei finden (Schublade `Themes` neben dem Programm, dann `ENVARC:`), auch für BenchBarPrefs |
 | `src/pattern.c/.h` | Hintergrundmuster: Bild über Datatypes laden und kacheln |
 | `src/backdrop.c/.h` | durchscheinende Menüs: Bildschirminhalt vor dem Öffnen aufnehmen und mischen; warum er nach dem Schließen kurz aufgehoben wird, steht im Header. Menüfenster darum nur mit `popup_open()`/`popup_close()` |
 | `src/tint.c/.h` | durchscheinende Farbe über ein Bild legen; `make_tints()` in `draw.c` bereitet die Flächen der Leiste vor, damit nicht bei jedem Zeichnen gemischt wird |
@@ -50,7 +51,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `prefs/main.c` | Voreinsteller `BenchBarPrefs`: ReAction-Fenster, eigener Katalog in `prefs/catalogs/` |
 | `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
 | `tools/icons.py`, `tools/mkdist.py` | Motive der Programm-Icons (`make icons`), Aminet-Archiv (`make dist`) |
-| `package/` | Aminet-Readme und Installer (ISO-8859-1) |
+| `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade), `Startup` ist das Projekt für `WBStartup` dazu |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
 | `appdb/client/appdb_client.c` | Client-Modul zum Einbinden in andere Programme |
@@ -102,6 +103,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Aussehen nur in `draw.c`. Die Bitmap hat keinen Layer, also kein Clipping. Stifte, Rahmen, Textstil und
   Abstände immer über das Element des Themes (`c->pen[EL_...]`), nie direkt aus `dri_Pens`. Ohne Theme muss
   das Aussehen gleich bleiben.
+- Alles, was ein Programm sucht (andere Programme, Applets, Themes, Kataloge), zuerst in seiner eigenen Schublade
+  suchen: BenchBar läuft auch aus dem Archiv und bei Installation in eine Schublade.
 - Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
 - Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `applets/clocks/catalogs/BenchBarClocks.cd`, `applets/sysmeter/catalogs/SysMeter.cd` und `applets/netstatus/catalogs/NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge

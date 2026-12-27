@@ -47,10 +47,21 @@ In Entwicklung.
 
 ## Installation
 
-Das Skript `Install` im Archiv kopiert BenchBar nach `SYS:WBStartup` oder in eine Schublade nach Wahl,
-BenchBarPrefs nach `SYS:Prefs`, AppDb nach `C:`, AppDbEditor nach `SYS:Tools` und die Einträge des Startmenüs nach
-`SYS:S/Applications`, die Applets nach `SYS:Tools/Applets`, auf Wunsch auch AppRun nach `C:`.
-Die Themes kommen nach `ENVARC:BenchBar/Themes`. Vorhandene Einträge und Themes bleiben erhalten.
+Das Skript `Install` im Archiv kennt zwei Arten der Installation und zeigt vor dem Kopieren, was wohin kommt:
+
+| Teil | im System verteilt | alles in einer Schublade |
+|---|---|---|
+| BenchBar | `SYS:WBStartup` oder Schublade nach Wahl | Schublade `BenchBar` |
+| BenchBarPrefs | `SYS:Prefs` | ebenso |
+| AppDbEditor | `SYS:Tools` | ebenso |
+| AppDb, auf Wunsch AppRun | `C:` | ebenso |
+| Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
+| Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
+| Kataloge | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
+| Einträge des Startmenüs | `SYS:S/Applications` | `SYS:S/Applications` |
+
+Mit einer Schublade kommt für den automatischen Start nur ein Icon nach `SYS:WBStartup`; die Einstellungen liegen immer in
+`ENVARC:BenchBar`. Vorhandene Einträge und Themes bleiben erhalten.
 
 ## Benutzung
 
@@ -90,7 +101,7 @@ Interval=250
 | `MenuIcons` | Icons im Startmenü | `theme` (`yes`) |
 | `ButtonWidth` | größte Breite eines Fensterknopfs in Zeichen (4–80) | `theme` (`20`) |
 | `Font` | Schrift mit Höhe, z. B. `helvetica.font/13`; leer: die Schrift des Bildschirms | `theme` (leer) |
-| `Theme` | Aussehen: Name einer Datei in `ENVARC:BenchBar/Themes` oder ihr Pfad, siehe [Themes](#themes); leer: die Farben des Bildschirms | leer |
+| `Theme` | Aussehen: Name einer Datei in der Schublade `Themes` neben BenchBar oder in `ENVARC:BenchBar/Themes`, oder ihr Pfad, siehe [Themes](#themes); leer: die Farben des Bildschirms | leer |
 | `Clock` | Uhr am rechten Rand der Leiste | `yes` |
 | `ClockDate` | Datum in der Uhr | `no` |
 | `MenuKey` | Taste, die das Startmenü öffnet und schließt, in der Schreibweise der Commodities (z. B. `lcommand space`); leer: keine | `ctrl esc` |
@@ -115,7 +126,7 @@ vorschlagen. Das gilt überall dort, wo in BenchBarPrefs „Wie Theme“ eingest
 die Vorgabe); in Klammern steht in der Tabelle der Wert, falls das Theme nichts vorschlägt. Mitgeliefert werden
 `Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` und `Dock` (große Symbole in der Mitte des Bildschirms).
 
-Für ein eigenes Theme `Example.theme` in `ENVARC:BenchBar/Themes` kopieren: Darin sind alle Schlüssel
+Für ein eigenes Theme `Example.theme` in der Schublade der Themes kopieren: Darin sind alle Schlüssel
 beschrieben. Schon eine Zeile genügt, alles andere bleibt, wie es ohne Theme ist:
 
 ```

@@ -302,6 +302,23 @@ static LONG run(void)
     }
 }
 
+/**
+ * @brief Open the catalog.
+ *
+ * Beside BenchBar, the catalogs are not in the drawer of the applet but in
+ * that above it, so this is the drawer of the program for the moment.
+ */
+static void open_locale(void)
+{
+    BPTR own = GetProgramDir(), above = own ? ParentDir(own) : 0;
+
+    if (above) SetProgramDir(above);
+    locale_open();
+    if (!above) return;
+    SetProgramDir(own);
+    UnLock(above);
+}
+
 int applet_main(const AppletProgram *applet, int argc, char **argv)
 {
     LONG result = BAR_NOMEM;
@@ -310,7 +327,7 @@ int applet_main(const AppletProgram *applet, int argc, char **argv)
     interval = applet->interval;
     read_tooltypes(argc ? NULL : (const struct WBStartup *)argv);
     if (argc > 0 && !read_args()) return RETURN_ERROR;
-    locale_open();
+    open_locale();
     if (open_timer()) result = run();
     bar_close(symbol);
     close_timer();

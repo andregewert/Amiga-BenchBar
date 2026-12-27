@@ -4,12 +4,20 @@
 ; the applets
 ; Copyright (c) 2026 André Gewert, MIT License
 ;
-; BenchBar goes to SYS:WBStartup or a drawer of the user's choice, AppDb to
-; C: (BenchBar looks for it there), BenchBarPrefs to SYS:Prefs, AppDbEditor
-; to SYS:Tools, the applets to SYS:Tools/Applets, AppRun to C: if wanted, and
-; the desktop files to SYS:S/Applications. Desktop files that are there
-; already are kept: the user may have changed them. The same applies to the
-; themes in ENVARC:BenchBar/Themes.
+; There are two kinds of installation:
+; - Spread over the system: BenchBar goes to SYS:WBStartup or a drawer of the
+;   user's choice, AppDb to C: (BenchBar looks for it there), BenchBarPrefs to
+;   SYS:Prefs, AppDbEditor to SYS:Tools, the applets to SYS:Tools/Applets,
+;   AppRun to C: if wanted, the themes to ENVARC:BenchBar/Themes and the
+;   catalogs to LOCALE:Catalogs.
+; - Everything in one drawer, laid out like the archive. All programs look
+;   for each other there first. SYS:WBStartup gets a project (Startup/ in the
+;   archive) whose default tool is BenchBar, as BenchBar itself would not find
+;   the other files from there.
+; The desktop files always go to SYS:S/Applications, which belongs to all
+; programs. Those that are there already are kept: the user may have changed
+; them. The same applies to the themes. Only the entries of BenchBarPrefs and
+; AppDbEditor are replaced when these programs have got a new place.
 ;
 ; Languages: English is built in. Every translation is a drawer in Catalogs/;
 ; for a new one add its name to #langs and a choice to the question below.
@@ -45,6 +53,17 @@
         (source (tackon #set (cat #name ".info")))
         (dest #to)))
 
+(set #single
+    (askchoice
+        (prompt (select #l
+            "Where should the files go? An overview is shown before anything is copied."
+            "Wohin sollen die Dateien? Bevor etwas kopiert wird, erscheint eine Übersicht."))
+        (help @askchoice-help)
+        (choices
+            (select #l "To their usual places in the system" "An ihre üblichen Plätze im System")
+            (select #l "Everything into one drawer" "Alles in eine Schublade"))
+        (default 0)))
+
 (set #start
     (askchoice
         (prompt (select #l
@@ -52,18 +71,56 @@
             "Soll BenchBar automatisch mit der Workbench starten?"))
         (help @askchoice-help)
         (choices
-            (select #l "Yes, install it in WBStartup" "Ja, in WBStartup installieren")
-            (select #l "No, install it in another drawer" "Nein, in eine andere Schublade installieren"))
+            (if #single
+                (select #l "Yes" "Ja")
+                (select #l "Yes, install it in WBStartup" "Ja, in WBStartup installieren"))
+            (if #single
+                (select #l "No" "Nein")
+                (select #l "No, install it in another drawer" "Nein, in eine andere Schublade installieren")))
         (default 0)))
 
 (set #dest "SYS:WBStartup")
-(if (= #start 1)
-    (set #dest
-        (askdir
-            (prompt (select #l "Where should BenchBar go?" "Wohin soll BenchBar?"))
-            (help @askdir-help)
-            (default "SYS:Tools/Commodities"))))
+(if (= #single 0)
+    (if (= #start 1)
+        (set #dest
+            (askdir
+                (prompt (select #l
+                    "Which drawer should BenchBar be copied to? It goes directly into the drawer you choose, no new drawer is created for it. If you want one of its own, make it here first."
+                    "In welche Schublade soll BenchBar kopiert werden? Es kommt direkt in die gewählte Schublade, eine neue wird dafür nicht angelegt. Soll es eine eigene bekommen, legen Sie diese hier zuerst an."))
+                (help @askdir-help)
+                (default "SYS:Tools/Commodities"))))
+    (
+        (set #dest "")
+        (while (= #dest "")
+            (
+                (set #place
+                    (askdir
+                        (prompt (select #l
+                            "Where should the new drawer BenchBar be created? To update an existing one, choose that drawer itself."
+                            "Wo soll die neue Schublade BenchBar angelegt werden? Um eine vorhandene zu aktualisieren, wählen Sie diese selbst."))
+                        (help @askdir-help)
+                        (default "SYS:Tools")))
+                (set #dest
+                    (if (= (fileonly #place) "BenchBar")
+                        #place
+                        (tackon #place "BenchBar")))
+                ; not onto the files of the archive themselves
+                (if (exists (tackon #dest "Install") (noreq))
+                    (
+                        (message
+                            (select #l
+                                "The unpacked archive is there already. Please choose another place."
+                                "Dort liegt schon das entpackte Archiv. Bitte wählen Sie einen anderen Ort."))
+                        (set #dest "")))))))
 (set @default-dest #dest)
+
+; the places of the parts
+(set #prefs (if #single #dest "SYS:Prefs"))
+(set #tools (if #single #dest "SYS:Tools"))
+(set #cmds (if #single #dest "C:"))
+(set #applets (tackon #tools "Applets"))
+(set #themes (if #single (tackon #dest "Themes") "ENVARC:BenchBar/Themes"))
+(set #catalogs (if #single (tackon #dest "Catalogs") "LOCALE:Catalogs"))
 
 (set #style
     (askchoice
@@ -73,80 +130,185 @@
         (default 1)))
 (set #set (tackon "Icons" (select #style "Classic" "ModernIcons" "NewIcons")))
 
-; the programs
-(P_COPYFILE "BenchBar" #dest (select #l "Copying BenchBar" "BenchBar wird kopiert"))
-(P_ICON "BenchBar" #dest)
-(P_COPYFILE "BenchBarPrefs" "SYS:Prefs"
-    (select #l "Copying BenchBarPrefs to SYS:Prefs" "BenchBarPrefs wird nach SYS:Prefs kopiert"))
-(P_ICON "BenchBarPrefs" "SYS:Prefs")
-(P_COPYFILE "AppDb" "C:" (select #l "Copying AppDb to C:" "AppDb wird nach C: kopiert"))
-(P_COPYFILE "AppDbEditor" "SYS:Tools"
-    (select #l "Copying AppDbEditor to SYS:Tools" "AppDbEditor wird nach SYS:Tools kopiert"))
-(P_ICON "AppDbEditor" "SYS:Tools")
-(if (askbool
+(set #apprun 1)
+(if (= #single 0)
+    (set #apprun (askbool
         (prompt (select #l
             "Should the Shell command AppRun go to C:? It lists and starts the programs of the start menu."
             "Soll der Shell-Befehl AppRun nach C: kopiert werden? Er listet die Programme des Startmenüs auf und startet sie."))
         (help @askbool-help)
-        (default 1))
-    (P_COPYFILE "AppRun" "C:" (select #l "Copying AppRun to C:" "AppRun wird nach C: kopiert")))
-
-; the applets; their icons may have tooltypes of the user, so they are kept
-(if (= (exists "SYS:Tools/Applets") 0)
-    (
-        (makedir "SYS:Tools/Applets")
-        (P_ICON "Applets" "SYS:Tools")))
-(foreach "Applets" "~(#?.info)"
-    (
-        (P_COPYFILE (tackon "Applets" @each-name) "SYS:Tools/Applets"
-            (select #l "Copying the applets" "Die Applets werden kopiert"))
-        (if (= (exists (tackon "SYS:Tools/Applets" (cat @each-name ".info"))) 0)
-            (P_ICON (tackon "Applets" @each-name) "SYS:Tools/Applets"))))
-
-; the entries of the start menu
-(if (= (exists "SYS:S/Applications") 0)
-    (makedir "SYS:S/Applications"))
-(foreach "Applications" "#?.desktop"
-    (if (= (exists (tackon "SYS:S/Applications" @each-name)) 0)
-        (P_COPYFILE (tackon "Applications" @each-name) "SYS:S/Applications"
-            (select #l "Copying the entries of the start menu"
-                       "Die Einträge des Startmenüs werden kopiert"))))
-
-; the themes
-(if (= (exists "ENVARC:BenchBar") 0)
-    (makedir "ENVARC:BenchBar"))
-(if (= (exists "ENVARC:BenchBar/Themes") 0)
-    (makedir "ENVARC:BenchBar/Themes"))
-(foreach "Themes" "#?.theme"
-    (if (= (exists (tackon "ENVARC:BenchBar/Themes" @each-name)) 0)
-        (P_COPYFILE (tackon "Themes" @each-name) "ENVARC:BenchBar/Themes"
-            (select #l "Copying the themes" "Die Themes werden kopiert"))))
-(if (= (exists "ENVARC:BenchBar/Themes/Patterns") 0)
-    (makedir "ENVARC:BenchBar/Themes/Patterns"))
-(foreach "Themes/Patterns" "#?.iff"
-    (if (= (exists (tackon "ENVARC:BenchBar/Themes/Patterns" @each-name)) 0)
-        (P_COPYFILE (tackon "Themes/Patterns" @each-name) "ENVARC:BenchBar/Themes/Patterns"
-            (select #l "Copying the themes" "Die Themes werden kopiert"))))
+        (default 1))))
 
 ; catalogs: English is built in, the system language is preselected
 (set #langs
     (askoptions
         (prompt (select #l
-            "Which languages do you want? English is always included. The catalogs go to LOCALE:Catalogs."
-            "Welche Sprachen möchten Sie? Englisch ist immer dabei. Die Kataloge kommen nach LOCALE:Catalogs."))
+            "Which languages do you want? English is always included."
+            "Welche Sprachen möchten Sie? Englisch ist immer dabei."))
         (help @askoptions-help)
         (choices "Deutsch")
         (default (if (= @language "deutsch") 1 0))))
 
+; everything is known now: tell the user what goes where before the first file
+; is copied. Keep this short, the window of the Installer is small
+(message
+    (cat
+        (select #l
+            "Nothing has been copied yet. These files will be installed:\n\n"
+            "Bisher wurde nichts kopiert. Das wird installiert:\n\n")
+        (if #single
+            (cat
+                (select #l "All programs, applets, themes and catalogs:\n" "Alle Programme, Applets, Themes und Kataloge:\n")
+                #dest "\n"
+                (if (= #start 0)
+                    (select #l "Icon for the start: SYS:WBStartup\n" "Icon für den Start: SYS:WBStartup\n")
+                    ""))
+            (cat
+                "BenchBar: " #dest "\n"
+                "BenchBarPrefs: " #prefs "\n"
+                "AppDbEditor: " #tools "\n"
+                "Applets: " #applets "\n"
+                (if #apprun "AppDb, AppRun: " "AppDb: ") #cmds "\n"
+                "Themes: " #themes "\n"
+                (if (IN #langs 0)
+                    (cat (select #l "Catalogs: " "Kataloge: ") #catalogs "/deutsch\n")
+                    "")))
+        (select #l "Start menu entries: " "Startmenü-Einträge: ") "SYS:S/Applications\n"
+        (select #l
+            "\nMissing drawers are created. Start menu entries, themes and icons of applets that exist already are kept."
+            "\nFehlende Schubladen werden angelegt. Vorhandene Startmenü-Einträge, Themes und Icons der Applets bleiben erhalten.")))
+
+; makes a drawer of the package, with its icon beside it
+(procedure P_DRAWER #name #path
+    (if (= (exists #path) 0)
+        (
+            (makedir #path)
+            (P_ICON #name (pathonly #path)))))
+
+(if #single
+    (if (= (exists #dest) 0)
+        (
+            (makedir #dest)
+            (copyfiles
+                (prompt (select #l "Copying the icons" "Die Icons werden kopiert"))
+                (help @copyfiles-help)
+                (source (tackon #set "BenchBar-Drawer.info"))
+                (newname "BenchBar.info")
+                (dest (pathonly #dest))))))
+
+; whether the entries of the start menu have to name a new place
+(set #newprefs (= (exists (tackon #prefs "BenchBarPrefs")) 0))
+(set #neweditor (= (exists (tackon #tools "AppDbEditor")) 0))
+
+; the programs
+(P_COPYFILE "BenchBar" #dest (select #l "Copying BenchBar" "BenchBar wird kopiert"))
+(P_ICON "BenchBar" #dest)
+(P_COPYFILE "BenchBarPrefs" #prefs (select #l "Copying BenchBarPrefs" "BenchBarPrefs wird kopiert"))
+(P_ICON "BenchBarPrefs" #prefs)
+(P_COPYFILE "AppDb" #cmds (select #l "Copying AppDb" "AppDb wird kopiert"))
+(if #single
+    (P_ICON "AppDb" #dest))
+(P_COPYFILE "AppDbEditor" #tools (select #l "Copying AppDbEditor" "AppDbEditor wird kopiert"))
+(P_ICON "AppDbEditor" #tools)
+(if #apprun
+    (P_COPYFILE "AppRun" #cmds (select #l "Copying AppRun" "AppRun wird kopiert")))
+
+; the start of BenchBar from its own drawer
+(if (AND #single (= #start 0))
+    (
+        (P_COPYFILE "Startup/BenchBar" "SYS:WBStartup"
+            (select #l "Copying the icon for the start" "Das Icon für den Start wird kopiert"))
+        (P_ICON "Startup/BenchBar" "SYS:WBStartup")
+        (tooltype
+            (dest "SYS:WBStartup/BenchBar")
+            (setdefaulttool (tackon #dest "BenchBar"))
+            (noposition))))
+
+; the applets; their icons may have tooltypes of the user, so they are kept
+(P_DRAWER "Applets" #applets)
+(foreach "Applets" "~(#?.info)"
+    (
+        (P_COPYFILE (tackon "Applets" @each-name) #applets
+            (select #l "Copying the applets" "Die Applets werden kopiert"))
+        (if (= (exists (tackon #applets (cat @each-name ".info"))) 0)
+            (P_ICON (tackon "Applets" @each-name) #applets))))
+
+; the entries of the start menu
+(if (= (exists "SYS:S/Applications") 0)
+    (makedir "SYS:S/Applications"))
+(foreach "Applications" "#?.desktop"
+    (
+        (set #copy (= (exists (tackon "SYS:S/Applications" @each-name)) 0))
+        (if (AND (= @each-name "BenchBarPrefs.desktop") #newprefs) (set #copy 1))
+        (if (AND (= @each-name "AppDbEditor.desktop") #neweditor) (set #copy 1))
+        ; those of a single drawer are written below
+        (if (AND (AND #copy #single) (= @each-name "BenchBarPrefs.desktop")) (set #newprefs 1 #copy 0))
+        (if (AND (AND #copy #single) (= @each-name "AppDbEditor.desktop")) (set #neweditor 1 #copy 0))
+        (if #copy
+            (P_COPYFILE (tackon "Applications" @each-name) "SYS:S/Applications"
+                (select #l "Copying the entries of the start menu"
+                           "Die Einträge des Startmenüs werden kopiert")))))
+
+; the same as the files in Applications/ but for the path; mkdist.py checks this
+(if (AND #single #newprefs)
+    (textfile
+        (dest "SYS:S/Applications/BenchBarPrefs.desktop")
+        (append (cat
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=BenchBar\n"
+            "Comment=Settings of the taskbar\n"
+            "Comment[deutsch]=Einstellungen der Taskleiste\n"
+            "Exec=\"" (tackon #dest "BenchBarPrefs") "\"\n"
+            "TryExec=" (tackon #dest "BenchBarPrefs") "\n"
+            "Categories=Settings;\n"))))
+(if (AND #single #neweditor)
+    (textfile
+        (dest "SYS:S/Applications/AppDbEditor.desktop")
+        (append (cat
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=AppDbEditor\n"
+            "Comment=Edit the entries of the start menu\n"
+            "Comment[deutsch]=Einträge des Startmenüs bearbeiten\n"
+            "Exec=\"" (tackon #dest "AppDbEditor") "\"\n"
+            "TryExec=" (tackon #dest "AppDbEditor") "\n"
+            "Categories=Settings;\n"))))
+
+; the themes
+(if (= #single 0)
+    (if (= (exists "ENVARC:BenchBar") 0)
+        (makedir "ENVARC:BenchBar")))
+(if (= (exists #themes) 0)
+    (
+        (makedir #themes)
+        (if #single
+            (P_ICON "Themes" #dest))))
+(foreach "Themes" "#?.theme"
+    (if (= (exists (tackon #themes @each-name)) 0)
+        (P_COPYFILE (tackon "Themes" @each-name) #themes
+            (select #l "Copying the themes" "Die Themes werden kopiert"))))
+(set #patterns (tackon #themes "Patterns"))
+(if (= (exists #patterns) 0)
+    (makedir #patterns))
+(foreach "Themes/Patterns" "#?.iff"
+    (if (= (exists (tackon #patterns @each-name)) 0)
+        (P_COPYFILE (tackon "Themes/Patterns" @each-name) #patterns
+            (select #l "Copying the themes" "Die Themes werden kopiert"))))
+
+; the catalogs
 (if (IN #langs 0)
     (
-        (if (= (exists "LOCALE:Catalogs/deutsch") 0)
-            (makedir "LOCALE:Catalogs/deutsch"))
+        (if #single
+            (P_DRAWER "Catalogs" #catalogs))
+        (set #german (tackon #catalogs "deutsch"))
+        (if (= (exists #german) 0)
+            (makedir #german))
         (copyfiles
             (prompt (select #l "Copying the German catalogs" "Die deutschen Kataloge werden kopiert"))
             (help @copyfiles-help)
             (source "Catalogs/deutsch")
-            (dest "LOCALE:Catalogs/deutsch")
+            (dest #german)
             (pattern "#?.catalog"))))
 
 (if (= (exists "LIBS:screennotify.library" (noreq)) 0)
@@ -157,5 +319,5 @@
 
 (exit
     (select #l
-        "BenchBar has been installed. Start it with a double click, or reboot if it is in WBStartup. If an older version is running, end it before. Applets like NetStatus are switched on in BenchBarPrefs."
-        "BenchBar ist installiert. Starten Sie es mit einem Doppelklick, oder starten Sie den Rechner neu, wenn es in WBStartup liegt. Eine laufende ältere Version bitte vorher beenden. Applets wie NetStatus schalten Sie in BenchBarPrefs ein."))
+        "BenchBar has been installed. Start it with a double click, or reboot if it is to start with the Workbench. If an older version is running, end it before. Applets like NetStatus are switched on in BenchBarPrefs."
+        "BenchBar ist installiert. Starten Sie es mit einem Doppelklick, oder starten Sie den Rechner neu, wenn es mit der Workbench starten soll. Eine laufende ältere Version bitte vorher beenden. Applets wie NetStatus schalten Sie in BenchBarPrefs ein."))

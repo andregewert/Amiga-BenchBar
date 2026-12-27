@@ -46,10 +46,21 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 
 ## Installation
 
-The script `Install` in the archive copies BenchBar to `SYS:WBStartup` or a drawer of your choice,
-BenchBarPrefs to `SYS:Prefs`, AppDb to `C:`, AppDbEditor to `SYS:Tools` and the entries of the start menu to
-`SYS:S/Applications`, the applets to `SYS:Tools/Applets`, and if wanted AppRun to `C:`.
-The themes go to `ENVARC:BenchBar/Themes`. Existing entries and themes are kept.
+The script `Install` in the archive knows two kinds of installation and shows what goes where before it copies:
+
+| Part | spread over the system | everything in one drawer |
+|---|---|---|
+| BenchBar | `SYS:WBStartup` or a drawer of your choice | drawer `BenchBar` |
+| BenchBarPrefs | `SYS:Prefs` | the same |
+| AppDbEditor | `SYS:Tools` | the same |
+| AppDb, if wanted AppRun | `C:` | the same |
+| Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
+| Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
+| Catalogs | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
+| Entries of the start menu | `SYS:S/Applications` | `SYS:S/Applications` |
+
+With one drawer, only an icon goes to `SYS:WBStartup` for the automatic start; the settings are always in
+`ENVARC:BenchBar`. Existing entries and themes are kept.
 
 ## Usage
 
@@ -88,7 +99,7 @@ Interval=250
 | `MenuIcons` | icons in the start menu | `theme` (`yes`) |
 | `ButtonWidth` | largest width of a window button in characters (4–80) | `theme` (`20`) |
 | `Font` | font with height, e.g. `helvetica.font/13`; empty: the font of the screen | `theme` (empty) |
-| `Theme` | look: name of a file in `ENVARC:BenchBar/Themes` or its path, see [Themes](#themes); empty: the colours of the screen | empty |
+| `Theme` | look: name of a file in the drawer `Themes` beside BenchBar or in `ENVARC:BenchBar/Themes`, or its path, see [Themes](#themes); empty: the colours of the screen | empty |
 | `Clock` | clock at the right end of the bar | `yes` |
 | `ClockDate` | date in the clock | `no` |
 | `MenuKey` | key that opens and closes the start menu, written as for commodities (e.g. `lcommand space`); empty: none | `ctrl esc` |
@@ -112,7 +123,7 @@ area, icons in the start menu and the font. That counts wherever BenchBarPrefs s
 in the file, the default); the table has the value for themes that suggest nothing in brackets.
 `Classic95`, `Midnight`, `Lagoon`, `Weave`, `Glass` and `Dock` (large icons in the middle of the screen) come along.
 
-For a theme of your own copy `Example.theme` in `ENVARC:BenchBar/Themes`: it describes all keys. A single
+For a theme of your own copy `Example.theme` in the drawer of the themes: it describes all keys. A single
 line is enough, everything else stays as it is without a theme:
 
 ```

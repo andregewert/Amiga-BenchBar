@@ -21,7 +21,7 @@ LDFLAGS := $(CPU) -noixemul -Wl,-u,___stkinit
 
 # portable modules (also in the host test) and the Amiga ones
 CORE    := winlist layout startmenu appmatch image settings calendar recent motifs tray applets theme
-AMIGA   := main windows draw pattern tint backdrop menu popup context clock calwin tip system icons prefsfile themefile recentfile commodity wbnotify server rexx
+AMIGA   := main windows draw pattern tint backdrop menu popup context clock calwin tip system icons prefsfile themefile themepath recentfile commodity wbnotify server rexx
 OBJS    := $(addprefix $(B)/bar/,$(addsuffix .o,$(CORE) $(AMIGA) natsort locale timeformat datetext appdb_client))
 
 # the same for AppDb
@@ -45,7 +45,7 @@ CKOBJS  := $(addprefix $(B)/clocks/,applet.o colour.o faces.o locale.o timeforma
 SMOBJS  := $(addprefix $(B)/sysmeter/,main.o applet.o colour.o cpuload.o meter.o locale.o benchbar_client.o)
 
 # the preferences program
-PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o finder.o settings.o applets.o prefsfile.o natsort.o locale.o)
+PFOBJS  := $(addprefix $(B)/prefs/,main.o save.o finder.o settings.o applets.o prefsfile.o themepath.o natsort.o locale.o)
 
 HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/src/*.h appdb/editor/*.h appdb/shell/*.h appdb/include/*.h api/*.h applets/*/*.h) $(DEVKIT)/src/natsort.h \
            src/messages.h appdb/src/messages.h appdb/editor/messages.h appdb/shell/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h applets/sysmeter/messages.h
@@ -342,7 +342,7 @@ $(eval $(call DOXYGEN_DOCS,docs-apprun,AppRun,0.1,appdb/shell,$(B)/docs-apprun))
 $(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,0.1,applets/netstatus applets/common,$(B)/docs-netstatus))
 $(eval $(call DOXYGEN_DOCS,docs-clocks,PolarClock and BinaryClock,0.1,applets/clocks applets/common,$(B)/docs-clocks))
 $(eval $(call DOXYGEN_DOCS,docs-sysmeter,SysMeter,0.1,applets/sysmeter applets/common,$(B)/docs-sysmeter))
-$(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h src/applets.h,$(B)/docs-prefs))
+$(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h src/applets.h src/themepath.h,$(B)/docs-prefs))
 
 # reference for developers, for the archive (its files are together in one
 # drawer there, so the paths are left out)

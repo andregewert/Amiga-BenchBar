@@ -9,9 +9,6 @@
 
 #include "theme.h"
 
-#define THEME_DRAWER "ENVARC:BenchBar/Themes/"  /**< where themes are looked for by their name */
-#define THEME_SUFFIX ".theme"                   /**< end of the names, may be left out */
-
 /** @brief Prepare watching. */
 void themefile_open(void);
 
@@ -30,7 +27,7 @@ ULONG themefile_signal(void);
  * The paths of its pictures are relative to the drawer of the file and are
  * completed here.
  *
- * @param name The setting: a name in #THEME_DRAWER or a path; "" for none.
+ * @param name The setting: a name or a path, see themepath.h; "" for none.
  * @param[in,out] t The theme in use. Without a file it becomes the look
  *                  without a theme; if the file cannot be read now, it stays.
  * @return TRUE if it is another one now.

@@ -11,12 +11,11 @@
 
 #include <proto/dos.h>
 #include <proto/exec.h>
-#include <proto/utility.h>
 
 #include <string.h>
 
-#include "settings.h"
 #include "themefile.h"
+#include "themepath.h"
 
 #define FILE_MAX 8192   /**< a longer file is cut */
 
@@ -25,7 +24,7 @@ static BOOL notifying;              /**< whether it is active */
 static BYTE notify_bit = -1;        /**< signal for changes */
 
 /** Path of the watched file, belongs to notify. */
-static char watched[sizeof THEME_DRAWER + THEME_SIZE + sizeof THEME_SUFFIX];
+static char watched[THEMEPATH_SIZE];
 
 void themefile_open(void)
 {
@@ -71,23 +70,6 @@ static void watch(const char *path)
 }
 
 /**
- * @brief Make the path of a theme.
- * @param name The setting.
- * @param[out] path The path, as large as watched.
- */
-static void find_path(const char *name, char *path)
-{
-    static const char suffix[] = THEME_SUFFIX;
-    int len;
-
-    path[0] = 0;
-    if (!strchr(name, ':') && !strchr(name, '/')) strcpy(path, THEME_DRAWER);
-    strcat(path, name);
-    len = strlen(path) - (sizeof suffix - 1);
-    if (len < 0 || Stricmp((STRPTR)path + len, (STRPTR)suffix)) strcat(path, suffix);
-}
-
-/**
  * @brief Complete the path of a picture that is relative to the theme.
  * @param theme Path of the theme.
  * @param[in,out] picture The path; becomes "" if it is too long.
@@ -115,7 +97,7 @@ BOOL themefile_read(const char *name, Theme *t)
     LONG len = 0;
 
     if (*name) {
-        find_path(name, path);
+        themepath_find(name, path);
         watch(path);                /* before reading: no change is missed */
         file = Open((STRPTR)path, MODE_OLDFILE);
         if (!file && IoErr() != ERROR_OBJECT_NOT_FOUND && IoErr() != ERROR_DIR_NOT_FOUND &&

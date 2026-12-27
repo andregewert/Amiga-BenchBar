@@ -11,7 +11,7 @@
 # complete set of every style in Icons/<Style>/. Then packs it with lha. The
 # common parts come from amiga-devkit/tools/distlib.py. Run "make dist".
 
-import os, shutil, sys
+import os, re, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from icons import ROOT, WBDRAWER, WBTOOL, WBPROJECT  # noqa: E402  (registers the motifs)
@@ -33,7 +33,24 @@ CLOCK_TOOLTYPES = ('DONOTWAIT', '(CLICK=SYS:Prefs/Time)', '(HOURCOLOR=#FFD040)',
                    '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)')
 
 
+def check_installer():
+    """ the installer writes the desktop files of the two programs itself if
+        everything goes into one drawer: compare them with the real ones  """
+    with open(os.path.join(ROOT, 'package', 'Install'), encoding='latin-1') as f:
+        script = f.read()
+    for name, path in (('BenchBarPrefs', 'prefs'), ('AppDbEditor', os.path.join('appdb', 'editor'))):
+        block = script[script.index('(dest "SYS:S/Applications/%s.desktop")' % name):]
+        block = block[:block.index('))))')]
+        block = re.sub(r'\(tackon #dest "(.*?)"\)', r'"DIR/\1"', block[block.index('(cat'):])
+        text = ''.join(re.findall(r'"((?:\\.|[^"\\])*)"', block)).replace('\\n', '\n').replace('\\"', '')
+        with open(os.path.join(ROOT, path, name + '.desktop'), encoding='latin-1') as f:
+            real = re.sub(r'(?m)^((?:Try)?Exec=).*/', r'\1DIR/', f.read())
+        if text != real:
+            sys.exit('package/Install: %s.desktop differs:\n%s---\n%s' % (name, text, real))
+
+
 def main():
+    check_installer()
     b = lambda *p: os.path.join(ROOT, *p)
     shutil.rmtree(DIST, ignore_errors=True)
     os.makedirs(PKG)
@@ -55,6 +72,8 @@ def main():
     copytree(b('themes'), os.path.join(PKG, 'Themes'))
     copy(b('package', NAME + '.readme'), os.path.join(PKG, NAME + '.readme'))
     copy(b('package', 'Install'), os.path.join(PKG, 'Install'))
+    # starts BenchBar from WBStartup if everything is in one drawer
+    copy(b('package', 'Startup'), os.path.join(PKG, 'Startup', NAME))
     copy(b('LICENSE'), os.path.join(PKG, 'LICENSE'))
     for name in ('README.md', 'README.de.md'):
         latin1_copy(b(name), os.path.join(PKG, 'Docs', name))
@@ -78,6 +97,8 @@ def main():
               dict(default_tool='Installer', tooltypes=('APPNAME=BenchBar', 'MINUSER=AVERAGE'))),
              # DONOTWAIT: in WBStartup the Workbench must not wait for its end
              ('BenchBar', 'benchbar', WBTOOL, dict(stack=32768, tooltypes=('DONOTWAIT',))),
+             ('Startup/BenchBar', 'benchbar', WBPROJECT,
+              dict(default_tool='BenchBar', stack=32768, tooltypes=('DONOTWAIT',))),
              ('AppDb', 'appdb', WBTOOL, dict(stack=16384, tooltypes=('DONOTWAIT',))),
              ('AppDbEditor', 'editor', WBTOOL, dict(stack=32768)),
              ('Applets/NetStatus', 'netstatus', WBTOOL,

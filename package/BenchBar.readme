@@ -46,9 +46,10 @@ from SYS:S/Applications. Entries for programs of AmigaOS 3.2 are included.
 Other programs and ARexx scripts can use AppDb, too, and the Shell command
 AppRun lists and starts the applications.
 
-Installation: start the script Install. To try BenchBar without installing
-it, copy the files of Applications/ to SYS:S/Applications and start it from
-its drawer.
+Installation: start the script Install. It spreads the files over the
+system or puts everything into one drawer, as you like. To try BenchBar
+without installing it, copy the files of Applications/ to
+SYS:S/Applications and start it from its drawer.
 
 Recommended: screennotify.library 1.0 by Stefan Becker (Aminet,
 ScreenNotify). Without it a running BenchBar keeps the Workbench screen
@@ -108,7 +109,8 @@ AmigaOS 3.2 liegen bei. Auch andere Programme und ARexx-Skripte können
 AppDb benutzen, und der Shell-Befehl AppRun listet die Programme auf und
 startet sie.
 
-Installation: das Skript Install starten. Zum Ausprobieren ohne
+Installation: das Skript Install starten. Es verteilt die Dateien im System
+oder legt alles in eine Schublade, ganz nach Wunsch. Zum Ausprobieren ohne
 Installation die Dateien aus Applications/ nach SYS:S/Applications kopieren
 und BenchBar aus seiner Schublade starten.
 

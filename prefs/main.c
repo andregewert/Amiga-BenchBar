@@ -56,7 +56,7 @@
 #include "prefsfile.h"
 #include "save.h"
 #include "settings.h"
-#include "themefile.h"
+#include "themepath.h"
 
 #define APPNAME      "BenchBarPrefs"        /**< name of the program */
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
@@ -609,15 +609,14 @@ static Object *font_field(const char *setting)
 
 /**
  * @brief Make the gadget for choosing the theme.
- * @param setting The setting: a name in THEME_DRAWER or a path.
+ * @param setting The setting: a name or a path, see themepath.h.
  * @return The gadget or NULL.
  */
 static Object *theme_field(const char *setting)
 {
-    static char path[sizeof THEME_DRAWER + THEME_SIZE];
+    static char path[THEMEPATH_SIZE];
 
-    path[0] = 0;
-    if (!strchr(setting, ':') && !strchr(setting, '/')) strcpy(path, THEME_DRAWER);
+    themepath_drawer(setting, path);
     strcat(path, setting);
     return NewObject(GETFILE_GetClass(), NULL,
         GA_ID, ID_THEME,
@@ -884,7 +883,7 @@ static void get_font(char *out)
 /**
  * @brief Get the setting for the theme.
  *
- * Themes in the usual drawer are kept by their name.
+ * A theme that is found by its name is kept by it.
  *
  * @param[out] out The setting, room for #THEME_SIZE characters; "" for none,
  *                 also if only a drawer was chosen or the path is too long.
@@ -892,12 +891,14 @@ static void get_font(char *out)
 static void get_theme(char *out)
 {
     const char *path = (const char *)get(theme, GETFILE_FullFile);
-    int drawer = sizeof THEME_DRAWER - 1, len;
+    char drawer[THEMEPATH_SIZE];
+    int len;
 
     *out = 0;
     if (!get(theme_kind, CHOOSER_Selected) || !path) return;
-    if (!Strnicmp((STRPTR)path, (STRPTR)THEME_DRAWER, drawer) && !strchr(path + drawer, '/'))
-        path += drawer;
+    themepath_drawer((const char *)FilePart((STRPTR)path), drawer);
+    len = strlen(drawer);
+    if (!Strnicmp((STRPTR)path, (STRPTR)drawer, len) && !strchr(path + len, '/')) path += len;
     len = strlen(path);
     if (len >= THEME_SIZE || !len || path[len - 1] == ':' || path[len - 1] == '/') return;
     strcpy(out, path);
