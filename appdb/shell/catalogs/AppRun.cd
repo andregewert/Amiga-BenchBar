@@ -33,3 +33,15 @@ MSG_NOPROGRAM (//)
 ; the names of the categories follow, one per line
 MSG_NOCATEGORY (//)
 There is no category "%s". These are possible:
+;
+; AppRun UNREGISTER, %s is the name of the desktop file
+MSG_DELETED (//)
+"%s" was deleted.
+;
+; %s is what the user has typed
+MSG_NOENTRY (//)
+There is no entry for "%s".
+;
+; the names of the desktop files follow, one per line
+MSG_SEVERAL (//)
+Several entries fit "%s", nothing was deleted:

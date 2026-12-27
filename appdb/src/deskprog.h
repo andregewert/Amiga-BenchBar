@@ -64,6 +64,28 @@ BOOL deskprog_has_icon(const char *path);
 BOOL deskprog_starts(const char *command, BPTR lock, const char *file);
 
 /**
+ * @brief Called for each desktop file by deskprog_scan().
+ * @param file Name of the file.
+ * @param text Its text, "" if it cannot be read.
+ * @param data The caller's data.
+ * @return FALSE to stop.
+ */
+typedef BOOL (*DeskprogUse)(const char *file, const char *text, void *data);
+
+/**
+ * @brief Read all desktop files of the current directory.
+ *
+ * There are no requesters for missing volumes meanwhile. The function must not
+ * change the directory.
+ *
+ * @param text Buffer for #DESKIO_MAX characters and NUL.
+ * @param use Called for each file.
+ * @param data Passed on to it.
+ * @return 0 or the DOS error code.
+ */
+LONG deskprog_scan(char *text, DeskprogUse use, void *data);
+
+/**
  * @brief Find the desktop file for a program.
  * @param path Path of the program.
  * @param text Buffer for #DESKIO_MAX characters and NUL.

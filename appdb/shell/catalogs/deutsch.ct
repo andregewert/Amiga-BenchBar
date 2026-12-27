@@ -28,3 +28,12 @@ MSG_NOPROGRAM
 ;
 MSG_NOCATEGORY
 Es gibt keine Kategorie "%s". Möglich sind:
+;
+MSG_DELETED
+"%s" wurde gelöscht.
+;
+MSG_NOENTRY
+Es gibt keinen Eintrag für "%s".
+;
+MSG_SEVERAL
+Mehrere Einträge passen zu "%s", nichts wurde gelöscht:

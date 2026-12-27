@@ -41,7 +41,7 @@ In Entwicklung.
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs, als Baum nach Kategorien
-- **AppRun**: Shell-Befehl zum Auflisten, Starten und Eintragen von Programmen
+- **AppRun**: Shell-Befehl zum Auflisten und Starten von Programmen, legt Einträge an und löscht sie
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
   **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren
@@ -210,10 +210,11 @@ am Ende einer Installation:
 | `AppRun REGISTER <Pfad>` | nimmt ein Programm oder ein Projekt mit Icon ins Startmenü auf, sofern es noch keinen Eintrag hat; Name ist der Dateiname, Kategorie „Sonstige“ |
 | `AppRun REGISTER <Pfad> NAME <Name> CATEGORY Office` | dasselbe mit Name und Kategorie; möglich sind `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` und `Other`, auch die Namen im englischen Startmenü wie `Internet` |
 | `AppRun REGISTER <Pfad> REPLACE` | legt einen vorhandenen Eintrag neu an, alles andere in seiner Datei geht verloren |
+| `AppRun UNREGISTER <Name>` | löscht einen Eintrag, das Programm selbst bleibt; `<Name>` wie oben oder der Pfad des Programms. Passen mehrere Einträge, werden sie nur aufgelistet |
 | `AppRun RESCAN` | Dateien neu einlesen |
 
 AppDb wird bei Bedarf gestartet, mit `NOSTART` nicht. Rückgabecodes: 0 bei Erfolg, 5 wenn es kein
-solches Programm gibt oder `REGISTER` einen Eintrag vorfindet, 10 bei anderen Fehlern.
+solches Programm bzw. keinen Eintrag gibt oder `REGISTER` einen vorfindet, 10 bei anderen Fehlern.
 
 Skripte erreichen AppDb über den ARexx-Port `APPDB` mit `LIST [Stem]`, `LAUNCH <Name>`, `RESCAN` und
 `QUIT`. `<Name>` ist der Name der Datei ohne `.desktop`:

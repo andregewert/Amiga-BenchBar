@@ -40,7 +40,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu, as a tree of categories
-- **AppRun**: Shell command that lists, starts and registers programs
+- **AppRun**: Shell command that lists and starts programs, adds and deletes their entries
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
   **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks
@@ -206,10 +206,11 @@ at the end of an installation:
 | `AppRun REGISTER <path>` | adds a program or a project with an icon to the start menu, if it has no entry yet; its name is that of the file, its category "Other" |
 | `AppRun REGISTER <path> NAME <name> CATEGORY Office` | the same with a name and a category; possible are `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` and `Other`, also the names in the English start menu like `Internet` |
 | `AppRun REGISTER <path> REPLACE` | makes an entry that exists anew, everything else in its file is lost |
+| `AppRun UNREGISTER <name>` | deletes an entry, the program itself stays; `<name>` as above or the path of the program. If several entries fit, they are only listed |
 | `AppRun RESCAN` | read the files again |
 
 AppDb is started if necessary, but not with `NOSTART`. Return codes: 0 for success, 5 if there is no
-such program or `REGISTER` finds an entry, 10 for other errors.
+such program or entry or `REGISTER` finds one, 10 for other errors.
 
 Scripts reach AppDb through the ARexx port `APPDB` with `LIST [stem]`, `LAUNCH <name>`, `RESCAN` and
 `QUIT`. `<name>` is the name of the file without `.desktop`:

@@ -100,39 +100,73 @@ BOOL deskprog_starts(const char *command, BPTR lock, const char *file)
     return same == LOCK_SAME;
 }
 
-LONG deskprog_find(const char *path, char *text, char *file)
+LONG deskprog_scan(char *text, DeskprogUse use, void *data)
 {
-    static char command[MAX_VALUE];
     struct Process *self = (struct Process *)FindTask(NULL);
     APTR old_window = self->pr_WindowPtr;
     struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
-    BPTR program = Lock((STRPTR)path, ACCESS_READ), drawer = 0;
+    BPTR drawer = 0;
+    BOOL more = TRUE;
     LONG error = 0;
 
-    *file = 0;
-    /* an entry may name a volume that is not there: no requesters */
     self->pr_WindowPtr = (APTR)-1;
     if (!fib) {
         error = ERROR_NO_FREE_STORE;
-    } else if (!program || !(drawer = Lock((STRPTR)"", ACCESS_READ)) || !Examine(drawer, fib)) {
+    } else if (!(drawer = Lock((STRPTR)"", ACCESS_READ)) || !Examine(drawer, fib)) {
         error = IoErr();
     } else {
-        while (!*file && ExNext(drawer, fib)) {
+        while (more && ExNext(drawer, fib)) {
             const char *name = (const char *)fib->fib_FileName;
             LONG len = strlen(name), suffix = strlen(SUFFIX);
 
             if (fib->fib_DirEntryType >= 0 || len <= suffix || len >= DESKPROG_FILE ||
-                latin1_icmp(name + len - suffix, SUFFIX) || deskio_load(name, text))
+                latin1_icmp(name + len - suffix, SUFFIX))
                 continue;
-            deskfile_get(text, "Exec", command, sizeof command);
-            if (deskprog_starts(command, program, (const char *)FilePart((STRPTR)path))) strcpy(file, name);
+            if (deskio_load(name, text)) *text = 0;
+            more = use(name, text, data);
         }
-        if (!*file && IoErr() != ERROR_NO_MORE_ENTRIES) error = IoErr();
+        if (more && IoErr() != ERROR_NO_MORE_ENTRIES) error = IoErr();
     }
     if (drawer) UnLock(drawer);
-    if (program) UnLock(program);
     self->pr_WindowPtr = old_window;
     if (fib) FreeDosObject(DOS_FIB, fib);
+    return error;
+}
+
+/** What deskprog_find() looks for. */
+typedef struct Wanted {
+    BPTR lock;          /**< the program */
+    const char *name;   /**< its name without path */
+    char *file;         /**< the desktop file */
+} Wanted;
+
+/**
+ * @brief Test whether a desktop file starts the wanted program, a DeskprogUse.
+ * @param file Name of the file.
+ * @param text Its text.
+ * @param data The Wanted.
+ * @return FALSE if it does.
+ */
+static BOOL compare(const char *file, const char *text, void *data)
+{
+    static char command[MAX_VALUE];
+    const Wanted *w = data;
+
+    deskfile_get(text, "Exec", command, sizeof command);
+    if (!deskprog_starts(command, w->lock, w->name)) return TRUE;
+    strcpy(w->file, file);
+    return FALSE;
+}
+
+LONG deskprog_find(const char *path, char *text, char *file)
+{
+    Wanted w = { Lock((STRPTR)path, ACCESS_READ), (const char *)FilePart((STRPTR)path), file };
+    LONG error;
+
+    *file = 0;
+    if (!w.lock) return IoErr();
+    error = deskprog_scan(text, compare, &w);
+    UnLock(w.lock);
     return error;
 }
 
