@@ -70,6 +70,20 @@ void appdb_release(const AppList *list);
 LONG appdb_launch(const char *id);
 
 /**
+ * @brief Start an application with files, e.g. for icons dropped on it.
+ *
+ * Started from the Workbench it gets them like icons that were selected
+ * together with its own, otherwise as arguments behind those of its command.
+ * Nobody can tell whether the application knows what to do with them.
+ *
+ * @param id Its AppEntry.id.
+ * @param files Full paths of files, drawers or volumes; they are copied.
+ * @param count Their number; with 0 the same as appdb_launch().
+ * @return An APPDB_... result.
+ */
+LONG appdb_open(const char *id, const char *const *files, ULONG count);
+
+/**
  * @brief Move an application in the quick launch area, add or remove it.
  *
  * Changes the desktop files and waits for that. The new list comes a moment
@@ -124,7 +138,8 @@ enum AppDbCommand {
     APPDB_LAUNCH,       /**< start the application id */
     APPDB_RESCAN,       /**< read the drawer again */
     APPDB_QUIT,         /**< quit */
-    APPDB_QUICK         /**< change the quick launch area */
+    APPDB_QUICK,        /**< change the quick launch area */
+    APPDB_OPEN          /**< start the application id with files */
 };
 
 /** Message to AppDb. */
@@ -134,9 +149,11 @@ struct AppDbMessage {
     LONG result;            /**< APPDB_... */
     struct Task *task;      /**< the client */
     ULONG signals;          /**< signal mask of the subscription */
-    const char *id;         /**< #APPDB_LAUNCH, #APPDB_QUICK: the application */
+    const char *id;         /**< #APPDB_LAUNCH, #APPDB_OPEN, #APPDB_QUICK: the application */
     const AppList *list;    /**< #APPDB_GET: the answer */
     ULONG place;            /**< #APPDB_QUICK: the new place */
+    const char *const *files;   /**< #APPDB_OPEN: the paths */
+    ULONG nfiles;           /**< #APPDB_OPEN: their number */
 };
 
 /** Block that holds a list, from AllocVec(). */

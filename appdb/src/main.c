@@ -117,15 +117,17 @@ static void rescan(void)
 /**
  * @brief Start an application of the current list.
  * @param id Its name, without case like all names of files.
+ * @param files Paths of files for it.
+ * @param nfiles Their number.
  * @return An APPDB_... result.
  */
-static LONG launch(const char *id)
+static LONG launch(const char *id, const char *const *files, ULONG nfiles)
 {
     ULONG i;
 
     for (i = 0; i < apps->count; i++) {
         if (!latin1_icmp(apps->entry[i].id, id))
-            return launch_start(apps, &apps->entry[i]) ? APPDB_OK : APPDB_NOMEM;
+            return launch_start(apps, &apps->entry[i], files, nfiles) ? APPDB_OK : APPDB_NOMEM;
     }
     return APPDB_NOTFOUND;
 }
@@ -155,7 +157,8 @@ static BOOL serve(void)
             m->list = apps;
             break;
         case APPDB_UNSUBSCRIBE: subscribe(m->task, 0); break;
-        case APPDB_LAUNCH: m->result = launch(m->id); break;
+        case APPDB_LAUNCH: m->result = launch(m->id, NULL, 0); break;
+        case APPDB_OPEN: m->result = launch(m->id, m->files, m->nfiles); break;
         case APPDB_QUIT: go_on = FALSE; break;
         case APPDB_QUICK:
             m->result = quick_set(drawer, apps, m->id, m->place);
@@ -187,7 +190,7 @@ static BOOL serve_rexx(void)
             rexx_reply_list(apps, arg);
             break;
         case REXX_LAUNCH:
-            result = launch(arg);
+            result = launch(arg, NULL, 0);
             rexx_reply(result == APPDB_OK ? RETURN_OK :
                        result == APPDB_NOTFOUND ? RETURN_WARN : RETURN_ERROR);
             break;

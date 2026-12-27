@@ -20,6 +20,8 @@ In Entwicklung.
 - Rechtsklick auf ein Programm im Startmenü: starten, bearbeiten, zum Schnellstart hinzufügen
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Zuletzt benutzte Programme oben im Startmenü (abschaltbar)
+- Icons der Workbench auf den Schnellstart ziehen: Das Programm startet mit diesen Dateien, sofern es
+  Dateien annimmt; auf einen Fensterknopf gezogen, kommt das Fenster nach vorn
 - Schnellstart: Icons neben dem Startknopf für häufig benutzte Programme, ausgewählt im AppDbEditor;
   Rechtsklick auf ein Icon zum Verschieben, Bearbeiten und Entfernen
 - Uhr, auf Wunsch mit Datum, im Format der Locale-Voreinstellungen; ein Klick darauf öffnet einen

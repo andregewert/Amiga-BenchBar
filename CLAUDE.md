@@ -77,6 +77,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `prefs/finder.c/.h` | sucht die vorhandenen Applets |
 | `src/server.c/.h` | Port der Schnittstelle: Nachrichten beantworten, Programme erkennen, die ohne Abmeldung geendet haben |
 | `src/rexx.c/.h` | ARexx-Port `BENCHBAR` der Leiste, Befehle in `api/benchbar_rexx.h`; Symbole von Skripten haben keine Task (`client == NULL`) |
+| `src/drops.c/.h` | Icons der Workbench auf der Leiste ablegen (AppWindow, Zonen); im Header, was die Workbench während des Ziehens sperrt. Ausgewertet in `handle_drops()` in `main.c`, Start mit Dateien über `appdb_open()` |
 | `src/wbnotify.c/.h` | Schließen/Öffnen der Workbench über `screennotify.library` (optional); Reihenfolge von Schließen, Öffnen und Antworten im Header, sonst Deadlock |
 | `src/main.c` | Start, zweiter Start beendet, Fenster, Timer-Abfrage, Mausklicks |
 | `test/hosttest.c`, `appdb/test/*.c` | Host-Tests (ASan/UBSan) der portablen Module |

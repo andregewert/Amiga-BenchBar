@@ -260,6 +260,15 @@ static void put_argument(Out *o, const char *arg)
     if (quote) put(o, '"');
 }
 
+int desktop_append(char *command, int size, const char *arg)
+{
+    Out o = { command, size, 0, 0 };
+
+    o.len = strlen(command);
+    put_argument(&o, arg);
+    return !o.full;
+}
+
 DesktopError desktop_exec(const char *exec, const char *name, char *program, char *command,
                           int size, int *nargs)
 {

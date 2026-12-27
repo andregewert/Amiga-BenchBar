@@ -17,6 +17,8 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Search in the start menu: just start typing; it finds applications of all categories, Return starts
   the first one; Shift with cursor left or right deletes the text on that side of the cursor
 - Right click on a program in the start menu: start it, edit it, add it to the quick launch area
+- Drop icons of the Workbench on a quick launch icon: the program starts with these files, if it accepts
+  any; dropped on a window button they bring the window to the front
 - Also in the start menu: run a command (window of the Workbench), settings, restart
 - Recently used programs at the top of the start menu (can be switched off)
 - Quick launch: icons beside the start button for programs you often use, chosen in AppDbEditor;

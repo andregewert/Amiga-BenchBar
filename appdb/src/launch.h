@@ -23,9 +23,12 @@
  *
  * @param list The list of the application; gets one more user until the start is done.
  * @param app The application.
+ * @param files Full paths of files for it, see appdb_open(); they are copied.
+ * @param nfiles Their number.
  * @return FALSE if the process could not be made.
  */
-BOOL launch_start(const AppList *list, const AppEntry *app);
+BOOL launch_start(const AppList *list, const AppEntry *app, const char *const *files,
+                  ULONG nfiles);
 
 /** @brief Wait until no such process is running, before AppDb quits. */
 void launch_wait(void);

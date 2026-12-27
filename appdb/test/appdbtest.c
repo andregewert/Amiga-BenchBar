@@ -115,8 +115,11 @@ static void check_exec(const char *exec, const char *program, const char *comman
 /** @brief Quotes, field codes and limits of Exec. */
 static void test_exec(void)
 {
-    char longer[600];
+    char longer[600], line[24] = "ed a";
 
+    CHECK(desktop_append(line, sizeof line, "Work:x") && !strcmp(line, "ed a Work:x"));
+    CHECK(desktop_append(line, sizeof line, "RAM:b *c") && !strcmp(line, "ed a Work:x \"RAM:b **c\""));
+    CHECK(!desktop_append(line, sizeof line, "d"));
     check_exec("SYS:Utilities/Clock", "SYS:Utilities/Clock", "SYS:Utilities/Clock", 0);
     check_exec("  ed  a   b ", "ed", "ed a b", 2);
     check_exec("\"Work:My Prog/Ed\" \"a b\"", "Work:My Prog/Ed", "\"Work:My Prog/Ed\" \"a b\"", 2 - 1);

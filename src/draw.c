@@ -457,6 +457,8 @@ void draw_exit(Canvas *c)
         WaitBlit();
         FreeBitMap(c->bitmap);
     }
+    if (c->pressed) FreeBitMap(c->pressed);
+    c->pressed = NULL;
     for (e = 0; e < EL_COUNT; e++) pattern_free(&c->tint[e]);
     pattern_free(&c->bar_pattern);
     pattern_free(&c->menu_pattern);
@@ -836,12 +838,55 @@ static void draw_window_button(Canvas *c, const Box *b, const WinEntry *entry, c
                  entry->title, e, FALSE, down);
 }
 
+/**
+ * @brief Draw the icon of a quick launch button.
+ * @param c The canvas.
+ * @param rp Where to draw.
+ * @param b The button.
+ * @param app The application.
+ * @param down Whether it is pressed.
+ */
+static void draw_quick(const Canvas *c, struct RastPort *rp, const Box *b, int app, BOOL down)
+{
+    int size = c->theme.bar_icon;
+
+    icons_draw(rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size, app,
+               icon_back(c, EL_BAR));
+}
+
+void draw_pressed(Canvas *c, const Layout *l, const BarState *s)
+{
+    int n = l->quick_count, width = n ? l->quick[n - 1].x + l->quick[n - 1].w : 0, i;
+    struct RastPort rp;
+
+    if (n == c->pressed_count && !memcmp(c->pressed_box, l->quick, n * sizeof(Box))) return;
+    if (width > c->pressed_width) {
+        if (c->pressed) {
+            WaitBlit();
+            FreeBitMap(c->pressed);
+        }
+        c->pressed = AllocBitMap(width, c->height, GetBitMapAttr(c->bitmap, BMA_DEPTH), BMF_MINPLANES,
+                                 c->bitmap);
+        c->pressed_width = c->pressed ? width : 0;
+    }
+    if (!c->pressed) return;
+    c->pressed_count = n;
+    memcpy(c->pressed_box, l->quick, n * sizeof(Box));
+    InitRastPort(&rp);
+    rp.BitMap = c->pressed;
+    c->ground = NULL;
+    for (i = 0; i < n; i++) {
+        draw_box(c, &rp, &l->quick[i], EL_BAR, TRUE);
+        draw_quick(c, &rp, &l->quick[i], s->quick[i], TRUE);
+    }
+}
+
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 {
     static Argb window[MOTIF_SIZE * MOTIF_SIZE];    /* for symbols without a picture */
     const LONG *pen = c->pen[EL_BAR];
     BOOL down = s->menu || s->pressed == LAYOUT_START;
-    int size = c->theme.bar_icon, i;
+    int i;
     Box all = { 0, 0, c->width, c->height };
 
     c->ground = NULL;
@@ -867,12 +912,9 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 
     /* no frames, only a pressed one has one; a groove at the end */
     for (i = 0; i < l->quick_count; i++) {
-        const Box *b = &l->quick[i];
-
         down = s->pressed == LAYOUT_QUICK - i;
-        if (down) draw_box(c, &c->rp, b, EL_BAR, TRUE);
-        icons_draw(&c->rp, b->x + (b->w - size) / 2 + down, b->y + (b->h - size) / 2 + down, size,
-                   s->quick[i], icon_back(c, EL_BAR));
+        if (down) draw_box(c, &c->rp, &l->quick[i], EL_BAR, TRUE);
+        draw_quick(c, &c->rp, &l->quick[i], s->quick[i], down);
     }
     if (i > 0) {
         const Box *b = &l->quick[i - 1];

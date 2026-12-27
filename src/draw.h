@@ -48,6 +48,10 @@ typedef struct Canvas {
     BOOL dither;                /**< whether the active button has a pattern, for want of a colour */
     struct BitMap *bitmap;      /**< the off-screen bitmap */
     struct RastPort rp;         /**< draws into the bitmap */
+    struct BitMap *pressed;     /**< the quick launch buttons pressed, at the same place, or NULL */
+    int pressed_width;          /**< width of that bitmap */
+    int pressed_count;          /**< number of buttons in it, -1: to be drawn again */
+    Box pressed_box[QUICK_MAX]; /**< where they are */
     int width;                  /**< width of the bar; at first that of the screen, the caller may reduce it */
     int height;                 /**< height of the bar, from the font */
     int button_height;          /**< height of the buttons */
@@ -125,6 +129,19 @@ int draw_clock_width(Canvas *c, const char *text);
  * @param s What to show.
  */
 void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s);
+
+/**
+ * @brief Prepare the picture of all quick launch buttons being pressed.
+ *
+ * It is shown while something is dragged over a button, when nothing but copying
+ * is possible. Draws only what has changed since the last call; the caller sets
+ * Canvas.pressed_count to -1 if the applications or their icons have changed.
+ *
+ * @param c The canvas; its field pressed may become another bitmap.
+ * @param l The geometry.
+ * @param s The applications.
+ */
+void draw_pressed(Canvas *c, const Layout *l, const BarState *s);
 
 #define POPUP_BORDER 2  /**< room for the frame of a menu, see Canvas.border */
 

@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "appdb.h"
+#include "desktop.h"
 #include "launch.h"
 #include "locale.h"
 
@@ -31,6 +32,8 @@ struct LaunchMessage {
     struct Message msg;     /**< for exec */
     const AppList *list;    /**< keeps the application in memory */
     const AppEntry *app;    /**< the application */
+    ULONG nfiles;           /**< number of files */
+    const char *file[1];    /**< their paths; more of them and the strings follow */
 };
 
 /** A node of a CLI's path list (cli_CommandDir). */
@@ -128,9 +131,10 @@ static BPTR lock_drawer(const char *program)
 /**
  * @brief Run the command line of an application in a new Shell.
  * @param app The application.
+ * @param command Its command line, perhaps with files.
  * @return TRUE on success.
  */
-static BOOL run_command(const AppEntry *app)
+static BOOL run_command(const AppEntry *app, const char *command)
 {
     char window[160];
     const char *input = "NIL:";
@@ -150,7 +154,7 @@ static BOOL run_command(const AppEntry *app)
     if (!(in = Open((STRPTR)input, MODE_OLDFILE))) return FALSE;
     path = copy_path();
     /* asynchronous: the Shell closes the input and frees the path */
-    if (SystemTags((STRPTR)app->command, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
+    if (SystemTags((STRPTR)command, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
                    SYS_UserShell, TRUE, path ? NP_Path : TAG_IGNORE, (ULONG)path,
                    TAG_DONE) == -1) {
         Close(in);
@@ -161,12 +165,101 @@ static BOOL run_command(const AppEntry *app)
 }
 
 /**
- * @brief Start an application.
- * @param app The application.
+ * @brief Run an application in a new Shell with files as arguments.
+ * @param m The application and the files.
  * @return TRUE on success, else IoErr() tells the reason.
  */
-static BOOL start(const AppEntry *app)
+static BOOL run_with_files(const struct LaunchMessage *m)
 {
+    LONG size = strlen(m->app->command) + 1;
+    char *command;
+    ULONG i;
+    BOOL ok;
+
+    for (i = 0; i < m->nfiles; i++) size += 2 * strlen(m->file[i]) + 4;
+    if (!(command = AllocVec(size, MEMF_ANY))) {
+        SetIoErr(ERROR_NO_FREE_STORE);
+        return FALSE;
+    }
+    strcpy(command, m->app->command);
+    for (i = 0; i < m->nfiles; i++) desktop_append(command, size, m->file[i]);
+    ok = run_command(m->app, command);
+    FreeVec(command);
+    return ok;
+}
+
+/**
+ * @brief Make the arguments the Workbench would pass for an icon.
+ * @param path Path of the file, drawer or volume.
+ * @param[out] tags Two tags for OpenWorkbenchObject(); the lock is the first
+ *                  one's data.
+ * @return FALSE if there is no such file.
+ */
+static BOOL make_argument(const char *path, struct TagItem *tags)
+{
+    BPTR lock = Lock((STRPTR)path, ACCESS_READ), drawer;
+    struct FileInfoBlock *fib;
+    BOOL file;
+
+    if (!lock) return FALSE;
+    if (!(fib = AllocDosObject(DOS_FIB, NULL))) {
+        UnLock(lock);
+        return FALSE;
+    }
+    file = Examine(lock, fib) && fib->fib_DirEntryType < 0;
+    FreeDosObject(DOS_FIB, fib);
+    tags[1].ti_Data = (ULONG)"";
+    if (file) {
+        drawer = ParentDir(lock);
+        UnLock(lock);
+        if (!(lock = drawer)) return FALSE;
+        tags[1].ti_Data = (ULONG)FilePart((STRPTR)path);
+    }
+    tags[0].ti_Tag = WBOPENA_ArgLock;
+    tags[0].ti_Data = (ULONG)lock;
+    tags[1].ti_Tag = WBOPENA_ArgName;
+    return TRUE;
+}
+
+/**
+ * @brief Let the Workbench start an application.
+ * @param m The application and the files; those that are gone are left out.
+ * @return TRUE on success, else IoErr() tells the reason.
+ */
+static BOOL open_object(const struct LaunchMessage *m)
+{
+    struct TagItem *tags;
+    ULONG i, n = 0;
+    LONG err;
+    BOOL ok;
+
+    if (!WorkbenchBase) return FALSE;
+    if (!(tags = AllocVec((2 * m->nfiles + 1) * sizeof *tags, MEMF_ANY))) {
+        SetIoErr(ERROR_NO_FREE_STORE);
+        return FALSE;
+    }
+    for (i = 0; i < m->nfiles; i++) {
+        if (make_argument(m->file[i], &tags[n])) n += 2;
+    }
+    tags[n].ti_Tag = TAG_DONE;
+    SetIoErr(0);
+    ok = OpenWorkbenchObjectA((STRPTR)m->app->program, tags);
+    err = IoErr();
+    /* it has made copies */
+    for (i = 0; i < n; i += 2) UnLock((BPTR)tags[i].ti_Data);
+    FreeVec(tags);
+    SetIoErr(err);
+    return ok;
+}
+
+/**
+ * @brief Start an application.
+ * @param m The application and the files for it.
+ * @return TRUE on success, else IoErr() tells the reason.
+ */
+static BOOL start(const struct LaunchMessage *m)
+{
+    const AppEntry *app = m->app;
     BPTR lock, dir, old;
     BOOL ok, workbench;
 
@@ -182,12 +275,7 @@ static BOOL start(const AppEntry *app)
     dir = !workbench && app->path ? Lock((STRPTR)app->path, ACCESS_READ)
                                   : lock_drawer(app->program);
     old = dir ? CurrentDir(dir) : 0;
-    if (workbench) {
-        SetIoErr(0);
-        ok = WorkbenchBase && OpenWorkbenchObject((STRPTR)app->program, TAG_DONE);
-    } else {
-        ok = run_command(app);
-    }
+    ok = workbench ? open_object(m) : run_with_files(m);
     if (dir) {
         LONG err = IoErr();
 
@@ -206,7 +294,7 @@ static void launcher(void)
 
     WaitPort(&self->pr_MsgPort);
     m = (struct LaunchMessage *)GetMsg(&self->pr_MsgPort);
-    if (!start(m->app)) {
+    if (!start(m)) {
         struct EasyStruct es = { sizeof es, 0, (STRPTR)"AppDb", NULL, NULL };
         char reason[82];
         LONG err = IoErr();
@@ -228,12 +316,22 @@ static void launcher(void)
     running--;
 }
 
-BOOL launch_start(const AppList *list, const AppEntry *app)
+BOOL launch_start(const AppList *list, const AppEntry *app, const char *const *files, ULONG nfiles)
 {
-    struct LaunchMessage *m = AllocVec(sizeof *m, MEMF_PUBLIC | MEMF_CLEAR);
+    ULONG size = sizeof(struct LaunchMessage) + nfiles * sizeof(char *), i;
+    struct LaunchMessage *m;
     struct Process *p;
+    char *text;
 
-    if (!m) return FALSE;
+    for (i = 0; i < nfiles; i++) size += strlen(files[i]) + 1;
+    if (!(m = AllocVec(size, MEMF_PUBLIC | MEMF_CLEAR))) return FALSE;
+    text = (char *)&m->file[nfiles + 1];
+    for (i = 0; i < nfiles; i++) {
+        m->file[i] = text;
+        strcpy(text, files[i]);
+        text += strlen(text) + 1;
+    }
+    m->nfiles = nfiles;
     m->msg.mn_Length = sizeof *m;
     m->list = list;
     m->app = app;

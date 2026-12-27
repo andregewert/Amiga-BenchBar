@@ -65,6 +65,16 @@ DesktopError desktop_exec(const char *exec, const char *name, char *program, cha
                           int size, int *nargs);
 
 /**
+ * @brief Append an argument to an AmigaDOS command line, quoted if necessary.
+ * @param command The command line.
+ * @param size Size of its buffer; two characters for each one of the argument
+ *             and four more are always enough.
+ * @param arg The argument.
+ * @return Zero if it does not fit; the command line is useless then.
+ */
+int desktop_append(char *command, int size, const char *arg);
+
+/**
  * @brief Test whether a list like "Game;Utility;" has an element.
  * @param list The list or NULL.
  * @param item The element.

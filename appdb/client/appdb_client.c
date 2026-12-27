@@ -74,6 +74,18 @@ void appdb_release(const AppList *list)
     if (!users) FreeVec(block);
 }
 
+LONG appdb_open(const char *id, const char *const *files, ULONG count)
+{
+    struct AppDbMessage m;
+
+    memset(&m, 0, sizeof m);
+    m.command = APPDB_OPEN;
+    m.id = id;
+    m.files = files;
+    m.nfiles = count;
+    return request(&m);
+}
+
 LONG appdb_launch(const char *id)
 {
     struct AppDbMessage m;

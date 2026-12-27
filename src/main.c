@@ -57,6 +57,7 @@
 #include "icons.h"
 #include "layout.h"
 #include "locale.h"
+#include "drops.h"
 #include "menu.h"
 #include "prefsfile.h"
 #include "themefile.h"
@@ -207,6 +208,7 @@ static void set_quick(void)
     /* the button that is held down may become another one */
     if (held <= LAYOUT_QUICK) held = bar.pressed = LAYOUT_NONE;
     bar.quick_count = settings.quick && apps ? startmenu_quick(apps, bar.quick, QUICK_MAX) : 0;
+    canvas.pressed_count = -1;
 }
 
 /** @brief Read the settings file; if that is not possible, all stays as it is. */
@@ -378,6 +380,7 @@ static void renew_bar(void)
     }
     tip_close();
     commodity_watch(NULL);
+    drops_detach(FALSE);
     CloseWindow(win);
     draw_exit(&canvas);
     canvas = c;
@@ -411,6 +414,7 @@ static void close_bar(void)
         if (bar.windows.entry[i].ours) windows_show(screen, bar.windows.entry[i].id);
     }
     icons_screen(NULL);     /* gives back the pens of the screen */
+    drops_detach(FALSE);
     draw_exit(&canvas);
     CloseWindow(win);
     win = NULL;
@@ -469,6 +473,7 @@ static BOOL setup(void)
     read_settings();
     apps_bit = AllocSignal(-1);
     wbnotify_init();
+    drops_open();
     if ((problem = open_bar())) {
         error(problem);
         return FALSE;
@@ -479,7 +484,9 @@ static BOOL setup(void)
 /** @brief Close everything setup() and single_instance() opened. */
 static void cleanup(void)
 {
+    drops_detach(TRUE);
     close_bar();
+    drops_exit();
     rexx_close();
     end_applets(NULL);
     server_close();
@@ -526,6 +533,12 @@ static void redraw(void)
                    clock_width, settings.symbols ? bar.tray->count : 0, bar.quick_count,
                    bar.windows.count);
     draw_bar(&canvas, win, &layout, &bar);
+    if (drops_signal()) {
+        drops_pictures(NULL, NULL);
+        draw_pressed(&canvas, &layout, &bar);
+        drops_pictures(canvas.bitmap, canvas.pressed);
+    }
+    drops_update(win, &layout);
 }
 
 /**
@@ -643,12 +656,15 @@ static void handle_restart(void)
 /**
  * @brief Start an application.
  * @param app The application.
+ * @param drop Icons with files for it, or NULL.
  * @param remember Whether it is recently used from now on; not if it is always
  *                 one click away.
  */
-static void launch(const AppEntry *app, BOOL remember)
+static void launch(const AppEntry *app, const IconDrop *drop, BOOL remember)
 {
-    if (appdb_launch(app->id) != APPDB_OK) DisplayBeep(screen);
+    LONG result = drop ? appdb_open(app->id, drop->file, drop->count) : appdb_launch(app->id);
+
+    if (result != APPDB_OK) DisplayBeep(screen);
     else if (remember && settings.recent && recent_add(&recent, app->id)) recentfile_write(&recent);
 }
 
@@ -662,7 +678,7 @@ static void menu_action(MenuAction action)
         const AppEntry *app = menu_choice();    /* in the list, not in the menu */
 
         close_menu(FALSE);
-        launch(app, TRUE);
+        launch(app, NULL, TRUE);
     } else if (action == MENU_CONTEXT) {
         open_app_context(menu_choice());
     } else if (action != MENU_NOTHING) {
@@ -1014,7 +1030,7 @@ static void handle(ULONG class, UWORD code, int x, int y)
         if (hit == held && hit == LAYOUT_CLOCK) open_calendar();
         if (hit == held && LAYOUT_IS_TRAY(hit)) click_symbol(LAYOUT_TRAY - hit);
         if (hit == held && hit <= LAYOUT_QUICK)
-            launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], FALSE);
+            launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], NULL, FALSE);
         held = LAYOUT_NONE;
     } else if (class == IDCMP_INACTIVEWINDOW) {
         held = pressed = LAYOUT_NONE;
@@ -1024,6 +1040,34 @@ static void handle(ULONG class, UWORD code, int x, int y)
     if (pressed != bar.pressed) {
         bar.pressed = pressed;
         redraw();
+    }
+}
+
+/**
+ * @brief Handle icons that were dropped on the bar.
+ *
+ * On a quick launch button they are opened with its application. On a window
+ * button only the window comes to the front, so they can be dropped there.
+ */
+static void handle_drops(void)
+{
+    IconDrop *drop;
+
+    while ((drop = drops_get())) {
+        int hit = layout_hit(&layout, drop->x, drop->y);
+
+        if (hit <= LAYOUT_QUICK) {
+            launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], drop, FALSE);
+        } else if (hit >= 0) {
+            const WinEntry *e = &bar.windows.entry[hit];
+
+            look_soon();
+            pending = NULL;
+            closing = NULL;
+            if (e->hidden) show_window(e->id);
+            else windows_activate(screen, e->id);
+        }
+        FreeVec(drop);
     }
 }
 
@@ -1103,6 +1147,7 @@ static void tick(void)
     backdrop_tick();
     windows_cleanup();
     if (server_check()) symbols_changed();
+    if (win) drops_update(win, &layout);    /* the Workbench may have started after us */
     if (!system_poll()) DisplayBeep(screen);
     if (appdb_tries > 0) {
         appdb_tries--;
@@ -1393,7 +1438,7 @@ static void app_command(Command command, const AppEntry *app)
     LONG result = APPDB_OK;
 
     switch (command) {
-    case CMD_LAUNCH: launch(app, context_menu); break;
+    case CMD_LAUNCH: launch(app, NULL, context_menu); break;
     case CMD_ENTRY: edit_entry(app->id); break;
     case CMD_LEFT: result = appdb_quick(app->id, app->quick - 1); break;
     case CMD_RIGHT: result = appdb_quick(app->id, app->quick + 1); break;
@@ -1612,7 +1657,11 @@ static void load_icon(void)
     if (app < 0) return;
     menu_icon(app);
     for (i = 0; i < bar.windows.count; i++) shown |= bar.windows.entry[i].app == app;
-    for (i = 0; i < bar.quick_count; i++) shown |= bar.quick[i] == app;
+    for (i = 0; i < bar.quick_count; i++) {
+        if (bar.quick[i] != app) continue;
+        shown = TRUE;
+        canvas.pressed_count = -1;
+    }
     if (shown) redraw();
 }
 
@@ -1632,12 +1681,13 @@ static void run(void)
                      wbnotify_signal() | menu_signals() | context_signal() | calwin_signal() | appsig |
                      (restart_ask ? 1UL << restart_ask->UserPort->mp_SigBit : 0) |
                      prefsfile_signal() | themefile_signal() | commodity_signals() | server_signal() |
-                     rexx_signal() | SIGBREAKF_CTRL_C;
+                     rexx_signal() | drops_signal() | SIGBREAKF_CTRL_C;
 
         /* do not wait while icons have to be read */
         got = win && (icons_waiting() || server_waiting()) ? SetSignal(0, mask) & mask : Wait(mask);
         handle_notify();
         if (win) handle_window();
+        if (win) handle_drops();
         if (menu_is_open()) menu_action(menu_events());
         if (restart_ask) handle_restart();
         if (context_is_open()) context_action(context_events());
