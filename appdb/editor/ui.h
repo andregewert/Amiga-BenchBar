@@ -56,6 +56,12 @@ void ui_dos_error(struct Window *win, const char *file, LONG error);
 ULONG ui_get(Object *o, ULONG attr);
 
 /**
+ * @brief Sort the categories by their translated names.
+ * @param[out] order MAIN_COUNT values of enum MainCategory.
+ */
+void ui_categories(int *order);
+
+/**
  * @brief Make a button as wide as its text.
  * @param id Its GA_ID.
  * @param text Number of its text.

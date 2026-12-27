@@ -17,6 +17,7 @@ Applications
 MSG_COL_NAME (//)
 Name
 ;
+; not used any more, keeps the numbers of the following strings
 MSG_COL_CATEGORY (//)
 Category
 ;

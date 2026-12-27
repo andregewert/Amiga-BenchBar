@@ -31,7 +31,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - Icons in the start menu, on the start button and on the window buttons
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
-- **AppDbEditor**: window for adding, editing and deleting the entries of the start menu
+- **AppDbEditor**: window for adding, editing and deleting the entries of the start menu, as a tree of categories
 - **AppRun**: Shell command that lists and starts the programs
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
@@ -142,6 +142,7 @@ for programs of AmigaOS 3.2 are in `Applications` in the archive, just copy them
 The easiest way is **AppDbEditor**: drag the icon of the program from the Workbench onto the window (or
 use "Add..."), enter its name and category, done. Project icons work, too. In the dialog an icon that
 is dropped on the row "Icon" becomes the picture of the entry. Changes appear in the start menu at once. Comments, translations and other keys of a file are kept.
+A file may name several categories; the start menu and the editor use the first main category.
 `AppDbEditor <path>` edits another drawer.
 
 The files can also be written by hand:

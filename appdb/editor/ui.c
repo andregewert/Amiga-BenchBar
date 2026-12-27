@@ -23,7 +23,9 @@
 #include <proto/layout.h>
 #include <proto/string.h>
 
+#include "deskfile.h"
 #include "locale.h"
+#include "natsort.h"
 #include "ui.h"
 
 struct IntuitionBase *IntuitionBase = NULL; /**< intuition.library */
@@ -107,6 +109,18 @@ ULONG ui_get(Object *o, ULONG attr)
 
     GetAttr(attr, o, &value);
     return value;
+}
+
+void ui_categories(int *order)
+{
+    const char *names[MAIN_COUNT];
+    int i;
+
+    for (i = 0; i < MAIN_COUNT; i++) {
+        names[i] = S(MSG_CAT_FIRST + i);
+        order[i] = i;
+    }
+    natural_order(names, order, MAIN_COUNT);
 }
 
 Object *ui_button(ULONG id, LONG text)

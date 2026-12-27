@@ -38,7 +38,6 @@
 #include "editwin.h"
 #include "entries.h"
 #include "locale.h"
-#include "natsort.h"
 #include "ui.h"
 
 #define NAME_SIZE 100   /**< longest name of a program, with NUL */
@@ -402,16 +401,11 @@ static Object *with_button(Object *string, ULONG id, LONG button)
  */
 static Object *build(void)
 {
-    const char *names[MAIN_COUNT];
     int i, selected = 0;
 
+    ui_categories(category_order);
     for (i = 0; i < MAIN_COUNT; i++) {
-        names[i] = S(MSG_CAT_FIRST + i);
-        category_order[i] = i;
-    }
-    natural_order(names, category_order, MAIN_COUNT);
-    for (i = 0; i < MAIN_COUNT; i++) {
-        category_labels[i] = (STRPTR)names[category_order[i]];
+        category_labels[i] = (STRPTR)S(MSG_CAT_FIRST + category_order[i]);
         if (category_order[i] == now.category) selected = i;
     }
     for (i = 0; i < LAUNCH_COUNT; i++) launch_labels[i] = (STRPTR)S(MSG_LAUNCH_AUTO + i);

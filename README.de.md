@@ -32,7 +32,7 @@ In Entwicklung.
 - Icons im Startmenü, auf dem Startknopf und auf den Fensterknöpfen
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
-- **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs
+- **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs, als Baum nach Kategorien
 - **AppRun**: Shell-Befehl zum Auflisten und Starten der Programme
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
@@ -146,7 +146,8 @@ Am einfachsten geht das mit **AppDbEditor**: das Icon des Programms von der Work
 ziehen (oder „Hinzufügen...“ wählen), Name und Kategorie angeben, fertig. Auch Projekt-Icons gehen.
 Im Dialog ersetzt ein Icon, das auf die Zeile „Icon“ gezogen wird, das Bild des Eintrags.
 Änderungen erscheinen sofort im Startmenü. Kommentare, Übersetzungen und weitere Schlüssel einer
-Datei bleiben erhalten. `AppDbEditor <Pfad>` bearbeitet ein anderes Verzeichnis.
+Datei bleiben erhalten. Eine Datei darf mehrere Kategorien nennen; im Startmenü und im
+Editor zählt die erste Hauptkategorie. `AppDbEditor <Pfad>` bearbeitet ein anderes Verzeichnis.
 
 Die Dateien lassen sich auch von Hand schreiben:
 
