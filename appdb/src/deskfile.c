@@ -283,6 +283,54 @@ static int find_main(const char *name, size_t n)
     return MAIN_OTHER;
 }
 
+/** Other names for them, as in the English start menu. */
+static const struct {
+    const char *name;   /**< the name */
+    int category;       /**< its enum MainCategory */
+} aliases[] = {
+    { "Accessories", MAIN_UTILITY }, { "Games", MAIN_GAME }, { "Internet", MAIN_NETWORK },
+    { "Sound", MAIN_MEDIA }, { "Sound & Video", MAIN_MEDIA }, { "Preferences", MAIN_SETTINGS },
+    { "Other", MAIN_OTHER }
+};
+
+int deskfile_find_category(const char *name)
+{
+    size_t i;
+
+    for (i = 0; i < sizeof mains / sizeof *mains; i++) {
+        if (!latin1_icmp(mains[i].name, name)) return mains[i].category;
+    }
+    for (i = 0; i < sizeof aliases / sizeof *aliases; i++) {
+        if (!latin1_icmp(aliases[i].name, name)) return aliases[i].category;
+    }
+    return -1;
+}
+
+const char *deskfile_category_name(int category)
+{
+    size_t i;
+
+    for (i = 0; i < sizeof mains / sizeof *mains; i++) {
+        if (mains[i].category == category) return mains[i].name;
+    }
+    return "Other";
+}
+
+int deskfile_make(const char *name, const char *path, int category, int project, char *out,
+                  char *spare, int size)
+{
+    static const char start[] = GROUP "\nType=Application\n";
+    char categories[32], exec[512];
+
+    if ((int)sizeof start > size || !deskfile_quote(path, exec, sizeof exec)) return 0;
+    deskfile_set_category("", category, categories, sizeof categories);
+    strcpy(spare, start);
+    return deskfile_set(spare, "Name", name, out, size) && deskfile_set(out, "Exec", exec, spare, size) &&
+           deskfile_set(spare, "TryExec", path, out, size) &&
+           deskfile_set(out, "Categories", categories, spare, size) &&
+           deskfile_set(spare, "X-Amiga-Launch", project ? "Workbench" : NULL, out, size);
+}
+
 int deskfile_category(const char *categories)
 {
     while (*categories) {

@@ -63,9 +63,10 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle in `appdb_rexx.h` |
 | `appdb/src/deskfile.c/.h` | portabel: einzelne Schlüssel einer Desktop-Datei ändern, alles andere darin bleibt (auch im Editor) |
 | `appdb/src/deskio.c/.h` | Desktop-Datei als Text lesen und sicher schreiben (auch im Editor) |
+| `appdb/src/deskprog.c/.h` | Programme, für die Desktop-Dateien entstehen: Art der Datei, vorhandener Eintrag, neuer Dateiname, Schublade (Editor und AppRun) |
 | `appdb/src/quick.c/.h` | Schnellstart ändern (`appdb_quick()`): schreibt die Plätze in die Desktop-Dateien |
 | `appdb/editor/entries.c`, `editwin.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
-| `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten; Suche nach Name und Kategorie (portabel); eigener Katalog |
+| `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten, starten und eintragen (`REGISTER`, ohne AppDb); Suche nach Name und Kategorie (portabel); eigener Katalog |
 | `appdb/examples/*.desktop` | Standardumfang: Programme von AmigaOS 3.2 mit eigenem Icon und Fenster, ohne Commodities; Vorgaben für den Schnellstart. `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |

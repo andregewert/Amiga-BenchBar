@@ -77,6 +77,37 @@ int deskfile_set(const char *text, const char *key, const char *value, char *out
 int deskfile_category(const char *categories);
 
 /**
+ * @brief Find a main category by its name.
+ * @param name The name as in the desktop files, or an English name as in the
+ *             start menu (Accessories, Games, Internet, Sound & Video,
+ *             Preferences, Other), without regard to case.
+ * @return An enum MainCategory, or -1 if there is no such category.
+ */
+int deskfile_find_category(const char *name);
+
+/**
+ * @brief The name of a main category in the desktop files.
+ * @param category An enum MainCategory.
+ * @return The name, "Other" for #MAIN_OTHER.
+ */
+const char *deskfile_category_name(int category);
+
+/**
+ * @brief Make the text for a program with the usual settings.
+ * @param name Name of the program.
+ * @param path Path of the program or project; also written as TryExec, so the entry
+ *             disappears with the program.
+ * @param category An enum MainCategory; #MAIN_OTHER writes none.
+ * @param project Whether it is a project: only the Workbench knows its program.
+ * @param[out] out The text.
+ * @param spare Another buffer of the same size.
+ * @param size Size of each buffer.
+ * @return 0 if it does not fit.
+ */
+int deskfile_make(const char *name, const char *path, int category, int project, char *out,
+                  char *spare, int size);
+
+/**
  * @brief Exchange the main category, additional categories stay.
  * @param categories Value of Categories.
  * @param category The new one, an enum MainCategory; #MAIN_OTHER removes them.

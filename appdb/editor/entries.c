@@ -1,6 +1,6 @@
 /**
  * @file entries.c
- * @brief The desktop files of the current directory: list, names.
+ * @brief The desktop files of the current directory: the list.
  */
 #include <exec/types.h>
 #include <exec/memory.h>
@@ -14,6 +14,7 @@
 
 #include "deskfile.h"
 #include "deskio.h"
+#include "deskprog.h"
 #include "desktop.h"
 #include "entries.h"
 #include "natsort.h"
@@ -147,29 +148,14 @@ LONG entries_read(const char *const *langs, int nlangs, Entry **first)
 
 const Entry *entries_find(const Entry *first, const char *path)
 {
-    static char program[MAX_VALUE], command[MAX_VALUE];
     struct Process *self = (struct Process *)FindTask(NULL);
     APTR old_window = self->pr_WindowPtr;
-    BPTR lock = Lock((STRPTR)path, ACCESS_READ), other;
+    BPTR lock = Lock((STRPTR)path, ACCESS_READ);
     const char *file = (const char *)FilePart((STRPTR)path);
-    int nargs;
 
     if (!lock) return NULL;
     self->pr_WindowPtr = (APTR)-1;
-    for (; first; first = first->next) {
-        LONG same = LOCK_DIFFERENT;
-
-        /* most entries drop out by the name, without asking the disk */
-        if (desktop_exec(first->command, "", program, command, MAX_VALUE, &nargs) != DESKTOP_OK ||
-            nargs || !strpbrk(program, ":/") ||
-            latin1_icmp((const char *)FilePart((STRPTR)program), file))
-            continue;
-        if ((other = Lock((STRPTR)program, ACCESS_READ))) {
-            same = SameLock(lock, other);
-            UnLock(other);
-        }
-        if (same == LOCK_SAME) break;
-    }
+    while (first && !deskprog_starts(first->command, lock, file)) first = first->next;
     self->pr_WindowPtr = old_window;
     UnLock(lock);
     return first;
@@ -179,18 +165,4 @@ void entries_free(void)
 {
     if (pool) DeletePool(pool);
     pool = NULL;
-}
-
-BOOL entry_new_name(const char *name, char *file)
-{
-    int number;
-
-    for (number = 0; number < 1000; number += number ? 1 : 2) {
-        BPTR lock;
-
-        deskfile_name(name, number, file);
-        if (!(lock = Lock((STRPTR)file, ACCESS_READ))) return IoErr() == ERROR_OBJECT_NOT_FOUND;
-        UnLock(lock);
-    }
-    return FALSE;
 }

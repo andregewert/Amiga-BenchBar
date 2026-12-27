@@ -1,6 +1,6 @@
 /**
  * @file entries.h
- * @brief The desktop files of the current directory: list, names.
+ * @brief The desktop files of the current directory: the list.
  *
  * All names are relative to the current directory, which main.c sets to the
  * applications drawer.
@@ -48,13 +48,5 @@ const Entry *entries_find(const Entry *first, const char *path);
 
 /** @brief Free the list. */
 void entries_free(void);
-
-/**
- * @brief Find a name for a new file that is not in use.
- * @param name Name of the program.
- * @param[out] file The name of the file, at least 31 bytes.
- * @return FALSE if there is none.
- */
-BOOL entry_new_name(const char *name, char *file);
 
 #endif

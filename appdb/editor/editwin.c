@@ -34,6 +34,7 @@
 
 #include "deskfile.h"
 #include "deskio.h"
+#include "deskprog.h"
 #include "desktop.h"
 #include "editwin.h"
 #include "entries.h"
@@ -264,7 +265,7 @@ static BOOL store(struct Window *win, char *file)
     }
     before = now;
     if (!*file) {
-        if (!entry_new_name(now.name, target)) {
+        if (!deskprog_new_name(now.name, target)) {
             ui_dos_error(win, target, IoErr());
             return FALSE;
         }
@@ -365,12 +366,12 @@ static void handle_drops(struct Window *win)
         if (drop.y >= row->TopEdge && drop.y < row->TopEdge + row->Height) {
             if (drops_icon(&drop)) set_string(win, g_icon, drop.path);
             else DisplayBeep(win->WScreen);
-        } else if (drop.kind == DROP_OTHER) {
+        } else if (drop.kind == PROG_NONE) {
             DisplayBeep(win->WScreen);
         } else {
             set_program(win, drop.path);
             /* only the Workbench knows the default tool */
-            if (drop.kind == DROP_PROJECT)
+            if (drop.kind == PROG_PROJECT)
                 SetGadgetAttrs((struct Gadget *)g_launch, win, NULL,
                                CHOOSER_Selected, LAUNCH_WORKBENCH, TAG_DONE);
         }
@@ -577,7 +578,7 @@ static void use_drop(const Drop *drop)
     strncpy(now.name, (const char *)FilePart((STRPTR)drop->path), sizeof now.name - 1);
     now.name[sizeof now.name - 1] = 0;
     if (!deskfile_quote(drop->path, now.exec, sizeof now.exec)) now.exec[0] = 0;
-    if (drop->kind == DROP_PROJECT) now.launch = LAUNCH_WORKBENCH;
+    if (drop->kind == PROG_PROJECT) now.launch = LAUNCH_WORKBENCH;
 }
 
 BOOL edit_entry(Object *parent, struct Window *win, const char *const *langs, int nlangs,

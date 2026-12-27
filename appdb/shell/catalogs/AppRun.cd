@@ -18,3 +18,18 @@ Categories:
 ;
 MSG_COMMENT (//)
 Comment:
+;
+; AppRun REGISTER, %s is the name of the desktop file
+MSG_WRITTEN (//)
+"%s" was created.
+;
+MSG_REGISTERED (//)
+The program already has an entry: "%s"
+;
+; %s is the file
+MSG_NOPROGRAM (//)
+"%s" is neither a program nor a project with an icon.
+;
+; the names of the categories follow, one per line
+MSG_NOCATEGORY (//)
+There is no category "%s". These are possible:

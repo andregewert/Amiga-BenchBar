@@ -17,7 +17,9 @@
 #include <intuition/intuition.h>
 #include <workbench/workbench.h>
 
-#define DROP_PATH 256   /**< longest path, with NUL */
+#include "deskprog.h"
+
+#define DROP_PATH DESKPROG_PATH   /**< longest path, with NUL */
 
 /** The windows, for am_ID. */
 enum DropWindow {
@@ -25,18 +27,11 @@ enum DropWindow {
     DROP_DIALOG     /**< the dialog */
 };
 
-/** What was dropped. */
-enum DropKind {
-    DROP_PROGRAM,   /**< an executable file */
-    DROP_PROJECT,   /**< another file; the Workbench opens it with its default tool */
-    DROP_OTHER      /**< a drawer, a disk, or an icon without file */
-};
-
 /** A dropped icon. */
 typedef struct Drop {
     struct MinNode node;    /**< place in the queue */
     ULONG window;           /**< enum DropWindow */
-    int kind;               /**< enum DropKind */
+    int kind;               /**< enum ProgramKind (deskprog.h) */
     WORD y;                 /**< row in the window */
     char path[DROP_PATH];   /**< path of the file or drawer, SYS: for the boot volume */
 } Drop;

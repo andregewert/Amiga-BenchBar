@@ -41,7 +41,7 @@ In Entwicklung.
 - **AppDb**: eigenständiges Commodity, das die installierten Programme kennt, auch für andere
   Programme nutzbar (siehe unten)
 - **AppDbEditor**: Fenster zum Hinzufügen, Bearbeiten und Löschen der Einträge des Startmenüs, als Baum nach Kategorien
-- **AppRun**: Shell-Befehl zum Auflisten und Starten der Programme
+- **AppRun**: Shell-Befehl zum Auflisten, Starten und Eintragen von Programmen
 - **Applets**: kleine Programme mit einem Symbol neben der Uhr; welche starten und in welcher Reihenfolge
   sie stehen, ist einstellbar. **NetStatus** zeigt, ob eine Netzwerkverbindung besteht,
   **SysMeter** CPU-Auslastung und Speicher; **PolarClock** und **BinaryClock** sind Uhren
@@ -198,7 +198,8 @@ Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.
 | `AppDb CHECK` | fehlerhafte Dateien auflisten |
 | `AppDb QUIT` | beenden |
 
-**AppRun** startet Programme aus der Shell und aus Skripten:
+**AppRun** startet Programme aus der Shell und aus Skripten und nimmt sie ins Startmenü auf, zum Beispiel
+am Ende einer Installation:
 
 | Befehl | Wirkung |
 |---|---|
@@ -206,10 +207,13 @@ Verzeichnis oder in `C:` liegt. Beenden lässt es sich in Exchange.
 | `AppRun LIST` | alle Programme auflisten, je Zeile Dateiname und angezeigter Name |
 | `AppRun LIST CATEGORY Graphics` | nur eine Kategorie, benannt wie in den Dateien |
 | `AppRun LIST FULL` | auch Programmdatei, Kategorien und Kommentar |
+| `AppRun REGISTER <Pfad>` | nimmt ein Programm oder ein Projekt mit Icon ins Startmenü auf, sofern es noch keinen Eintrag hat; Name ist der Dateiname, Kategorie „Sonstige“ |
+| `AppRun REGISTER <Pfad> NAME <Name> CATEGORY Office` | dasselbe mit Name und Kategorie; möglich sind `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` und `Other`, auch die Namen im englischen Startmenü wie `Internet` |
+| `AppRun REGISTER <Pfad> REPLACE` | legt einen vorhandenen Eintrag neu an, alles andere in seiner Datei geht verloren |
 | `AppRun RESCAN` | Dateien neu einlesen |
 
 AppDb wird bei Bedarf gestartet, mit `NOSTART` nicht. Rückgabecodes: 0 bei Erfolg, 5 wenn es kein
-solches Programm gibt, 10 bei anderen Fehlern.
+solches Programm gibt oder `REGISTER` einen Eintrag vorfindet, 10 bei anderen Fehlern.
 
 Skripte erreichen AppDb über den ARexx-Port `APPDB` mit `LIST [Stem]`, `LAUNCH <Name>`, `RESCAN` und
 `QUIT`. `<Name>` ist der Name der Datei ohne `.desktop`:

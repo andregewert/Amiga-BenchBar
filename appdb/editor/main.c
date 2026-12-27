@@ -37,6 +37,7 @@
 
 #include "deskfile.h"
 #include "desktop.h"
+#include "deskprog.h"
 #include "drops.h"
 #include "editwin.h"
 #include "entries.h"
@@ -44,7 +45,6 @@
 #include "ui.h"
 
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
-#define DRAWER       "SYS:S/Applications"   /**< the applications drawer, as in AppDb */
 #define MAX_LANGS    10                     /**< most languages of the user */
 #define FILE_SIZE    108                    /**< longest file name, with NUL */
 
@@ -134,23 +134,6 @@ static BOOL single_instance(const char *entry)
     if (port_added && bit != -1) port_signal = 1UL << bit;
     else if (bit != -1) FreeSignal(bit);
     return port_added;
-}
-
-/**
- * @brief Lock the applications drawer, make it if necessary.
- * @param drawer Its path.
- * @return The lock or 0, then IoErr() tells the reason.
- */
-static BPTR lock_drawer(const char *drawer)
-{
-    BPTR lock = Lock((STRPTR)drawer, ACCESS_READ);
-
-    if (!lock && IoErr() == ERROR_OBJECT_NOT_FOUND && (lock = CreateDir((STRPTR)drawer))) {
-        /* the lock of CreateDir() is exclusive, AppDb could not read the drawer */
-        UnLock(lock);
-        lock = Lock((STRPTR)drawer, ACCESS_READ);
-    }
-    return lock;
 }
 
 /**
@@ -288,7 +271,7 @@ static void show_entries(const char *file)
         }
     }
     attach(sel, top);
-    if (error) ui_dos_error(win, DRAWER, error);
+    if (error) ui_dos_error(win, DESKPROG_DRAWER, error);
 }
 
 /**
@@ -365,7 +348,7 @@ static BOOL handle_drop(void)
     const Entry *e;
 
     if (!drops_next(DROP_MAIN, &drop)) return FALSE;
-    if (drop.kind == DROP_OTHER) {
+    if (drop.kind == PROG_NONE) {
         DisplayBeep(win->WScreen);
         return TRUE;
     }
@@ -627,7 +610,7 @@ int main(int argc, char **argv)
 {
     struct RDArgs *rda = NULL;
     LONG args[2] = { 0 };
-    const char *drawer = DRAWER;
+    const char *drawer = DESKPROG_DRAWER;
     BPTR lock, old;
     int rc = RETURN_FAIL;
 
@@ -641,7 +624,7 @@ int main(int argc, char **argv)
         locale_open();
         nlangs = locale_languages(langs, MAX_LANGS);
         if (ui_open()) {
-            if ((lock = lock_drawer(drawer))) {
+            if ((lock = deskprog_drawer(drawer))) {
                 old = CurrentDir(lock);
                 drops_open();
                 if (run()) rc = RETURN_OK;

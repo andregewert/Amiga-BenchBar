@@ -40,7 +40,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
 - **AppDb**: independent commodity that knows the installed applications, usable by other programs,
   too (see below)
 - **AppDbEditor**: window for adding, editing and deleting the entries of the start menu, as a tree of categories
-- **AppRun**: Shell command that lists and starts the programs
+- **AppRun**: Shell command that lists, starts and registers programs
 - **Applets**: small programs with a symbol beside the clock; you choose which ones are started and in
   which order they appear. **NetStatus** shows whether there is a network connection,
   **SysMeter** the load of the CPU and the memory; **PolarClock** and **BinaryClock** are clocks
@@ -194,7 +194,8 @@ in `C:`. Exchange can end it.
 | `AppDb CHECK` | list wrong files |
 | `AppDb QUIT` | quit |
 
-**AppRun** starts programs from the Shell and from scripts:
+**AppRun** starts programs from the Shell and from scripts and adds them to the start menu, for example
+at the end of an installation:
 
 | Command | Effect |
 |---|---|
@@ -202,10 +203,13 @@ in `C:`. Exchange can end it.
 | `AppRun LIST` | lists all programs, one per line: name of the file and displayed name |
 | `AppRun LIST CATEGORY Graphics` | only one category, named as in the files |
 | `AppRun LIST FULL` | with program file, categories and comment |
+| `AppRun REGISTER <path>` | adds a program or a project with an icon to the start menu, if it has no entry yet; its name is that of the file, its category "Other" |
+| `AppRun REGISTER <path> NAME <name> CATEGORY Office` | the same with a name and a category; possible are `Utility`, `Development`, `Education`, `Game`, `Graphics`, `Network`, `Office`, `Science`, `AudioVideo`, `System`, `Settings` and `Other`, also the names in the English start menu like `Internet` |
+| `AppRun REGISTER <path> REPLACE` | makes an entry that exists anew, everything else in its file is lost |
 | `AppRun RESCAN` | read the files again |
 
 AppDb is started if necessary, but not with `NOSTART`. Return codes: 0 for success, 5 if there is no
-such program, 10 for other errors.
+such program or `REGISTER` finds an entry, 10 for other errors.
 
 Scripts reach AppDb through the ARexx port `APPDB` with `LIST [stem]`, `LAUNCH <name>`, `RESCAN` and
 `QUIT`. `<name>` is the name of the file without `.desktop`:

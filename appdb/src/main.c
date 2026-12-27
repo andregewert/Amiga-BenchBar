@@ -27,6 +27,7 @@
 #include <string.h>
 
 #include "appdb.h"
+#include "deskprog.h"
 #include "launch.h"
 #include "desktop.h"
 #include "locale.h"
@@ -36,7 +37,6 @@
 
 #define APPNAME      "AppDb"                /**< name of the program */
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
-#define DRAWER       "SYS:S/Applications"   /**< the applications drawer */
 #define MAX_CLIENTS  16                     /**< most subscriptions */
 #define SETTLE_TICKS 25                     /**< wait after a change, more may follow (1/50 s) */
 
@@ -64,7 +64,7 @@ static CxObj *broker;               /**< our broker */
 static struct NotifyRequest notify; /**< watches the drawer */
 static BOOL notifying;              /**< whether it is active */
 static BYTE notify_bit = -1;        /**< signal for changes of the drawer */
-static const char *drawer = DRAWER; /**< the drawer that is read */
+static const char *drawer = DESKPROG_DRAWER; /**< the drawer that is read */
 static const AppList *apps;         /**< the current list */
 static const char *langs[10];       /**< the user's languages */
 static int nlangs;                  /**< their number */

@@ -6,7 +6,6 @@
 #include <exec/memory.h>
 #include <exec/ports.h>
 #include <dos/dos.h>
-#include <dos/doshunks.h>
 #include <workbench/startup.h>
 #include <workbench/workbench.h>
 
@@ -17,6 +16,7 @@
 
 #include <string.h>
 
+#include "deskprog.h"
 #include "drops.h"
 
 struct Library *WorkbenchBase = NULL;   /**< workbench.library or NULL */
@@ -28,54 +28,6 @@ void drops_open(void)
 {
     NewList(&queue);
     if ((WorkbenchBase = OpenLibrary((STRPTR)"workbench.library", 37))) port = CreateMsgPort();
-}
-
-/**
- * @brief Write SYS: instead of the name of the boot volume.
- *
- * So the entry still works when the volume gets another name.
- *
- * @param path The path, #DROP_PATH bytes.
- */
-static void use_sys(char *path)
-{
-    char sys[DROP_PATH];
-    BPTR lock = Lock((STRPTR)"SYS:", ACCESS_READ);
-    size_t n;
-
-    if (!lock) return;
-    if (NameFromLock(lock, (STRPTR)sys, sizeof sys) && (n = strlen(sys)) >= 4 &&
-        sys[n - 1] == ':' && !strncmp(path, sys, n)) {
-        memmove(path + 4, path + n, strlen(path + n) + 1);
-        memcpy(path, "SYS:", 4);
-    }
-    UnLock(lock);
-}
-
-/**
- * @brief Find out what a file is.
- * @param path Its path.
- * @return An enum DropKind.
- */
-static int file_kind(const char *path)
-{
-    BPTR lock = Lock((STRPTR)path, ACCESS_READ), fh;
-    struct FileInfoBlock *fib;
-    ULONG magic = 0;
-    int kind = DROP_OTHER;
-
-    if (!lock) return kind;
-    if ((fib = AllocDosObject(DOS_FIB, NULL))) {
-        if (Examine(lock, fib) && fib->fib_DirEntryType < 0) kind = DROP_PROJECT;
-        FreeDosObject(DOS_FIB, fib);
-    }
-    UnLock(lock);
-    if (kind == DROP_PROJECT && (fh = Open((STRPTR)path, MODE_OLDFILE))) {
-        if (Read(fh, &magic, sizeof magic) == sizeof magic && magic == HUNK_HEADER)
-            kind = DROP_PROGRAM;
-        Close(fh);
-    }
-    return kind;
 }
 
 /**
@@ -95,8 +47,8 @@ static void enqueue(const struct AppMessage *msg, const struct WBArg *arg)
     }
     d->window = msg->am_ID;
     d->y = msg->am_MouseY;
-    use_sys(d->path);
-    d->kind = file_kind(d->path);
+    deskprog_use_sys(d->path);
+    d->kind = deskprog_kind(d->path);
     AddTail(&queue, (struct Node *)d);
 }
 
@@ -170,5 +122,5 @@ BOOL drops_icon(Drop *drop)
         return TRUE;
     }
     path[n] = 0;
-    return drop->kind == DROP_PROJECT;
+    return drop->kind == PROG_PROJECT;
 }

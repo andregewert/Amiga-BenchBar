@@ -114,6 +114,17 @@ static void test_values(void)
     CHECK(deskfile_set_category("", MAIN_MEDIA, out, sizeof out));
     OUT("AudioVideo;");
     CHECK(!deskfile_set_category("Clock;", MAIN_MEDIA, out, 12));
+    CHECK(deskfile_find_category("office") == MAIN_OFFICE && deskfile_find_category("Video") == MAIN_MEDIA);
+    CHECK(deskfile_find_category("INTERNET") == MAIN_NETWORK && deskfile_find_category("other") == MAIN_OTHER);
+    CHECK(deskfile_find_category("sound & video") == MAIN_MEDIA);
+    CHECK(deskfile_find_category("") == -1 && deskfile_find_category("Offic") == -1);
+    for (i = 0; i < MAIN_COUNT; i++) CHECK(deskfile_find_category(deskfile_category_name(i)) == (int)i);
+    CHECK(deskfile_make("My Test", "Work:My Apps/Test", MAIN_OFFICE, 0, out, quoted, sizeof out < sizeof quoted ? sizeof out : sizeof quoted));
+    OUT("[Desktop Entry]\nType=Application\nName=My Test\nExec=\"Work:My Apps/Test\"\n"
+        "TryExec=Work:My Apps/Test\nCategories=Office;\n");
+    CHECK(deskfile_make("T", "Work:T", MAIN_OTHER, 1, out, quoted, sizeof out < sizeof quoted ? sizeof out : sizeof quoted));
+    OUT("[Desktop Entry]\nType=Application\nName=T\nExec=Work:T\nTryExec=Work:T\nX-Amiga-Launch=Workbench\n");
+    CHECK(!deskfile_make("T", "Work:T", MAIN_OTHER, 1, out, quoted, 60) && !deskfile_make("T", "W:T", 0, 0, out, quoted, 9));
 
     for (i = 0; i < sizeof paths / sizeof *paths; i++) {
         CHECK(deskfile_quote(paths[i], quoted, sizeof quoted));

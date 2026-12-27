@@ -7,7 +7,11 @@
 #define MSG_PROGRAM                  2
 #define MSG_CATEGORIES               3
 #define MSG_COMMENT                  4
-#define MSG_COUNT                    5
+#define MSG_WRITTEN                  5
+#define MSG_REGISTERED               6
+#define MSG_NOPROGRAM                7
+#define MSG_NOCATEGORY               8
+#define MSG_COUNT                    9
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -17,6 +21,10 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Program:",
     "Categories:",
     "Comment:",
+    "\"%s\" was created.",
+    "The program already has an entry: \"%s\"",
+    "\"%s\" is neither a program nor a project with an icon.",
+    "There is no category \"%s\". These are possible:",
 };
 #endif
 

@@ -30,10 +30,10 @@ DBAMIGA := main scan launch rexx deskio quick
 DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) natsort locale appdb_client))
 
 # the editor of AppDb's desktop files
-EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o deskio.o desktop.o natsort.o locale.o)
+EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o drops.o ui.o deskfile.o deskio.o deskprog.o desktop.o natsort.o locale.o)
 
 # the Shell command
-SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o desktop.o locale.o appdb_client.o)
+SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o deskfile.o deskio.o deskprog.o desktop.o locale.o appdb_client.o)
 
 # the applets, programs with a symbol beside the clock: state of the network
 NTOBJS  := $(addprefix $(B)/netstatus/,main.o applet.o query.o netinfo.o netpics.o locale.o benchbar_client.o)
@@ -183,7 +183,7 @@ $(B)/editor/%.o: common/%.c $(HEADERS)
 
 $(B)/shell/%.o: appdb/shell/%.c $(HEADERS)
 	$(SHCC)
-$(B)/shell/desktop.o: appdb/src/desktop.c $(HEADERS)
+$(B)/shell/desk%.o: appdb/src/desk%.c $(HEADERS)
 	$(SHCC)
 $(B)/shell/%.o: common/%.c $(HEADERS)
 	$(SHCC)

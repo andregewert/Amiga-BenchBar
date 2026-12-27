@@ -16,3 +16,15 @@ Kategorien:
 ;
 MSG_COMMENT
 Kommentar:
+;
+MSG_WRITTEN
+"%s" wurde angelegt.
+;
+MSG_REGISTERED
+Das Programm hat schon einen Eintrag: "%s"
+;
+MSG_NOPROGRAM
+"%s" ist weder ein Programm noch ein Projekt mit Icon.
+;
+MSG_NOCATEGORY
+Es gibt keine Kategorie "%s". Möglich sind:
