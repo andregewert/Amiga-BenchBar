@@ -319,10 +319,45 @@ static void test_startmenu(void)
     CHECK(startmenu_quick(&l, index, 5) == 2 && index[0] == 3 && index[1] == 1);
     CHECK(startmenu_quick(&l, index, 1) == 1);
 
-    CHECK(startmenu_starts("Clock", 'c') && startmenu_starts("clock", 'C'));
-    CHECK(startmenu_starts("\326l", 'o') && startmenu_starts("Ofen", 0xF6));
-    CHECK(startmenu_starts("3D", '3') && !startmenu_starts("Clock", 'l'));
-    CHECK(!startmenu_starts("", 'a') && !startmenu_starts("", 0) && !startmenu_starts("a", 0));
+}
+
+/** @brief Search of the start menu: ranks, order, words, accents. */
+static void test_search(void)
+{
+    static AppEntry e[7];
+    AppList l = { 7, e };
+    short index[7];
+    int i;
+
+    for (i = 0; i < 7; i++) e[i].program = "SYS:Tools/Prog";
+    e[0].name = "AWeb";
+    e[1].name = "Der Editor";
+    e[2].name = "Edit";
+    e[3].name = "IconEdit";
+    e[4].name = "Uhr";
+    e[4].generic_name = "Clock";
+    e[4].program = "SYS:Utilities/Edits/Clock";
+    e[5].name = "\304rger 2";
+    e[5].comment = "Kein Editor";
+    e[6].name = "Editor X";
+    e[6].flags = APPF_NODISPLAY;
+
+    CHECK(startmenu_rank("ed", "Edit") == RANK_START && startmenu_rank("ED", "Der Editor") == RANK_WORD);
+    CHECK(startmenu_rank("ed", "IconEdit") == RANK_INSIDE && startmenu_rank("ed", "Uhr") == RANK_NONE);
+    CHECK(startmenu_rank("edit der", "Der Editor") == RANK_WORD);
+    CHECK(startmenu_rank("edit uhr", "Der Editor") == RANK_NONE);
+    CHECK(startmenu_rank("editors", "Editor") == RANK_NONE && startmenu_rank("", "Uhr") == RANK_START);
+    CHECK(startmenu_rank("arg", "\304rger") == RANK_START && startmenu_rank("\344", "Arger") == RANK_START);
+    CHECK(startmenu_rank("x", "") == RANK_NONE && startmenu_rank(" 2 ", "Teil-2") == RANK_WORD);
+
+    /* start, word, inside, description; not the hidden one and not a drawer */
+    CHECK(startmenu_search(&l, "edit", index, 7) == 4);
+    CHECK(index[0] == 2 && index[1] == 1 && index[2] == 3 && index[3] == 5);
+    CHECK(startmenu_search(&l, "clock", index, 7) == 1 && index[0] == 4);
+    CHECK(startmenu_search(&l, "prog aweb", index, 7) == 1 && index[0] == 0);
+    CHECK(startmenu_search(&l, "tools", index, 7) == 0);
+    CHECK(startmenu_search(&l, "", index, 7) == 6 && index[5] == 5);
+    CHECK(startmenu_search(&l, "", index, 3) == 3);
 }
 
 /** @brief The applications started last: order, limits, file, lookup. */
@@ -834,6 +869,7 @@ int main(void)
     test_tray();
     test_applets();
     test_startmenu();
+    test_search();
     test_menuview();
     test_recent();
     test_appmatch();

@@ -139,6 +139,7 @@ void draw_bar(Canvas *c, struct Window *win, const Layout *l, const BarState *s)
 #define ROW_SEPARATOR 32 /**< line at the upper edge */
 #define ROW_PLAIN    128 /**< in a context menu */
 #define ROW_ICONS    256 /**< in a menu with icons, Canvas.icon_row_height high */
+#define ROW_CURSOR   512 /**< cursor for typing behind the label */
 /* 64 is ROW_LEFT in draw.c */
 /** @} */
 

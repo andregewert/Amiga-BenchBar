@@ -1,8 +1,12 @@
 /**
  * @file menu.c
  * @brief Windows of the start menu.
+ *
+ * The search uses the window of the submenu, which covers the other one then. That
+ * one stays open and active, so no key gets lost while typing.
  */
 #include <exec/types.h>
+#include <devices/inputevent.h>
 #include <intuition/intuition.h>
 #include <intuition/intuitionbase.h>
 #include <intuition/screens.h>
@@ -10,6 +14,8 @@
 #include <proto/exec.h>
 #include <proto/graphics.h>
 #include <proto/intuition.h>
+
+#include <string.h>
 
 #include "draw.h"
 #include "icons.h"
@@ -23,26 +29,39 @@
 
 #define FIXED_COUNT (MENU_RESTART - MENU_RUN + 1)   /**< number of fixed commands */
 
+#define SEARCH_SIZE 32      /**< room for the text of the search */
+#define SEARCH_ROWS 10      /**< least height of the search, if the screen has room */
+#define SHOWN_MAX   128     /**< rows of the search whose contents are remembered */
+
+#define COMMAND_ITEM(n) (-2 - (n))  /**< a fixed command in sub_app; its own inverse */
+#define ROW_OTHER 0x4000            /**< row_code(): no application or command */
+
 /** A window of the menu. */
 typedef struct Popup {
     struct Window *win;     /**< the window or NULL */
     MenuView view;          /**< the visible items */
     int hover;              /**< highlighted item or arrow, or ITEM_NONE */
+    int offset;             /**< rows above the items: 1 for the text of the search */
 } Popup;
 
 static Canvas *canvas;              /**< pens and sizes */
 static const AppList *apps;         /**< the applications or NULL */
 static BOOL with_icons;             /**< whether the items have icons */
 static Popup root;                  /**< recent applications, categories, fixed commands */
-static Popup sub;                   /**< the applications of a category */
+static Popup sub;                   /**< the applications of a category, or the search */
 static short recent_app[RECENT_MAX];    /**< recent applications in root, places in apps */
 static int first;                   /**< their number, and first item of root that is a category */
 static int cats[CAT_COUNT];         /**< categories in root, sorted by their labels */
 static int ncats;                   /**< their number, 0: root shows a message */
 static int fixed;                   /**< first item of root that is a fixed command */
-static short sub_app[MAX_APPS];     /**< applications in sub, places in apps */
+static short sub_app[MAX_APPS];     /**< applications in sub, places in apps, or COMMAND_ITEM() */
 static int sub_cat = ITEM_NONE;     /**< item of root that is open in sub */
 static BOOL keys_in_sub;            /**< whether the cursor keys move in sub */
+static BOOL searching;              /**< whether sub is the search */
+static char search_text[SEARCH_SIZE];   /**< what is searched for */
+static BOOL search_changed;         /**< whether the text has changed since the last search */
+static int search_rows;             /**< rows of the search without the text */
+static int shown[SHOWN_MAX];        /**< what they show, see row_code() */
 static int ticks;                   /**< menu_tick() calls until root became active */
 static const AppEntry *choice;          /**< the application chosen last */
 
@@ -55,8 +74,21 @@ static const AppEntry *choice;          /**< the application chosen last */
 static int app_of(const Popup *p, int item)
 {
     if (item < 0) return NO_ICON;
-    if (p == &sub) return sub_app[item];
+    if (p == &sub) return sub_app[item] >= 0 ? sub_app[item] : NO_ICON;
     return item < first ? recent_app[item] : NO_ICON;
+}
+
+/**
+ * @brief The fixed command of an item.
+ * @param p The window.
+ * @param item The item.
+ * @return Its number, 0 is #MENU_RUN, or -1 if it is something else.
+ */
+static int command_of(const Popup *p, int item)
+{
+    if (item < 0) return -1;
+    if (p == &sub) return sub_app[item] <= COMMAND_ITEM(0) ? COMMAND_ITEM(sub_app[item]) : -1;
+    return item >= fixed ? item - fixed : -1;
 }
 
 /**
@@ -69,7 +101,7 @@ static int icon_of(const Popup *p, int item)
 {
     if (!with_icons || item < 0) return NO_ICON;
     if (app_of(p, item) != NO_ICON) return app_of(p, item);
-    if (item >= fixed) return ICON_MOTIF(MOTIF_RUN + item - fixed);
+    if (command_of(p, item) >= 0) return ICON_MOTIF(MOTIF_RUN + command_of(p, item));
     return ncats ? ICON_MOTIF(MOTIF_UTILITY + cats[item - first]) : NO_ICON;
 }
 
@@ -82,7 +114,7 @@ static int icon_of(const Popup *p, int item)
 static const char *label(const Popup *p, int item)
 {
     if (app_of(p, item) != NO_ICON) return apps->entry[app_of(p, item)].name;
-    if (item >= fixed) return S(MSG_MENU_RUN + item - fixed);
+    if (command_of(p, item) >= 0) return S(MSG_MENU_RUN + command_of(p, item));
     if (!ncats) return S(apps ? MSG_NO_APPS : MSG_NO_APPDB);
     return S(MSG_CAT_FIRST + cats[item - first]);
 }
@@ -97,6 +129,41 @@ static int row_height(void)
 }
 
 /**
+ * @brief Describe what a row of the search shows, to find those that change.
+ * @param row The row, without the text above.
+ * @return A number for it.
+ */
+static int row_code(int row)
+{
+    int item = menuview_item(&sub.view, row), code = item < 0 ? ROW_OTHER + item : sub_app[item];
+
+    if (!sub.view.count && !row) code = ROW_OTHER;
+    return 2 * code + (item != ITEM_NONE && item == sub.hover);
+}
+
+/**
+ * @brief Draw a row of the search.
+ * @param row The row, without the text above.
+ */
+static void draw_search_row(int row)
+{
+    int item = menuview_item(&sub.view, row), flags = with_icons ? ROW_ICONS : 0;
+    const char *text = "";
+
+    if (!row) flags |= ROW_SEPARATOR;
+    if (item == ITEM_UP) flags |= ROW_UP;
+    else if (item == ITEM_DOWN) flags |= ROW_DOWN;
+    else if (item != ITEM_NONE) text = label(&sub, item);
+    if (item != ITEM_NONE && item == sub.hover) flags |= ROW_ACTIVE;
+    if (!sub.view.count && !row) {
+        text = S(MSG_SEARCH_NONE);
+        flags |= ROW_DISABLED;
+    }
+    draw_popup_row(canvas, sub.win, row + sub.offset, text, icon_of(&sub, item), flags);
+    if (row < SHOWN_MAX) shown[row] = row_code(row);
+}
+
+/**
  * @brief Draw a row.
  * @param p The window.
  * @param row The row.
@@ -105,6 +172,10 @@ static void draw_row(const Popup *p, int row)
 {
     int item = menuview_item(&p->view, row), flags = with_icons ? ROW_ICONS : 0;
 
+    if (p == &sub && searching) {
+        draw_search_row(row);
+        return;
+    }
     if (item == ITEM_NONE) return;
     if (item == p->hover) flags |= ROW_ACTIVE;
     if (item == ITEM_UP || item == ITEM_DOWN) {
@@ -181,8 +252,9 @@ static BOOL open_popup(Popup *p, int count, int left, int other, int top, int bo
     if (top > bottom - height) top = bottom - height;
 
     p->hover = ITEM_NONE;
+    p->offset = 0;
     p->win = popup_open(canvas, left, top, width, p->view.rows * row_height(), activate,
-                        EL_MENU);
+                        EL_MENU, NULL);
     if (!p->win) return FALSE;
     draw_rows(p);
     return TRUE;
@@ -204,6 +276,7 @@ static void close_sub(void)
     sub.hover = ITEM_NONE;
     sub_cat = ITEM_NONE;
     keys_in_sub = FALSE;
+    searching = search_changed = FALSE;
 }
 
 /**
@@ -311,7 +384,7 @@ static BOOL item_at(const Popup *p, int x, int y, int *item)
     y -= p->win->TopEdge;
     if (x < 0 || y < 0 || x >= p->win->Width || y >= p->win->Height) return FALSE;
     *item = y < canvas->border ? ITEM_NONE
-                             : menuview_item(&p->view, (y - canvas->border) / row_height());
+                             : menuview_item(&p->view, (y - canvas->border) / row_height() - p->offset);
     return TRUE;
 }
 
@@ -328,7 +401,7 @@ static MenuAction select_item(Popup *p, int item)
         choice = &apps->entry[app_of(p, item)];
         return MENU_LAUNCH;
     }
-    if (item >= fixed) return MENU_RUN + item - fixed;
+    if (command_of(p, item) >= 0) return MENU_RUN + command_of(p, item);
     open_sub(item);
     return MENU_NOTHING;
 }
@@ -338,6 +411,12 @@ MenuAction menu_mouse(int x, int y, BOOL released)
     Popup *p = &sub;
     int item;
 
+    if (searching) {
+        /* the mouse must not take away what Return would start */
+        if (!item_at(p, x, y, &item) || item == ITEM_NONE) return MENU_NOTHING;
+        set_hover(p, item);
+        return released ? select_item(p, item) : MENU_NOTHING;
+    }
     if (!item_at(p, x, y, &item)) {
         set_hover(&sub, ITEM_NONE);
         p = &root;
@@ -370,22 +449,100 @@ static MenuAction right_click(int x, int y)
     return MENU_CONTEXT;
 }
 
-/**
- * @brief Highlight the next item that starts with a letter.
- * @param p The window.
- * @param letter The letter.
- */
-static void find_letter(Popup *p, int letter)
+/** @brief Search again and draw what has changed. */
+static void update_search(void)
 {
-    int n = p->view.count, start = p->hover < 0 ? ITEM_NONE : p->hover, i;
+    char text[SEARCH_SIZE + 64];
+    int n = 0, i;
 
-    for (i = 1; i <= n; i++) {
-        int item = (start + i) % n;
+    search_changed = FALSE;
+    if (apps) n = startmenu_search(apps, search_text, sub_app, MAX_APPS - FIXED_COUNT);
+    for (i = 0; i < FIXED_COUNT; i++) {
+        if (startmenu_rank(search_text, S(MSG_MENU_RUN + i)) != RANK_NONE)
+            sub_app[n++] = COMMAND_ITEM(i);
+    }
+    menuview_init(&sub.view, n, search_rows);
+    sub.hover = n ? 0 : ITEM_NONE;
 
-        if (startmenu_starts(label(p, item), letter)) {
-            set_hover(p, item);
-            return;
-        }
+    text[0] = 0;
+    strncat(text, S(MSG_SEARCH), sizeof text - SEARCH_SIZE - 2);
+    strcat(text, " ");
+    strcat(text, search_text);
+    draw_popup_row(canvas, sub.win, 0, text, NO_ICON,
+                   ROW_CURSOR | (with_icons ? ROW_ICONS : 0));
+    for (i = 0; i < search_rows; i++) {
+        if (i >= SHOWN_MAX || shown[i] != row_code(i)) draw_search_row(i);
+    }
+}
+
+/**
+ * @brief Open the search over the menu.
+ *
+ * It keeps its size while the user types, so it gets the width of the longest
+ * name, but at most half of the screen if the menu itself is not wider.
+ *
+ * @return FALSE if it could not be opened.
+ */
+static BOOL open_search(void)
+{
+    int bottom = root.win->TopEdge + root.win->Height, left = root.win->LeftEdge;
+    int rows = root.view.rows, most = (bottom - 2 * canvas->border) / row_height();
+    int width = 0, limit = canvas->screen->Width / 2, w;
+    ULONG i;
+
+    close_sub();
+    if (rows < SEARCH_ROWS) rows = SEARCH_ROWS;
+    if (rows > most) rows = most;
+    if (rows < 4) return FALSE;     /* the text and a view with arrows */
+    for (i = 0; apps && i < apps->count && width < limit; i++) {
+        if (apps->entry[i].flags & APPF_NODISPLAY) continue;
+        w = draw_popup_width(canvas, apps->entry[i].name, EL_MENU, with_icons);
+        if (w > width) width = w;
+    }
+    if (width > limit) width = limit;
+    if (width > canvas->screen->Width - left) width = canvas->screen->Width - left;
+    if (width < root.win->Width) width = root.win->Width;
+    sub.win = popup_open(canvas, left, bottom - rows * row_height() - 2 * canvas->border, width,
+                         rows * row_height(), FALSE, EL_MENU, root.win);
+    if (!sub.win) return FALSE;
+    sub.offset = 1;
+    search_rows = rows - 1;
+    for (i = 0; i < SHOWN_MAX; i++) shown[i] = -1;      /* no row_code() */
+    search_text[0] = 0;
+    searching = keys_in_sub = TRUE;
+    return TRUE;
+}
+
+/**
+ * @brief Add a typed character to the search, which opens if necessary.
+ *
+ * The search itself follows when no more keys are waiting, see menu_events().
+ *
+ * @param c The character.
+ */
+static void type_char(int c)
+{
+    int n;
+
+    if (!searching && (c == ' ' || !open_search())) return;
+    n = strlen(search_text);
+    if (n + 1 >= SEARCH_SIZE) return;
+    search_text[n] = c;
+    search_text[n + 1] = 0;
+    search_changed = TRUE;
+}
+
+/** @brief Remove the last character of the search; without any it closes. */
+static void delete_char(void)
+{
+    int n = strlen(search_text);
+
+    if (!searching) return;
+    if (n > 1) {
+        search_text[n - 1] = 0;
+        search_changed = TRUE;
+    } else {
+        close_sub();
     }
 }
 
@@ -397,35 +554,49 @@ static void find_letter(Popup *p, int letter)
 static MenuAction key(UWORD code)
 {
     Popup *p = keys_in_sub ? &sub : &root;
-    int item = p->hover < 0 ? ITEM_NONE : p->hover;
+    int item;
+
+    if (code & IECODE_UP_PREFIX) return MENU_NOTHING;
+    if (popup_char()) {
+        type_char(popup_char());
+        return MENU_NOTHING;
+    }
+    if (code == KEY_BACKSPACE) {
+        delete_char();
+        return MENU_NOTHING;
+    }
+    /* the other keys refer to what was typed before */
+    if (search_changed) update_search();
+    item = p->hover < 0 ? ITEM_NONE : p->hover;
 
     switch (code) {
     case KEY_ESC:
-        return MENU_CANCEL;
+        if (!searching) return MENU_CANCEL;
+        close_sub();
+        break;
     case KEY_UP:
         set_hover(p, item > 0 ? item - 1 : p->view.count - 1);
         break;
     case KEY_DOWN:
-        set_hover(p, item + 1 < p->view.count ? item + 1 : 0);
+        if (p->view.count) set_hover(p, item + 1 < p->view.count ? item + 1 : 0);
         break;
     case KEY_LEFT:
-        if (keys_in_sub) {
+        if (keys_in_sub && !searching) {
             set_hover(&sub, ITEM_NONE);
             keys_in_sub = FALSE;
         }
         break;
     case KEY_RIGHT:
     case KEY_RETURN:
+    case KEY_ENTER:
         if (keys_in_sub || item >= fixed || app_of(p, item) != NO_ICON)
-            return code == KEY_RETURN ? select_item(p, item) : MENU_NOTHING;
+            return code != KEY_RIGHT ? select_item(p, item) : MENU_NOTHING;
         open_sub(item);
         if (sub.win) {
             keys_in_sub = TRUE;
             set_hover(&sub, 0);
         }
         break;
-    default:
-        if (popup_char()) find_letter(p, popup_char());
     }
     return MENU_NOTHING;
 }
@@ -440,12 +611,15 @@ MenuAction menu_events(void)
     /* a message may close the submenu, so the windows are looked up each time */
     while (action == MENU_NOTHING && (popup_message(root.win, &class, &code, &x, &y) ||
                                       popup_message(sub.win, &class, &code, &x, &y))) {
+        if (class != IDCMP_RAWKEY && search_changed) update_search();
         if (class == IDCMP_RAWKEY) action = key(code);
         else if (class == IDCMP_MOUSEMOVE) action = menu_mouse(x, y, FALSE);
         else if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP) action = menu_mouse(x, y, TRUE);
         /* not when it goes down: letting it go would already choose in the context menu */
         else if (class == IDCMP_MOUSEBUTTONS && code == MENUUP) action = right_click(x, y);
     }
+    /* once for all keys that were waiting: slow computers keep up this way */
+    if (search_changed) update_search();
     return action;
 }
 
@@ -463,7 +637,7 @@ MenuAction menu_tick(const void *active)
             if (p == &root) close_sub();
             draw_rows(p);
         }
-    } else if (root.hover >= 0 && !keys_in_sub) {
+    } else if (root.hover >= 0 && !keys_in_sub && !searching) {
         open_sub(root.hover);
     }
     return MENU_NOTHING;

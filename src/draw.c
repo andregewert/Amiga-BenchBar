@@ -1002,6 +1002,14 @@ void draw_popup_row(Canvas *c, struct Window *win, int row, const char *text, in
         return;
     }
     draw_label(c, rp, &b, text, e, FALSE, 0);
+    if (flags & ROW_CURSOR) {
+        /* the label has left the position behind its last character */
+        int x = rp->cp_x + 1, height = c->font->tf_YSize, top = b.y + (b.h - height) / 2;
+
+        if (top < b.y) top = b.y;
+        if (height > b.h) height = b.h;
+        if (x < b.x + b.w) RectFill(rp, x, top, x, top + height - 1);
+    }
     if (flags & ROW_DISABLED) {
         /* every fourth dot in the background colour, like Intuition's menus */
         static const UWORD ghost[2] = { 0x8888, 0x2222 };

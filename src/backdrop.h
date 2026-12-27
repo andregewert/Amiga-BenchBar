@@ -28,17 +28,21 @@
  * @param width Its width.
  * @param height Its height.
  * @param element What the window is, see draw_popup_frame().
+ * @param over The area of an open window that the new one covers completely, or
+ *             NULL. What is behind both is taken then.
  * @return The area for the UserData of the window, to be freed with
  *         backdrop_release(); its bitmap is NULL if the window is opaque. NULL
  *         if nothing is needed or there is no memory.
  */
-Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, int element);
+Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, int element,
+                         const Pattern *over);
 
 /**
  * @brief The window was closed.
  *
  * What was behind it is kept for a moment. Programs need some time to draw
- * there again, and a menu that opens in the meantime would show the gaps.
+ * there again, and a menu that opens in the meantime would show the gaps. It is
+ * kept longer as long as a window there still has to be drawn again.
  *
  * @param ground The area from backdrop_create() or NULL.
  */

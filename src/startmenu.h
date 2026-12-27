@@ -47,13 +47,37 @@ int startmenu_apps(const AppList *apps, int category, short *index, int max);
  */
 int startmenu_quick(const AppList *apps, short *index, int max);
 
+/** How well something fits a search, the best first. */
+enum SearchRank {
+    RANK_START,     /**< the name starts with the text */
+    RANK_WORD,      /**< a word of the name starts with it */
+    RANK_INSIDE,    /**< it is somewhere in the name */
+    RANK_OTHER,     /**< it is in a description or in the name of the program's file */
+    RANK_NONE       /**< it does not fit */
+};
+
 /**
- * @brief Test whether a name starts with a typed letter.
+ * @brief Compare a name with the text of a search.
+ *
+ * Case and accents do not matter. Of several words all have to fit, in any
+ * order; the worst one counts.
+ *
+ * @param text The text.
  * @param name The name.
- * @param letter The letter; case and accents do not matter.
- * @return Non-zero if it does.
+ * @return An enum SearchRank, never #RANK_OTHER.
  */
-int startmenu_starts(const char *name, int letter);
+int startmenu_rank(const char *text, const char *name);
+
+/**
+ * @brief Search the applications of all submenus.
+ * @param apps The applications.
+ * @param text The text, see startmenu_rank().
+ * @param[out] index Places in the list, the best ones first and otherwise in
+ *                   the order of the list.
+ * @param max Size of the array.
+ * @return Their number.
+ */
+int startmenu_search(const AppList *apps, const char *text, short *index, int max);
 
 /** @name Results of menuview_item() that are no items */
 /** @{ */

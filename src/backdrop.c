@@ -4,19 +4,24 @@
  */
 #include <exec/types.h>
 #include <exec/memory.h>
+#include <graphics/clip.h>
 #include <graphics/gfx.h>
+#include <graphics/layers.h>
 #include <graphics/rastport.h>
+#include <graphics/regions.h>
 #include <cybergraphx/cybergraphics.h>
 
 #include <proto/cybergraphics.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
+#include <proto/layers.h>
 
 #include "backdrop.h"
 #include "image.h"
 #include "system.h"
 
 #define KEEP_MS 500     /**< how long other programs may take to draw again */
+#define KEEP_MAX_MS 10000   /**< the same if the system knows that they have not done it yet */
 #define KEEP    4       /**< most closed windows that are remembered */
 #define LINES   8       /**< lines that are mixed at once */
 
@@ -24,6 +29,7 @@
 typedef struct Backdrop {
     Pattern ground;         /**< the mixed picture; first, because it stands for the whole */
     struct BitMap *raw;     /**< what was on the screen */
+    struct Screen *screen;  /**< the screen */
     int left;               /**< left edge on the screen */
     int top;                /**< upper edge on the screen */
     int width;              /**< width */
@@ -118,7 +124,8 @@ static void mix(Canvas *c, Backdrop *b, int element, int percent)
     FreeVec(above);
 }
 
-Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, int element)
+Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, int element,
+                         const Pattern *over)
 {
     struct Screen *screen = c->screen;
     int percent = c->theme.look[element].opacity;
@@ -131,6 +138,7 @@ Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, in
         left + width > screen->Width || top + height > screen->Height)
         return NULL;
     if (!(b = AllocVec(sizeof *b, MEMF_CLEAR))) return NULL;
+    b->screen = screen;
     b->left = left;
     b->top = top;
     b->width = width;
@@ -145,6 +153,7 @@ Pattern *backdrop_create(Canvas *c, int left, int top, int width, int height, in
     /* in this order: a window that was closed later was open before the others */
     backdrop_tick();
     for (i = 0; i < kept_count; i++) restore(kept[i], b);
+    if (over) restore((const Backdrop *)over, b);
     if (percent < 100) mix(c, b, element, percent);
     return &b->ground;
 }
@@ -160,6 +169,44 @@ void backdrop_release(Pattern *ground)
     kept[kept_count++] = b;
 }
 
+/**
+ * @brief Test whether something at the place of a closed window waits to be drawn.
+ *
+ * Until then the screen shows only the background colour there. The Workbench
+ * lets this wait for seconds while it is busy, e.g. starting a program.
+ *
+ * @param b The area of the window.
+ * @return TRUE if a layer there has a damage list.
+ */
+static BOOL damaged(const Backdrop *b)
+{
+    struct Layer_Info *li = &b->screen->LayerInfo;
+    const struct Layer *l;
+    BOOL found = FALSE;
+
+    LockLayerInfo(li);
+    for (l = li->top_layer; l && !found; l = l->back) {
+        found = l->DamageList && l->DamageList->RegionRectangle &&
+                l->bounds.MinX < b->left + b->width && l->bounds.MaxX >= b->left &&
+                l->bounds.MinY < b->top + b->height && l->bounds.MaxY >= b->top;
+    }
+    UnlockLayerInfo(li);
+    return found;
+}
+
+/**
+ * @brief Test whether the area of a closed window is not needed any more.
+ * @param b The area.
+ * @param now The time (ms).
+ * @return TRUE if it can be forgotten.
+ */
+static BOOL expired(const Backdrop *b, ULONG now)
+{
+    ULONG age = now - b->closed;
+
+    return age > KEEP_MAX_MS || (age > KEEP_MS && !damaged(b));
+}
+
 void backdrop_tick(void)
 {
     ULONG now;
@@ -167,7 +214,7 @@ void backdrop_tick(void)
 
     if (!kept_count) return;
     now = system_milliseconds();
-    for (n = 0; n < kept_count && now - kept[n]->closed > KEEP_MS; n++) ;
+    for (n = 0; n < kept_count && expired(kept[n], now); n++) ;
     if (n) forget(n);
 }
 

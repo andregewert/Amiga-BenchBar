@@ -13,6 +13,8 @@
 
 /** @name Raw key codes */
 /** @{ */
+#define KEY_BACKSPACE 0x41  /**< Backspace */
+#define KEY_ENTER  0x43     /**< Enter of the numeric keypad */
 #define KEY_RETURN 0x44     /**< Return */
 #define KEY_ESC    0x45     /**< Esc */
 #define KEY_UP     0x4C     /**< cursor up */
@@ -32,10 +34,12 @@
  * @param height Height of all rows together, without the frame.
  * @param activate Whether it becomes the active window.
  * @param element What it is, see draw_popup_frame().
+ * @param over An open menu window that it covers completely, or NULL; it is
+ *             not visible through the new one then.
  * @return The window or NULL.
  */
 struct Window *popup_open(Canvas *c, int left, int top, int width, int height, BOOL activate,
-                          int element);
+                          int element, const struct Window *over);
 
 /**
  * @brief Close a menu window.
@@ -56,7 +60,7 @@ BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y
 
 /**
  * @brief The character of the key in the last message of popup_message().
- * @return The character (ISO-8859-1), 0 if the key makes no printable one, or
+ * @return The character (ISO-8859-1), 0 if the key makes no visible one or space, or
  *         Ctrl or an Amiga key is held down.
  */
 int popup_char(void);

@@ -4,7 +4,8 @@
  *
  * The menu has one window with the applications started last, the categories
  * and a few fixed commands, and a second one with the applications of a
- * category. Intuition sends mouse moves only to the active window, also when the mouse is outside of it. So all positions are turned
+ * category. Typing opens a search over all applications and the fixed commands,
+ * whose first result Return starts. Intuition sends mouse moves only to the active window, also when the mouse is outside of it. So all positions are turned
  * into screen coordinates and looked up in both windows, whichever sent them.
  */
 #ifndef MENU_H

@@ -21,9 +21,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/layout.c/.h` | portabel: Geometrie der Knöpfe, Treffertest |
 | `src/windows.c/.h` | Schnappschuss der Fenster des Screens, Verstecken/Zeigen/Aktivieren; im Header steht, was über `HideWindow()` und `ShowWindow()` in V47 bekannt ist |
 | `src/draw.c/.h` | gesamtes Aussehen von Leiste (über eine Bitmap) und Menü (direkt ins Fenster) |
-| `src/startmenu.c/.h` | portabel: Kategorien, Programme je Kategorie, Blättern in langen Menüs |
+| `src/startmenu.c/.h` | portabel: Kategorien, Programme je Kategorie, Suche, Blättern in langen Menüs |
 | `src/recent.c/.h`, `src/recentfile.c/.h` | zuletzt benutzte Programme: Liste (portabel) und ihre Datei `ENVARC:BenchBar/Recent` |
-| `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten |
+| `src/menu.c/.h` | Popup-Fenster des Startmenüs, Maus und Tasten, Suchansicht |
 | `src/context.c/.h` | Kontextmenü (Rechtsklick); Befehle und Bedeutung in `src/main.c` |
 | `src/clock.c/.h` | Text der Uhr nach den Formaten der Locale; geprüft in `update()` |
 | `src/calendar.c/.h` | portabel: Kalenderrechnung (Tage wie in `struct DateStamp`) |

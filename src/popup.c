@@ -22,9 +22,10 @@ struct Library *KeymapBase = NULL;  /**< V37 for MapRawKey(), or NULL; opened by
 static int typed;                   /**< character of the last key, see popup_char() */
 
 struct Window *popup_open(Canvas *c, int left, int top, int width, int height, BOOL activate,
-                          int element)
+                          int element, const struct Window *over)
 {
-    Pattern *ground = backdrop_create(c, left, top, width, height + 2 * c->border, element);
+    Pattern *ground = backdrop_create(c, left, top, width, height + 2 * c->border, element,
+                                      over ? (const Pattern *)over->UserData : NULL);
     struct Window *win = OpenWindowTags(NULL,
         WA_CustomScreen, (ULONG)c->screen,
         WA_Left, left,
@@ -77,7 +78,7 @@ static int map_key(const struct IntuiMessage *msg)
     /* the keys before, for accents */
     if (msg->IAddress) ie.ie_EventAddress = *(APTR *)msg->IAddress;
     if (MapRawKey(&ie, (STRPTR)c, sizeof c, NULL) != 1) return 0;
-    return c[0] > ' ' && (c[0] < 0x7F || c[0] > 0xA0) ? c[0] : 0;
+    return c[0] >= ' ' && (c[0] < 0x7F || c[0] > 0xA0) ? c[0] : 0;
 }
 
 BOOL popup_message(struct Window *win, ULONG *class, UWORD *code, int *x, int *y)

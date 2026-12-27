@@ -69,7 +69,7 @@ BOOL context_open(Canvas *c, struct Window *bar, int x, int top, const ContextIt
     count = n;
     hover = CONTEXT_NOTHING;
     ticks = 0;
-    win = popup_open(c, x, top, width, n * c->row_height, TRUE, EL_CONTEXT);
+    win = popup_open(c, x, top, width, n * c->row_height, TRUE, EL_CONTEXT, NULL);
     if (!win) return FALSE;
     for (i = 0; i < n; i++) draw_item(i);
     return TRUE;

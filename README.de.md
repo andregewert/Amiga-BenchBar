@@ -14,7 +14,9 @@ In Entwicklung.
   AppDbEditor, Einstellungen und Beenden
 - Taste zum Durchschalten der Fenster (Vorgabe Ctrl-Tab, mit Shift rückwärts)
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
-  Cursortasten, Return und Esc; ein Buchstabe springt zum nächsten passenden Eintrag
+  Cursortasten, Return und Esc
+- Suche im Startmenü: einfach lostippen; gefunden werden Programme aller Kategorien, Return startet den
+  ersten Treffer
 - Rechtsklick auf ein Programm im Startmenü: starten, bearbeiten, zum Schnellstart hinzufügen
 - Im Startmenü außerdem: Befehl ausführen (Dialog der Workbench), Einstellungen, Neustart
 - Zuletzt benutzte Programme oben im Startmenü (abschaltbar)
