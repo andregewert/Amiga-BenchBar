@@ -22,7 +22,7 @@
  *
  * A click on the clock opens a calendar (calwin.h). A click with the right
  * button opens a context menu (context.h), for a window button or for the
- * free area of the bar. The buttons beside the start button start the
+ * start button or the free area of the bar. The buttons beside the start button start the
  * applications that have X-Amiga-QuickLaunch in their desktop file. Other
  * programs and ARexx scripts can show symbols beside the clock (server.h, rexx.h). A mouse that rests on
  * something gets a hint (tip.h).
@@ -1437,6 +1437,8 @@ static void open_context(int x, int hit)
         add_item(MSG_CTX_EDIT_MENU, CMD_EDIT, TRUE);
         add_item(MSG_CTX_SETTINGS, CMD_SETTINGS, TRUE);
         add_item(MSG_CTX_QUIT, CMD_QUIT, TRUE);
+        /* the start button has this menu, too: a bar may have no free area */
+        if (hit == LAYOUT_START) x = layout.start.x;
     }
     show_context(win->LeftEdge + x, win->TopEdge);
 }
@@ -1638,7 +1640,7 @@ static BOOL handle_commodity(void)
             symbols_changed();
             continue;
         }
-        if (hit != LAYOUT_START) open_context(x, hit);
+        open_context(x, hit);
     }
     return TRUE;
 }

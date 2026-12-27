@@ -9,7 +9,7 @@ A taskbar for the Workbench of AmigaOS 3.2, modelled on Windows 95/98. Work in p
   shows it again
 - Right click on a button: menu to show or hide the window, send it to the back, switch its size or
   close it
-- Right click on the free area of the bar: menu for hiding all windows and getting them back, with
+- Right click on the start button, the clock or the free area of the bar: menu for hiding all windows and getting them back, with
   AppDbEditor, settings and quit
 - Key for switching from window to window (default Ctrl-Tab, backwards with Shift)
 - Start menu with the installed applications, sorted by category; operated with the mouse or the
@@ -81,7 +81,7 @@ To quit, use the menu of the bar, start BenchBar a second time, or use Exchange 
 ## Settings
 
 **BenchBarPrefs** changes the settings in a window. It opens from the menu of the bar
-(right click on the free area), if it is in the same drawer or in `SYS:Prefs`. With `BenchBarPrefs.desktop` from
+(right click on the start button), if it is in the same drawer or in `SYS:Prefs`. With `BenchBarPrefs.desktop` from
 `Applications` it is also in the start menu (only in `SYS:Prefs`).
 
 The settings are in the text file `ENV:BenchBar/BenchBar.prefs`, permanently in

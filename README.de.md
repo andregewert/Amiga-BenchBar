@@ -10,7 +10,7 @@ In Entwicklung.
   Klick zeigt es wieder
 - Rechtsklick auf einen Knopf: Menü zum Zeigen oder Verstecken, Nach-hinten-Legen, Umschalten der
   Größe und Schließen des Fensters
-- Rechtsklick auf die freie Fläche der Leiste: Menü zum Verstecken und Zurückholen aller Fenster, mit
+- Rechtsklick auf den Startknopf, die Uhr oder die freie Fläche der Leiste: Menü zum Verstecken und Zurückholen aller Fenster, mit
   AppDbEditor, Einstellungen und Beenden
 - Taste zum Durchschalten der Fenster (Vorgabe Ctrl-Tab, mit Shift rückwärts)
 - Startmenü mit den installierten Programmen, nach Kategorien geordnet; Bedienung mit Maus oder
@@ -83,7 +83,7 @@ wieder angezeigt.
 ## Einstellungen
 
 **BenchBarPrefs** ändert die Einstellungen in einem Fenster. Es öffnet sich über das
-Menü der Leiste (Rechtsklick auf die freie Fläche), wenn es im selben Verzeichnis oder in `SYS:Prefs` liegt. Mit
+Menü der Leiste (Rechtsklick auf den Startknopf), wenn es im selben Verzeichnis oder in `SYS:Prefs` liegt. Mit
 `BenchBarPrefs.desktop` aus `Applications` erscheint es auch im Startmenü (nur in `SYS:Prefs`).
 
 Die Einstellungen stehen in der Textdatei `ENV:BenchBar/BenchBar.prefs`, dauerhaft in
