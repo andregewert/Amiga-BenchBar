@@ -270,6 +270,8 @@ if (!appdb_running() && appdb_start()) {
 
 `appdb_start()` looks in the drawer of your program, then in `C:`. It returns at once; AppDb needs a moment to read the files. There is always only one AppDb, whoever started it. So do not end it when your program ends.
 
+If you install AppDb, put it into `C:`, where all programs find it, and never replace a newer version. The Installer compares them with `(getversion "C:AppDb")`.
+
 If there is none at all, go on without it and tell the user what is missing.
 
 ### Old and new versions

@@ -6,14 +6,19 @@
 ;
 ; There are two kinds of installation:
 ; - Spread over the system: BenchBar goes to SYS:WBStartup or a drawer of the
-;   user's choice, AppDb to C: (BenchBar looks for it there), BenchBarPrefs to
-;   SYS:Prefs, AppDbEditor to SYS:Tools, the applets to SYS:Tools/Applets,
-;   AppRun and AppScan to C: if wanted, the list of known programs to S:, the themes to ENVARC:BenchBar/Themes, the
+;   user's choice, BenchBarPrefs to SYS:Prefs, AppDbEditor to SYS:Tools, the
+;   applets to SYS:Tools/Applets, the themes to ENVARC:BenchBar/Themes, the
 ;   catalogs to LOCALE:Catalogs and the manual to LOCALE:Help.
-; - Everything in one drawer, laid out like the archive. All programs look
+; - BenchBar in a drawer of its own, laid out like the archive. The programs look
 ;   for each other there first. SYS:WBStartup gets a project (Startup/ in the
 ;   archive) whose default tool is BenchBar, as BenchBar itself would not find
 ;   the other files from there.
+; AppDb belongs to all programs and has a package of its own, which installs it
+; in the same places. So in both cases AppDb, AppRun and AppScan go to C:, their
+; list KnownPrograms to S: and their catalogs to LOCALE:Catalogs, and nothing of
+; AppDb is copied if the installed one is newer. AppDbEditor only goes to the one
+; drawer if it is not in SYS:Tools. Copies of older installations in the drawer
+; are deleted: programs would find them first.
 ; The manual is one file with both languages. The drawer Developer stays in the
 ; archive.
 ; The desktop files always go to SYS:S/Applications, which belongs to all
@@ -57,15 +62,26 @@
         (source (tackon #set (cat #name ".info")))
         (dest #to)))
 
+; deletes a file, if it is there
+(procedure P_DELETE #file
+    (if (= (exists #file (noreq)) 1)
+        (delete #file)))
+
+; whether AppDb is copied: a newer version may have come with its own package
+(set #appdb 1)
+(if (exists "C:AppDb" (noreq))
+    (if (> (getversion "C:AppDb") (getversion "AppDb"))
+        (set #appdb 0)))
+
 (set #single
     (askchoice
         (prompt (select #l
-            "Where should the files go? An overview is shown before anything is copied."
-            "Wohin sollen die Dateien? Bevor etwas kopiert wird, erscheint eine Übersicht."))
+            "Where should BenchBar be installed? AppDb, which BenchBar needs, always goes to its places in the system, because other programs use it, too. An overview is shown before anything is copied."
+            "Wohin soll BenchBar installiert werden? Das benötigte AppDb kommt immer an seine Plätze im System, denn auch andere Programme benutzen es. Bevor etwas kopiert wird, erscheint eine Übersicht."))
         (help @askchoice-help)
         (choices
-            (select #l "To their usual places in the system" "An ihre üblichen Plätze im System")
-            (select #l "Everything into one drawer" "Alles in eine Schublade"))
+            (select #l "BenchBar in the system" "BenchBar im System")
+            (select #l "BenchBar in a drawer of its own" "BenchBar in einer eigenen Schublade"))
         (default 0)))
 
 (set #start
@@ -120,9 +136,10 @@
 
 ; the places of the parts
 (set #prefs (if #single #dest "SYS:Prefs"))
-(set #tools (if #single #dest "SYS:Tools"))
-(set #cmds (if #single #dest "C:"))
-(set #applets (tackon #tools "Applets"))
+(set #applets (tackon (if #single #dest "SYS:Tools") "Applets"))
+(set #editor "SYS:Tools")
+(if (AND #single (= (exists "SYS:Tools/AppDbEditor" (noreq)) 0))
+    (set #editor #dest))
 (set #themes (if #single (tackon #dest "Themes") "ENVARC:BenchBar/Themes"))
 (set #catalogs (if #single (tackon #dest "Catalogs") "LOCALE:Catalogs"))
 (set #manual (if #single #dest "LOCALE:Help"))
@@ -134,15 +151,6 @@
         (choices "Classic" "Modern Icons" "NewIcons")
         (default 1)))
 (set #set (tackon "Icons" (select #style "Classic" "ModernIcons" "NewIcons")))
-
-(set #apprun 1)
-(if (= #single 0)
-    (set #apprun (askbool
-        (prompt (select #l
-            "Should the Shell commands AppRun and AppScan go to C:? AppRun lists, starts and enters programs of the start menu, AppScan searches drawers for known programs."
-            "Sollen die Shell-Befehle AppRun und AppScan nach C: kopiert werden? AppRun listet Programme des Startmenüs auf, startet sie und trägt sie ein, AppScan durchsucht Schubladen nach bekannten Programmen."))
-        (help @askbool-help)
-        (default 1))))
 
 ; catalogs: English is built in, the system language is preselected
 (set #langs
@@ -163,7 +171,7 @@
             "Bisher wurde nichts kopiert. Das wird installiert:\n\n")
         (if #single
             (cat
-                (select #l "All programs, applets, themes and catalogs:\n" "Alle Programme, Applets, Themes und Kataloge:\n")
+                (select #l "BenchBar with applets, themes and catalogs:\n" "BenchBar mit Applets, Themes und Katalogen:\n")
                 #dest "\n"
                 (if (= #start 0)
                     (select #l "Icon for the start: SYS:WBStartup\n" "Icon für den Start: SYS:WBStartup\n")
@@ -171,15 +179,19 @@
             (cat
                 "BenchBar: " #dest "\n"
                 "BenchBarPrefs: " #prefs "\n"
-                "AppDbEditor: " #tools "\n"
                 "Applets: " #applets "\n"
-                (if #apprun "AppDb, AppRun, AppScan: " "AppDb: ") #cmds "\n"
-                "KnownPrograms: S:\n"
                 "Themes: " #themes "\n"
                 (select #l "Manual: " "Handbuch: ") #manual "/BenchBar.guide\n"
                 (if (IN #langs 0)
                     (cat (select #l "Catalogs: " "Kataloge: ") #catalogs "/deutsch\n")
                     "")))
+        (if #appdb
+            (cat
+                "AppDb, AppRun, AppScan: C:\n"
+                "KnownPrograms: S:\n"
+                "AppDbEditor: " #editor "\n")
+            (select #l "AppDb: a newer version is installed and is kept\n"
+                       "AppDb: eine neuere Version ist installiert und bleibt\n"))
         (select #l "Start menu entries: " "Startmenü-Einträge: ") "SYS:S/Applications\n"
         (select #l
             "\nMissing drawers are created. Start menu entries, themes and icons of applets that exist already are kept."
@@ -205,25 +217,48 @@
 
 ; whether the entries of the start menu have to name a new place
 (set #newprefs (= (exists (tackon #prefs "BenchBarPrefs")) 0))
-(set #neweditor (= (exists (tackon #tools "AppDbEditor")) 0))
+(set #neweditor (AND #appdb (= (exists (tackon #editor "AppDbEditor") (noreq)) 0)))
 
 ; the programs
 (P_COPYFILE "BenchBar" #dest (select #l "Copying BenchBar" "BenchBar wird kopiert"))
 (P_ICON "BenchBar" #dest)
 (P_COPYFILE "BenchBarPrefs" #prefs (select #l "Copying BenchBarPrefs" "BenchBarPrefs wird kopiert"))
 (P_ICON "BenchBarPrefs" #prefs)
-(P_COPYFILE "AppDb" #cmds (select #l "Copying AppDb" "AppDb wird kopiert"))
-(if #single
-    (P_ICON "AppDb" #dest))
-(P_COPYFILE "AppDbEditor" #tools (select #l "Copying AppDbEditor" "AppDbEditor wird kopiert"))
-(P_ICON "AppDbEditor" #tools)
-(if #apprun
+
+; AppDb and what belongs to it. KnownPrograms.user belongs to the user
+(if #appdb
     (
-        (P_COPYFILE "AppRun" #cmds (select #l "Copying AppRun" "AppRun wird kopiert"))
-        (P_COPYFILE "AppScan" #cmds (select #l "Copying AppScan" "AppScan wird kopiert"))))
-; for AppScan and AppDbEditor. KnownPrograms.user belongs to the user
-(P_COPYFILE "KnownPrograms" (if #single #dest "S:")
-    (select #l "Copying the list of known programs" "Die Liste der bekannten Programme wird kopiert"))
+        (P_COPYFILE "AppDb" "C:" (select #l "Copying AppDb" "AppDb wird kopiert"))
+        (P_COPYFILE "AppRun" "C:" (select #l "Copying AppRun" "AppRun wird kopiert"))
+        (P_COPYFILE "AppScan" "C:" (select #l "Copying AppScan" "AppScan wird kopiert"))
+        (P_COPYFILE "KnownPrograms" "S:"
+            (select #l "Copying the list of known programs" "Die Liste der bekannten Programme wird kopiert"))
+        (P_COPYFILE "AppDbEditor" #editor (select #l "Copying AppDbEditor" "AppDbEditor wird kopiert"))
+        (P_ICON "AppDbEditor" #editor)))
+
+; what older installations have put into the one drawer
+(if #single
+    (
+        (if (exists (tackon #dest "KnownPrograms.user") (noreq))
+            (if (= (exists "S:KnownPrograms.user" (noreq)) 0)
+                (
+                    (P_COPYFILE (tackon #dest "KnownPrograms.user") "S:"
+                        (select #l "Copying your list of programs" "Ihre Liste der Programme wird kopiert"))
+                    (P_DELETE (tackon #dest "KnownPrograms.user")))))
+        (P_DELETE (tackon #dest "AppDb"))
+        (P_DELETE (tackon #dest "AppDb.info"))
+        (P_DELETE (tackon #dest "AppRun"))
+        (P_DELETE (tackon #dest "AppScan"))
+        (P_DELETE (tackon #dest "KnownPrograms"))
+        (if (= #editor "SYS:Tools")
+            (
+                ; its entry in the start menu has to name the other place
+                (if (exists (tackon #dest "AppDbEditor") (noreq))
+                    (set #neweditor 1))
+                (P_DELETE (tackon #dest "AppDbEditor"))
+                (P_DELETE (tackon #dest "AppDbEditor.info"))))
+        (foreach "Catalogs/deutsch" "App#?.catalog"
+            (P_DELETE (tackon #dest (tackon "Catalogs/deutsch" @each-name))))))
 
 ; the start of BenchBar from its own drawer
 (if (AND #single (= #start 0))
@@ -255,7 +290,7 @@
         (if (AND (= @each-name "AppDbEditor.desktop") #neweditor) (set #copy 1))
         ; those of a single drawer are written below
         (if (AND (AND #copy #single) (= @each-name "BenchBarPrefs.desktop")) (set #newprefs 1 #copy 0))
-        (if (AND (AND #copy #single) (= @each-name "AppDbEditor.desktop")) (set #neweditor 1 #copy 0))
+        (if (AND (AND #copy (= #editor #dest)) (= @each-name "AppDbEditor.desktop")) (set #neweditor 1 #copy 0))
         (if #copy
             (P_COPYFILE (tackon "Applications" @each-name) "SYS:S/Applications"
                 (select #l "Copying the entries of the start menu"
@@ -274,7 +309,7 @@
             "Exec=\"" (tackon #dest "BenchBarPrefs") "\"\n"
             "TryExec=" (tackon #dest "BenchBarPrefs") "\n"
             "Categories=Settings;\n"))))
-(if (AND #single #neweditor)
+(if (AND (= #editor #dest) #neweditor)
     (textfile
         (dest "SYS:S/Applications/AppDbEditor.desktop")
         (append (cat
@@ -321,7 +356,17 @@
             (help @copyfiles-help)
             (source "Catalogs/deutsch")
             (dest #german)
-            (pattern "#?.catalog"))))
+            (pattern "BenchBar#?.catalog"))
+        (if #appdb
+            (
+                (if (= (exists "LOCALE:Catalogs/deutsch" (noreq)) 0)
+                    (makedir "LOCALE:Catalogs/deutsch"))
+                (copyfiles
+                    (prompt (select #l "Copying the German catalogs" "Die deutschen Kataloge werden kopiert"))
+                    (help @copyfiles-help)
+                    (source "Catalogs/deutsch")
+                    (dest "LOCALE:Catalogs/deutsch")
+                    (pattern "App#?.catalog"))))))
 
 ; the manual
 (if (= (exists #manual) 0)
@@ -335,9 +380,7 @@
             "screennotify.library is not installed. Without it a running BenchBar keeps the Workbench screen open, e.g. when you change the screen mode. It is on Aminet (ScreenNotify)."
             "screennotify.library ist nicht installiert. Ohne sie hält BenchBar den Workbench-Bildschirm offen, z. B. beim Ändern des Bildschirmmodus. Sie liegt im Aminet (ScreenNotify).")))
 
-; known programs for the start menu. The installed AppScan also finds the user's
-; own list; without it that of the archive does the work
-(set #scan (expandpath (if #apprun (tackon #cmds "AppScan") "AppScan")))
+; known programs for the start menu
 (set #more
     (askbool
         (prompt (select #l
@@ -360,7 +403,7 @@
                 "Looking for known programs. The result is shown in a window of its own; close it when you have read it."
                 "Bekannte Programme werden gesucht. Das Ergebnis erscheint in einem eigenen Fenster; schließen Sie es, wenn Sie es gelesen haben."))
         (run
-            (cat "\"" #scan "\" >\"CON:0/30/640/180/AppScan/AUTO/CLOSE/WAIT\" \"" #drawer "\""))
+            (cat "C:AppScan >\"CON:0/30/640/180/AppScan/AUTO/CLOSE/WAIT\" \"" #drawer "\""))
         (set #more
             (askbool
                 (prompt (select #l

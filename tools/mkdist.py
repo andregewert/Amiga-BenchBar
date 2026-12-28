@@ -96,7 +96,7 @@ def main():
         copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'build', 'bin', 'hosttest', 'netstatustest', 'clockstest', 'metertest', 'cliptest', 'notestest', 'shottest'))
     # a submodule: without the files that only matter in its repository, the devkit is there once
     copytree(b('appdb'), os.path.join(src, 'appdb'),
-             ignore=('.*', 'CLAUDE.md', 'amiga-devkit', '__pycache__', 'build', 'bin', 'dist'))
+             ignore=('.*', 'CLAUDE.md', 'amiga-devkit', '__pycache__', 'build', 'bin', 'dist', 'icons'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))

@@ -35,22 +35,22 @@ To try BenchBar without installing it, copy the files of the drawer `Application
 
 ### Where everything goes
 
-The installer knows two kinds of installation: spread over the system, or everything in one drawer called BenchBar.
+The installer knows two kinds of installation: BenchBar spread over the system, or in a drawer of its own called BenchBar. AppDb, which it needs, goes to the system in both cases.
 
-| Part | In the system | In one drawer |
+| Part | In the system | In its own drawer |
 |---|---|---|
 | BenchBar | `SYS:WBStartup` or your choice | `BenchBar` |
 | BenchBarPrefs | `SYS:Prefs` | `BenchBar` |
-| AppDbEditor | `SYS:Tools` | `BenchBar` |
-| AppDb, AppRun, AppScan | `C:` | `BenchBar` |
-| KnownPrograms | `S:` | `BenchBar` |
+| AppDbEditor | `SYS:Tools` | `BenchBar`, but `SYS:Tools` if it is there already |
+| AppDb, AppRun, AppScan | `C:` | `C:` |
+| KnownPrograms | `S:` | `S:` |
 | Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
 | Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
-| Catalogs | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
+| Catalogs | `LOCALE:Catalogs` | `BenchBar/Catalogs`, those of AppDb in `LOCALE:Catalogs` |
 | This manual | `LOCALE:Help` | `BenchBar` |
 | Start menu entries | `SYS:S/Applications` | `SYS:S/Applications` |
 
-With one drawer only an icon goes to `SYS:WBStartup` for the automatic start. The settings are always in `ENVARC:BenchBar`. When you install a new version, entries, themes and the icons of applets that exist already are kept.
+With a drawer of its own only an icon goes to `SYS:WBStartup` for the automatic start. AppDb is always in `C:`, because other programs use it, too, and there is a package of its own for it. If a newer version is installed already, it is kept. The settings are always in `ENVARC:BenchBar`. When you install a new version, entries, themes and the icons of applets that exist already are kept.
 
 ### Starting and quitting
 
@@ -656,7 +656,7 @@ Everything is under the MIT License and may be used in your own programs, commer
 
 - When the Workbench screen is closed and opened again, for example after changing the screen mode, hidden windows are visible again.
 - A bar that hides automatically does not come out while an icon is being dragged.
-- If the start menu says "AppDb is not running", AppDb is neither beside BenchBar nor in `C:`, or it was ended with Exchange.
+- If the start menu says "AppDb is not running", AppDb is missing in `C:`, or it was ended with Exchange.
 
 ## Author and license
 

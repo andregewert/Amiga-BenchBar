@@ -35,22 +35,22 @@ Um BenchBar ohne Installation auszuprobieren, kopieren Sie die Dateien der Schub
 
 ### Was wohin kommt
 
-Der Installer kennt zwei Arten der Installation: im System verteilt oder alles in einer Schublade namens BenchBar.
+Der Installer kennt zwei Arten der Installation: BenchBar im System verteilt oder in einer eigenen Schublade namens BenchBar. Das benötigte AppDb kommt in beiden Fällen ins System.
 
-| Teil | Im System | In einer Schublade |
+| Teil | Im System | In eigener Schublade |
 |---|---|---|
 | BenchBar | `SYS:WBStartup` oder nach Wahl | `BenchBar` |
 | BenchBarPrefs | `SYS:Prefs` | `BenchBar` |
-| AppDbEditor | `SYS:Tools` | `BenchBar` |
-| AppDb, AppRun, AppScan | `C:` | `BenchBar` |
-| KnownPrograms | `S:` | `BenchBar` |
+| AppDbEditor | `SYS:Tools` | `BenchBar`, aber `SYS:Tools`, wenn er dort schon ist |
+| AppDb, AppRun, AppScan | `C:` | `C:` |
+| KnownPrograms | `S:` | `S:` |
 | Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
 | Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
-| Kataloge | `LOCALE:Catalogs` | `BenchBar/Catalogs` |
+| Kataloge | `LOCALE:Catalogs` | `BenchBar/Catalogs`, die von AppDb in `LOCALE:Catalogs` |
 | Dieses Handbuch | `LOCALE:Help` | `BenchBar` |
 | Startmenü-Einträge | `SYS:S/Applications` | `SYS:S/Applications` |
 
-Bei einer Schublade kommt nur ein Icon für den automatischen Start nach `SYS:WBStartup`. Die Einstellungen liegen immer in `ENVARC:BenchBar`. Bei einer neuen Version bleiben vorhandene Einträge, Themes und Icons der Applets erhalten.
+Bei einer eigenen Schublade kommt nur ein Icon für den automatischen Start nach `SYS:WBStartup`. AppDb liegt immer in `C:`, denn auch andere Programme benutzen es, und es gibt es auch als eigenes Paket. Ist schon eine neuere Version installiert, bleibt sie. Die Einstellungen liegen immer in `ENVARC:BenchBar`. Bei einer neuen Version bleiben vorhandene Einträge, Themes und Icons der Applets erhalten.
 
 ### Starten und beenden
 
@@ -656,7 +656,7 @@ Alles steht unter der MIT-Lizenz und darf in eigenen Programmen benutzt werden, 
 
 - Wird der Workbench-Bildschirm geschlossen und wieder geöffnet, etwa nach dem Ändern des Bildschirmmodus, sind versteckte Fenster wieder sichtbar.
 - Eine automatisch ausgeblendete Leiste kommt nicht hervor, während ein Icon gezogen wird.
-- Meldet das Startmenü „AppDb läuft nicht“, liegt AppDb weder neben BenchBar noch in `C:`, oder es wurde mit Exchange beendet.
+- Meldet das Startmenü „AppDb läuft nicht“, fehlt AppDb in `C:`, oder es wurde mit Exchange beendet.
 
 ## Autor und Lizenz
 
