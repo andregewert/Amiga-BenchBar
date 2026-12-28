@@ -16,7 +16,7 @@ static const unsigned char strings[] = {
     offsetof(AppEntry, comment), offsetof(AppEntry, icon), offsetof(AppEntry, program),
     offsetof(AppEntry, command), offsetof(AppEntry, path), offsetof(AppEntry, categories),
     offsetof(AppEntry, task_name), offsetof(AppEntry, window_title),
-    offsetof(AppEntry, category)
+    offsetof(AppEntry, category), offsetof(AppEntry, mime_types)
 };
 
 /** Number of strings in AppEntry. */

@@ -100,6 +100,7 @@ The languages are those of `struct Locale`, `loc_PrefLanguages`. English in this
 | `TryExec` | full path of a file; if it does not exist, the entry is ignored |
 | `Icon` | see [Icon](#icon) |
 | `Categories` | see [Categories](#categories) |
+| `MimeType` | list of the types of files it can open, see [Types of files](#types-of-files) |
 | `Path` | current directory, see [How a program is started](#how-a-program-is-started) |
 | `Terminal` | `true`: it needs a console window |
 | `NoDisplay` | `true`: not in menus, but known for everything else, for example for the icon of its windows |
@@ -107,7 +108,7 @@ The languages are those of `struct Locale`, `loc_PrefLanguages`. English in this
 | `OnlyShowIn`, `NotShowIn` | lists of desktops where it is or is not in the menus; here the desktop is `Amiga` |
 | `StartupWMClass` | see [Windows of a program](#windows-of-a-program) |
 
-The other keys of freedesktop.org have no meaning on AmigaOS yet. `Keywords`, `MimeType` and `Actions` may be written nevertheless, exactly as described there: They do no harm, and a reader may use them one day.
+The other keys of freedesktop.org have no meaning on AmigaOS yet. `Keywords` and `Actions` may be written nevertheless, exactly as described there: They do no harm, and a reader may use them one day.
 
 ### Exec
 
@@ -162,6 +163,18 @@ The first category in the list that is in this table is the main category. It de
 | `Settings` | preferences |
 
 These are the main categories of the [Desktop Menu Specification](https://specifications.freedesktop.org/menu-spec/latest/). A program without one of them belongs in a submenu for all others.
+
+### Types of files
+
+`MimeType` tells which files the program can open, so that a file manager or another tool can offer it for them.
+
+```
+MimeType=image/png;image/gif;
+```
+
+- The values are MIME types as in the [list of IANA](https://www.iana.org/assignments/media-types/), in lower case. Write each type; there are no patterns like `image/*`.
+- Name only types that the program can really open when it is started with such a file.
+- AmigaOS itself does not know MIME types. How a reader finds out the type of a file is not defined here yet, nor are the names for types that only exist on the Amiga.
 
 ## Keys for AmigaOS
 

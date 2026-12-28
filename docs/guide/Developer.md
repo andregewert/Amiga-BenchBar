@@ -203,6 +203,7 @@ if (apps) {
 | `program`, `command` | path of the program, and the complete command line |
 | `categories` | `Utility;Viewer;`, each one followed by `;` |
 | `category` | the main category, one of [the table above](#a-complete-desktop-file) or `Other`; the submenu for a start menu |
+| `mime_types` | types of files it can open, `image/png;image/gif;`, or `NULL`; for programs that open files |
 | `quick` | place in the quick launch area, 0 if it is not in it |
 
 `appdb_find(apps, "PicoPaint")` returns the entry with this `id`, or `NULL`.

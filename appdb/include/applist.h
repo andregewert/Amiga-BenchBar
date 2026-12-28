@@ -46,6 +46,8 @@ typedef struct AppEntry {
     const char *category;       /**< the main category, never NULL: the first one in categories that is Utility,
                                      Development, Education, Game, Graphics, Network, Office, Science,
                                      AudioVideo (also for Audio and Video), System or Settings, else "Other" */
+    const char *mime_types;     /**< MimeType: types of files it can open, separated by ';', as in the
+                                     desktop file, e.g. "text/plain;text/html;" */
 } AppEntry;
 
 /** All applications, sorted by name. */

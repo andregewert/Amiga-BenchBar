@@ -89,7 +89,7 @@ static char *trim(char *s)
 enum Key {
     K_TYPE, K_NAME, K_GENERIC, K_COMMENT, K_ICON, K_EXEC, K_TRYEXEC, K_PATH, K_CATEGORIES,
     K_WMCLASS, K_TITLE, K_LAUNCH, K_NODISPLAY, K_HIDDEN, K_TERMINAL, K_ONLYSHOW, K_NOTSHOW,
-    K_QUICK, K_POSITION, K_COUNT
+    K_QUICK, K_POSITION, K_MIMETYPE, K_COUNT
 };
 
 /** Names of the keys, in the order of enum Key. */
@@ -97,7 +97,7 @@ static const char *const key_names[K_COUNT] = {
     "Type", "Name", "GenericName", "Comment", "Icon", "Exec", "TryExec", "Path", "Categories",
     "StartupWMClass", "X-Amiga-WindowTitle", "X-Amiga-Launch", "NoDisplay", "Hidden",
     "Terminal", "OnlyShowIn", "NotShowIn", "X-Amiga-QuickLaunch",
-    "X-Amiga-QuickLaunchPosition"
+    "X-Amiga-QuickLaunchPosition", "MimeType"
 };
 
 /**
@@ -200,6 +200,7 @@ DesktopError desktop_parse(char *text, const char *const *langs, int nlangs, Des
     out->app.icon = value[K_ICON];
     out->app.path = value[K_PATH];
     out->app.categories = value[K_CATEGORIES];
+    out->app.mime_types = value[K_MIMETYPE];
     out->app.task_name = value[K_WMCLASS];
     out->app.window_title = value[K_TITLE];
     if (is_true(value[K_NODISPLAY]) || desktop_has(value[K_NOTSHOW], "Amiga") ||

@@ -56,7 +56,7 @@ static void test_parse(void)
                 "Name[Deutsch]=Schreiber\nName[italiano]=Scrittore\nComment=c\n"
                 "Comment[FRAN\307AIS]=f\nIcon[deutsch=broken\nExec=Work:Ed/Ed\\s1 %f\n"
                 "Path=Work:Ed\nCategories=Game;Utility;\nTerminal=true\nX-Amiga-Launch=shell\n"
-                "StartupWMClass=ed\nX-Amiga-WindowTitle=Ed#?\nX-Other=1\nnonsense\n"
+                "StartupWMClass=ed\nMimeType=text/plain;text/html;\nX-Amiga-WindowTitle=Ed#?\nX-Other=1\nnonsense\n"
                 "[Desktop Action new]\nName=Wrong\nExec=wrong") == DESKTOP_OK);
     SAME(file.app.name, "Schreiber");
     SAME(file.app.comment, "f");
@@ -64,6 +64,7 @@ static void test_parse(void)
     SAME(file.app.path, "Work:Ed");
     SAME(file.app.task_name, "ed");
     SAME(file.app.window_title, "Ed#?");
+    SAME(file.app.mime_types, "text/plain;text/html;");
     CHECK(!file.app.icon && !file.app.generic_name && !file.try_exec);
     CHECK(file.app.flags == (APPF_TERMINAL | APPF_SHELL));
     CHECK(desktop_has(file.app.categories, "Utility"));
@@ -157,6 +158,7 @@ static void test_pack(void)
         node[i].app.name = names[i];
         node[i].app.flags = i;
         node[i].app.categories = categories[i];
+        node[i].app.mime_types = i == 3 ? "image/png;" : NULL;
         packlist_insert(&first, &node[i]);
     }
     block = malloc(packlist_size(first));
@@ -166,6 +168,8 @@ static void test_pack(void)
         SAME(l->entry[i]->name, sorted[i]);
         SAME(l->entry[i]->id, "id");
         SAME(l->entry[i]->category, category[i]);
+        if (i == 3) SAME(l->entry[i]->mime_types, "image/png;");
+        else CHECK(!l->entry[i]->mime_types);
         CHECK(!l->entry[i]->comment && l->entry[i]->name != names[l->entry[i]->flags]);
     }
     free(block);
