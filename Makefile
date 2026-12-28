@@ -33,7 +33,7 @@ DBOBJS  := $(addprefix $(B)/appdb/,$(addsuffix .o,$(DBCORE) $(DBAMIGA) natsort l
 EDOBJS  := $(addprefix $(B)/editor/,main.o entries.o editwin.o search.o drops.o ui.o progscan.o known.o deskfile.o deskio.o deskprog.o desktop.o natsort.o locale.o)
 
 # the Shell command
-SHOBJS  := $(addprefix $(B)/shell/,main.o lookup.o deskfile.o deskio.o deskprog.o desktop.o locale.o appdb_client.o)
+RUNOBJS  := $(addprefix $(B)/shell/,main.o lookup.o deskfile.o deskio.o deskprog.o desktop.o locale.o appdb_client.o)
 
 # the Shell command that looks for known programs
 SCOBJS  := $(addprefix $(B)/appscan/,main.o progscan.o known.o deskfile.o deskio.o deskprog.o desktop.o natsort.o locale.o)
@@ -80,11 +80,19 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 THEMES   := $(wildcard themes/*.theme themes/Patterns/*)
+# programs whose $VER string has their name
+PROGRAMS := $(addprefix $(O)/,BenchBar BenchBarPrefs AppDb AppDbEditor AppRun AppScan $(addprefix Applets/,NetStatus PolarClock BinaryClock SysMeter ClipHistory Notes Screenshot))
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppScan $(O)/KnownPrograms $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SysMeter $(O)/Applets/ClipHistory $(O)/Applets/Notes $(O)/Applets/Screenshot $(O)/Applets/SymbolTest $(O)/Applets/HelloApplet $(O)/AppList $(O)/BenchBar.guide $(O)/Symbol.rexx $(O)/CpuTest $(CATALOGS) \
+all: charcheck namecheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppScan $(O)/KnownPrograms $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SysMeter $(O)/Applets/ClipHistory $(O)/Applets/Notes $(O)/Applets/Screenshot $(O)/Applets/SymbolTest $(O)/Applets/HelloApplet $(O)/AppList $(O)/BenchBar.guide $(O)/Symbol.rexx $(O)/CpuTest $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES)) \
      $(patsubst themes/%,$(O)/Themes/%,$(THEMES))
+
+# is each program really the one its file is called? (once two programs shared a variable
+# with their objects, and AppRun was a copy of Screenshot)
+namecheck: $(PROGRAMS)
+	@for f in $(PROGRAMS); do \
+		grep -aqF "\$$VER: $${f##*/} " $$f || { echo "$$f is another program"; exit 1; }; done
 
 # the built-in strings; messages.h is in git, so building needs no Python as
 # long as the .cd is not changed
@@ -193,7 +201,7 @@ BARCC   = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Isrc -DCATALOG_NAME='"
 DBCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/src -DCATALOG_NAME='"AppDb.catalog"' -c $< -o $@
 # editor/, shell/ and prefs/ before src/: each has its own messages.h
 EDCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/editor -Iappdb/src -DCATALOG_NAME='"AppDbEditor.catalog"' -c $< -o $@
-SHCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/shell -Iappdb/src -DCATALOG_NAME='"AppRun.catalog"' -c $< -o $@
+RUNCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/shell -Iappdb/src -DCATALOG_NAME='"AppRun.catalog"' -c $< -o $@
 SCCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iappdb/appscan -Iappdb/src -DCATALOG_NAME='"AppScan.catalog"' -c $< -o $@
 NTCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/netstatus -Iapplets/common -DCATALOG_NAME='"BenchBar-NetStatus.catalog"' -c $< -o $@
 CKCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/clocks -Iapplets/common -DCATALOG_NAME='"BenchBar-Clocks.catalog"'
@@ -239,13 +247,13 @@ $(B)/appscan/%.o: $(DEVKIT)/src/%.c $(HEADERS)
 	$(SCCC)
 
 $(B)/shell/%.o: appdb/shell/%.c $(HEADERS)
-	$(SHCC)
+	$(RUNCC)
 $(B)/shell/desk%.o: appdb/src/desk%.c $(HEADERS)
-	$(SHCC)
+	$(RUNCC)
 $(B)/shell/%.o: common/%.c $(HEADERS)
-	$(SHCC)
+	$(RUNCC)
 $(B)/shell/%.o: appdb/client/%.c $(HEADERS)
-	$(SHCC)
+	$(RUNCC)
 
 $(B)/netstatus/%.o: applets/netstatus/%.c $(HEADERS)
 	$(NTCC)
@@ -329,9 +337,9 @@ $(O)/AppDbEditor: $(EDOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/AppDbEditor.debug $(EDOBJS)
 	$(STRIP) -o $@ $(B)/AppDbEditor.debug
 
-$(O)/AppRun: $(SHOBJS)
+$(O)/AppRun: $(RUNOBJS)
 	@mkdir -p $(O)
-	$(CC) $(LDFLAGS) -o $(B)/AppRun.debug $(SHOBJS)
+	$(CC) $(LDFLAGS) -o $(B)/AppRun.debug $(RUNOBJS)
 	$(STRIP) -o $@ $(B)/AppRun.debug
 
 $(O)/AppScan: $(SCOBJS)
@@ -522,4 +530,4 @@ dist: all guide
 clean:
 	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest test/clockstest test/metertest test/cliptest test/notestest test/shottest
 
-.PHONY: all clean check icons motifs patterns guide preview dist
+.PHONY: all namecheck clean check icons motifs patterns guide preview dist
