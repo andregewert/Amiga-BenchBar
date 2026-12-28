@@ -55,11 +55,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `prefs/about.c/.h` | Seite „Über“ von BenchBarPrefs (Zeichenhook von `space.gadget`), Aussehen wie in TinyDev |
 | `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
 | `tools/icons.py`, `tools/mkdist.py` | Motive der Programm-Icons (`make icons`), Aminet-Archiv (`make dist`) |
-| `docs/guide/BenchBar.en.md`, `BenchBar.de.md` | Handbuch für Anwender. `tools/mkguide.py` macht daraus eine AmigaGuide-Datei mit Sprachwahl (`bin/BenchBar.guide`, bei `make`); im Kopf des Skripts, welches Markdown es versteht |
+| `docs/guide/BenchBar.en.md`, `BenchBar.de.md` | Handbuch für Anwender. `amiga-devkit/tools/mkguide.py` macht daraus eine AmigaGuide-Datei mit Sprachwahl (`bin/BenchBar.guide`, bei `make`); im Kopf des Skripts, welches Markdown es versteht |
 | `docs/guide/Developer.md` | Einführung für Entwickler (nur englisch), im Archiv `Developer/BenchBar-Dev.guide`; daneben die Referenz `BenchBar-API.guide` aus den Headern (beide mit `make guide`) |
 | `tools/preview.py`, `tools/preview/` | Bilder für die READMEs (`docs/*.png`): zeichnet alle Themes mit dem echten `src/draw.c` auf dem Host. `make preview ADF=<Schublade ADF der CD von AmigaOS 3.2>` |
 | `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade), `Startup` ist das Projekt für `WBStartup` dazu |
-| `appdb/Makefile`, `appdb/common/` | AppDb baut für sich allein (`make`, `make check`, `make docs` in `appdb/`); das Makefile von BenchBar ruft es auf (`APPDB`). `appdb/common/locale.c` ist eine eigene Kopie, Fehler darin in beiden beheben |
+| `appdb/Makefile`, `appdb/common/` | AppDb baut für sich allein (`make`, `make check`, `make docs`, `make guide` in `appdb/`); das Makefile von BenchBar ruft es auf (`APPDB`). `appdb/common/locale.c` ist eine eigene Kopie, Fehler darin in beiden beheben |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
 | `appdb/docs/DesktopEntries.md` | Beschreibung des Formats der Desktop-Dateien (englisch), unabhängig von AppDb und BenchBar; im Archiv `Developer/DesktopEntries.guide`. Ändert sich der Parser oder die Art des Starts, auch hier |

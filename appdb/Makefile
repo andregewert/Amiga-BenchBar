@@ -18,6 +18,7 @@ ifeq ($(wildcard $(DEVKIT)/make/charcheck.mk),)
 $(error amiga-devkit is missing: git submodule update --init)
 endif
 CATCOMP := $(DEVKIT)/tools/catcomp.py
+MKGUIDE := $(DEVKIT)/tools/mkguide.py
 
 CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter \
            -Wno-pointer-sign -Icommon -Iinclude -I$(DEVKIT)/src
@@ -126,7 +127,13 @@ $(eval $(call DOXYGEN_DOCS,docs-apprun,AppRun,0.1,shell,$(B)/docs-apprun))
 $(eval $(call DOXYGEN_DOCS,docs-appscan,AppScan,0.1,appscan,$(B)/docs-appscan))
 docs: docs-appdb docs-editor docs-apprun docs-appscan
 
+# the format of the desktop files, for developers
+guide: $(B)/DesktopEntries.guide
+$(B)/DesktopEntries.guide: docs/DesktopEntries.md $(MKGUIDE)
+	@mkdir -p $(@D)
+	python3 $(MKGUIDE) $@ "0.1 (25.12.2026)" docs/DesktopEntries.md
+
 clean:
 	rm -rf $(B) $(O)
 
-.PHONY: all namecheck check docs clean
+.PHONY: all namecheck check docs guide clean

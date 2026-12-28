@@ -14,6 +14,7 @@ ifeq ($(wildcard $(DEVKIT)/make/charcheck.mk),)
 $(error $(DEVKIT) is missing: git submodule update --init)
 endif
 CATCOMP := $(DEVKIT)/tools/catcomp.py
+MKGUIDE := $(DEVKIT)/tools/mkguide.py
 
 CFLAGS  := $(CPU) -Os -noixemul -fno-common -Wall -Wextra -Wno-unused-parameter \
            -Wno-pointer-sign -Icommon -Iappdb/include -Iapi -I$(DEVKIT)/src
@@ -293,10 +294,10 @@ $(O)/Applets/HelloApplet: api/example/HelloApplet.c api/benchbar_client.c api/be
 	$(CC) $(CFLAGS) -o $(B)/HelloApplet.debug api/example/HelloApplet.c api/benchbar_client.c
 	$(STRIP) -o $@ $(B)/HelloApplet.debug
 
-# manual for users, English and German (tools/mkguide.py checks links and structure)
-$(O)/BenchBar.guide: docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md tools/mkguide.py
+# manual for users, English and German (mkguide.py checks links and structure)
+$(O)/BenchBar.guide: docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md $(MKGUIDE)
 	@mkdir -p $(@D)
-	python3 tools/mkguide.py $@ "0.1 (25.12.2026)" docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md
+	python3 $(MKGUIDE) $@ "0.1 (25.12.2026)" docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md
 
 # test of the CPU load on the Amiga, not in the archive's program drawers
 $(O)/CpuTest: applets/sysmeter/test/CpuTest.c applets/sysmeter/cpuload.c applets/sysmeter/cpuload.h
@@ -369,17 +370,16 @@ docs-appdb docs-editor docs-apprun docs-appscan:
 # reference from the comments (its files are together in one drawer there, so the
 # paths are left out)
 $(eval $(call DOXYGEN_GUIDE,guide-all,BenchBar-API,0.1 (25.12.2026),$(DEVHEADERS),$(B)/BenchBar-API.guide))
-guide: guide-all $(B)/BenchBar-Dev.guide $(B)/DesktopEntries.guide
+guide: guide-all guide-appdb $(B)/BenchBar-Dev.guide
 	@sed -i 's|appdb/include/||g; s|api/benchbar|benchbar|g' $(B)/BenchBar-API.guide
 
-$(B)/BenchBar-Dev.guide: docs/guide/Developer.md tools/mkguide.py
-	@mkdir -p $(@D)
-	python3 tools/mkguide.py $@ "0.1 (25.12.2026)" docs/guide/Developer.md
+# build/appdb/DesktopEntries.guide
+guide-appdb:
+	+$(APPDB) guide
 
-# the format of the desktop files, independent of AppDb and BenchBar
-$(B)/DesktopEntries.guide: appdb/docs/DesktopEntries.md tools/mkguide.py
+$(B)/BenchBar-Dev.guide: docs/guide/Developer.md $(MKGUIDE)
 	@mkdir -p $(@D)
-	python3 tools/mkguide.py $@ "0.1 (25.12.2026)" appdb/docs/DesktopEntries.md
+	python3 $(MKGUIDE) $@ "0.1 (25.12.2026)" docs/guide/Developer.md
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
 icons:
@@ -406,4 +406,4 @@ dist: all guide
 clean:
 	rm -rf $(B) $(O) dist test/hosttest test/netstatustest test/clockstest test/metertest test/cliptest test/notestest test/shottest
 
-.PHONY: all appdb charcheck-appdb docs-appdb docs-editor docs-apprun docs-appscan namecheck clean check icons motifs patterns guide preview dist
+.PHONY: all appdb guide-appdb charcheck-appdb docs-appdb docs-editor docs-apprun docs-appscan namecheck clean check icons motifs patterns guide preview dist

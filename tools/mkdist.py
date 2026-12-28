@@ -31,7 +31,7 @@ DEVELOPER = (('C', ('api/benchbar.h', 'api/benchbar_rexx.h', 'api/benchbar_clien
                            'appdb/client/example/AppList.c')))
 # the examples as programs, file in bin/
 EXAMPLES = ('Applets/HelloApplet', 'Applets/SymbolTest', 'AppList')
-GUIDES = ('BenchBar-Dev.guide', 'BenchBar-API.guide', 'DesktopEntries.guide')   # make guide
+GUIDES = ('BenchBar-Dev.guide', 'BenchBar-API.guide', 'appdb/DesktopEntries.guide')     # make guide, file in build/
 # the values of face_colours in applets/clocks/faces.c, switched off
 CLOCK_TOOLTYPES = ('DONOTWAIT', '(CLICK=SYS:Prefs/Time)', '(HOURCOLOR=#FFD040)', '(MINUTECOLOR=#60D0FF)',
                    '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)')
@@ -83,7 +83,7 @@ def main():
     copy(b('bin', 'BenchBar.guide'), os.path.join(PKG, 'BenchBar.guide'))
 
     for name in GUIDES:
-        copy(b('build', name), os.path.join(PKG, 'Developer', name))
+        copy(b('build', name), os.path.join(PKG, 'Developer', os.path.basename(name)))
     for f in EXAMPLES:
         copy(b('bin', f), os.path.join(PKG, 'Developer', 'Examples', os.path.basename(f)))
     for d, files in DEVELOPER:
@@ -127,7 +127,7 @@ def main():
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),
              ('BenchBar.guide', 'readme', WBPROJECT, mv)]
-    icons += [('Developer/' + name, 'readme', WBPROJECT, mv) for name in GUIDES]
+    icons += [('Developer/' + os.path.basename(name), 'readme', WBPROJECT, mv) for name in GUIDES]
     icons += [('Developer/%s/%s' % (d, os.path.basename(f)), 'readme', WBPROJECT, mv)
               for d, files in DEVELOPER for f in files]
     for d in ['Applets', 'Applications', 'Catalogs', 'Developer', 'Developer/C', 'Developer/Examples', 'Icons',
