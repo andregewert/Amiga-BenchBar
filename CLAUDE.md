@@ -30,7 +30,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/clock.c/.h` | Text der Uhr nach den Formaten der Locale; geprüft in `update()` |
 | `src/calendar.c/.h` | portabel: Kalenderrechnung (Tage wie in `struct DateStamp`) |
 | `src/calwin.c/.h` | Kalenderfenster über der Uhr; Namen und erster Wochentag aus `clock.c` |
-| `src/switcher.c/.h`, `src/switchwin.c/.h` | Fensterwechsler mit großen Icons: Geometrie (portabel) und Fenster; zeichnet nur, was sich geändert hat (`switchwin_update()` in `redraw()`). Ablauf in `window_key()`, `switch_tick()` und `switch_now()` in `main.c`: Ein kurzer Druck wechselt sofort, erst nach `SWITCH_MS` öffnet sich das Fenster. Ob die Taste noch gehalten wird, weiß `commodity_held()` |
+| `src/switcher.c/.h`, `src/switchwin.c/.h` | Fensterwechsler mit großen Icons: Geometrie (portabel) und Fenster; zeichnet nur, was sich geändert hat (`switchwin_update()` in `redraw()`). Ablauf in `window_key()`, `switch_tick()` und `switch_now()` in `main.c`: Die Einstellung `Switcher` entscheidet allein, ob das Fenster erscheint, nie die Dauer des Drucks (Wunsch des Benutzers). Ob die Taste noch gehalten wird, weiß `commodity_held()` |
 | `src/tip.c/.h` | Hilfetext über der Leiste; `update_tip()` in `main.c` fragt die Mausposition ab, da nur das aktive Fenster Mausbewegungen bekommt |
 | `common/datetext.c/.h` | Datum und Uhrzeit als Text über `FormatDate()` |
 | `common/timeformat.c/.h` | portabel: Zeitformat der Locale ohne Sekunden |

@@ -18,10 +18,9 @@
  * @brief Open the calendar with the present month.
  * @param c Pens and sizes; they are used until calwin_close().
  * @param bar The window of the bar.
- * @param right Wanted right edge, exclusive.
  * @return FALSE if there is no locale or the window could not be opened.
  */
-BOOL calwin_open(Canvas *c, struct Window *bar, int right);
+BOOL calwin_open(Canvas *c, struct Window *bar);
 
 /** @brief Close the calendar, if it is open. */
 void calwin_close(void);

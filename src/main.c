@@ -86,7 +86,6 @@
 #define FAST_LOOKS       5      /**< number of looks at that interval */
 #define HIDE_MS          700    /**< how long the unused bar stays before it is hidden */
 #define ALERT_MS         5000   /**< the same after a window needs attention */
-#define SWITCH_MS        200    /**< the key for the next window shows the switcher after that time */
 #define FLASH_MS         400    /**< a button that needs attention changes its colour so often */
 #define FLASH_CHANGES    6      /**< number of these changes, then it keeps the colour */
 #define OPEN_TRIES       20     /**< attempts to open the bar on a new screen */
@@ -130,9 +129,6 @@ static BOOL undrawn;                    /**< whether drawing waits for that */
 static BOOL tucked;                 /**< whether the bar is hidden (setting AutoHide) */
 static ULONG used;                  /**< when the bar was used last (ms) */
 static ULONG stay = HIDE_MS;        /**< how long it stays from then on (ms) */
-static BOOL switching;              /**< whether the switcher is about to open */
-static const void *switch_to;       /**< the window chosen until then, or NULL */
-static ULONG switch_start;          /**< when the key was pressed (ms) */
 static BOOL flashing;               /**< whether buttons that need attention flash */
 static ULONG flash_start;           /**< since when (ms) */
 static BYTE apps_bit = -1;          /**< signal of AppDb */
@@ -275,11 +271,6 @@ static void start_timer(void)
     if (fast > 0 || menu_is_open() || context_is_open() || switchwin_is_open() || tucked || flashing) {
         if (fast > 0) fast--;
         if (ms > INTERVAL_FAST) ms = INTERVAL_FAST;
-    }
-    if (switching) {
-        LONG left = SWITCH_MS - (LONG)(system_milliseconds() - switch_start);
-
-        if (ms > left) ms = left < 10 ? 10 : left;
     }
     stop_timer();
     timer->tr_node.io_Command = TR_ADDREQUEST;
@@ -481,7 +472,6 @@ static void close_bar(void)
     context_close();
     calwin_close();
     switchwin_close();
-    switching = FALSE;
     commodity_hold(FALSE);
     tip_close();
     backdrop_exit();
@@ -766,7 +756,6 @@ static void redraw(void)
  */
 static void close_menu(BOOL refocus)
 {
-    switching = FALSE;
     commodity_hold(FALSE);
     if (!menu_is_open() && !context_is_open() && !calwin_is_open() && !switchwin_is_open()) return;
     menu_close();
@@ -1285,7 +1274,7 @@ static void clicked(int k)
 /** @brief Open the calendar above the clock. */
 static void open_calendar(void)
 {
-    if (calwin_open(&canvas, win, layout.clock.x + layout.clock.w)) start_timer();
+    if (calwin_open(&canvas, win)) start_timer();
     else DisplayBeep(screen);
 }
 
@@ -2005,7 +1994,7 @@ static void next_window(int step)
 /** @brief Activate the window chosen with the key, and close the switcher. */
 static void switch_now(void)
 {
-    const void *id = switching ? switch_to : switchwin_chosen();
+    const void *id = switchwin_chosen();
     int i;
 
     /* the focus goes back only if there is no other window to get it */
@@ -2016,9 +2005,9 @@ static void switch_now(void)
 /**
  * @brief Handle the key for the next window.
  *
- * As long as its qualifier is held down, this only chooses a window. A short
- * press works like next_window(); after #SWITCH_MS the switcher opens, where hidden
- * windows can be chosen, too.
+ * With the setting Switcher all windows are shown until the qualifier is released,
+ * hidden ones, too; without it the next window becomes active at once. Both do not
+ * depend on how long the key is pressed.
  *
  * @param step 1 for the next one, -1 for the previous one.
  */
@@ -2030,43 +2019,32 @@ static void window_key(int step)
         switchwin_step(step);
         return;
     }
-    if (!switching) {
-        if (!settings.switcher || IntuitionBase->FirstScreen != screen) {
-            next_window(step);
-            return;
-        }
+    if (settings.switcher && IntuitionBase->FirstScreen == screen) {
         tip_close();
         close_menu(FALSE);
         commodity_hold(TRUE);
-        if (!commodity_held()) {
-            commodity_hold(FALSE);
-            next_window(step);
-            return;
+        /* without a qualifier nothing would close it again */
+        if (commodity_held()) {
+            forget();
+            update(FALSE);      /* the user may just have activated another window */
+            i = winlist_next(&bar.windows, bar.current, step);
+            if (switchwin_open(&canvas, &bar, i < 0 ? NULL : bar.windows.entry[i].id)) {
+                start_timer();
+                return;
+            }
         }
-        forget();
-        update(FALSE);      /* the user may just have activated another window */
-        switching = TRUE;
-        switch_to = bar.current;
-        switch_start = system_milliseconds();
-        start_timer();
+        commodity_hold(FALSE);
     }
-    i = winlist_next(&bar.windows, switch_to, step);
-    switch_to = i < 0 ? NULL : bar.windows.entry[i].id;
+    next_window(step);
 }
 
-/** @brief Regular work for the switcher: open it, or notice that it is not wanted any more. */
+/** @brief Regular work for the switcher: notice that it is not wanted any more. */
 static void switch_tick(void)
 {
-    if (!switching && !switchwin_is_open()) return;
+    if (!switchwin_is_open()) return;
     /* also if the release of the key was not seen */
-    if (!commodity_held()) {
-        switch_now();
-    } else if (!switching) {
-        if (!switchwin_tick(IntuitionBase->ActiveWindow)) close_menu(TRUE);
-    } else if (system_milliseconds() - switch_start >= SWITCH_MS) {
-        if (switchwin_open(&canvas, &bar, switch_to)) switching = FALSE;
-        else switch_now();
-    }
+    if (!commodity_held()) switch_now();
+    else if (!switchwin_tick(IntuitionBase->ActiveWindow)) close_menu(TRUE);
 }
 
 /**
@@ -2083,7 +2061,7 @@ static BOOL handle_commodity(void)
         if (!win) continue;
         if (event == CXE_MENU) {
             /* with the usual keys this is Esc while the qualifier is held down */
-            if (switching || switchwin_is_open()) close_menu(TRUE);
+            if (switchwin_is_open()) close_menu(TRUE);
             else toggle_menu();
             continue;
         }
@@ -2092,7 +2070,7 @@ static BOOL handle_commodity(void)
             continue;
         }
         if (event == CXE_RELEASED) {
-            if ((switching || switchwin_is_open()) && !commodity_held()) switch_now();
+            if (switchwin_is_open() && !commodity_held()) switch_now();
             continue;
         }
         close_menu(TRUE);

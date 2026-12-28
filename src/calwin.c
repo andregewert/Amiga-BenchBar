@@ -78,7 +78,7 @@ static void go_today(void)
     show();
 }
 
-BOOL calwin_open(Canvas *c, struct Window *bar, int right)
+BOOL calwin_open(Canvas *c, struct Window *bar)
 {
     const char *months[12];
     int i, width, left;
@@ -90,7 +90,8 @@ BOOL calwin_open(Canvas *c, struct Window *bar, int right)
     for (i = 0; i < 7; i++) view.weekday[i] = clock_weekday((clock_first_weekday() + i) % 7);
     for (i = 0; i < 12; i++) months[i] = clock_month(i + 1);
     width = draw_calendar_width(c, view.weekday, months);
-    left = bar->LeftEdge + right - width;
+    /* flush with the end of the bar, like the start menu at the other one */
+    left = bar->LeftEdge + bar->Width - width;
     if (left + width > c->screen->Width) left = c->screen->Width - width;
     if (left < 0) left = 0;
     ticks = 0;

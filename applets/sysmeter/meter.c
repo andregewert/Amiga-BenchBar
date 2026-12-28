@@ -2,6 +2,8 @@
  * @file meter.c
  * @brief Picture and text of SysMeter (portable).
  */
+#include <string.h>
+
 #include "meter.h"
 
 #define MB_FROM    10240                /**< from this size on (KB) memory is given in MB */
@@ -59,6 +61,7 @@ void meter_draw(const MeterValues *v, const MeterColours *c, int size, unsigned 
 
 /** Text that is being written. */
 typedef struct Text {
+    const MeterNumbers *numbers;    /**< how to write numbers */
     char *next;     /**< place for the next character */
     int room;       /**< characters that still fit, without the NUL */
 } Text;
@@ -92,10 +95,23 @@ static void put_text(Text *t, const char *s)
  */
 static void put_number(Text *t, unsigned long n)
 {
-    char digits[24], *d = digits + sizeof digits - 1;
+    char digits[64], *d = digits + sizeof digits - 1;
+    const char *separator = t->numbers->separator;
+    const unsigned char *group = t->numbers->groups;
+    int length = strlen(separator), size = *group, count = 0;
 
     *d = 0;
-    do *--d = '0' + n % 10; while (n /= 10);
+    do {
+        /* 0 at the beginning or 255: no (more) groups; 24 are enough for all digits */
+        if (size && size != 255 && count == size && d - digits > length + 24) {
+            d -= length;
+            memcpy(d, separator, length);
+            count = 0;
+            if (group[1]) size = *++group;
+        }
+        *--d = '0' + n % 10;
+        count++;
+    } while (n /= 10);
     put_text(t, d);
 }
 
@@ -127,10 +143,12 @@ static void put_memory(Text *t, const char *name, const char *pattern, unsigned 
     }
 }
 
-void meter_describe(const MeterValues *v, const char *pattern, char *out, int size)
+void meter_describe(const MeterValues *v, const char *pattern, const MeterNumbers *numbers, char *out,
+                    int size)
 {
     Text t;
 
+    t.numbers = numbers;
     t.next = out;
     t.room = size - 1;
     put_text(&t, "CPU ");

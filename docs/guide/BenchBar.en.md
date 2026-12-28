@@ -95,13 +95,13 @@ Icons of the Workbench can be dropped on the bar. On a window button they bring 
 
 ### Switching windows
 
-`Ctrl` + `Tab` activates the next window, with `Shift` the previous one. If `Ctrl` is held down a little longer, all windows appear in the middle of the screen with large icons, hidden ones, too.
+`Ctrl` + `Tab` activates the next window, with `Shift` the previous one. Meanwhile all windows are shown in the middle of the screen with large icons, hidden ones, too, as long as `Ctrl` is held down.
 
 - Each further `Tab` goes one window on. The mouse can choose, too.
 - Releasing `Ctrl` or a click switches to the window.
 - `Esc` cancels.
 
-The key and the display can be changed on the [page Bar](#page-bar).
+Without the check mark at "Window switcher: show popup" on the [page Bar](#page-bar) each press switches to the next visible window at once. The key can be changed there, too.
 
 ### Quick launch
 
@@ -194,7 +194,7 @@ The names in the first column are those of the [settings file](#the-settings-fil
 | `Attention` | highlight windows that need attention | yes |
 | `ProgramIcons` | icons on the buttons of programs that are not in the start menu, taken from the program file | yes |
 | `WindowKey` | key for the next window, with Shift for the previous one | `ctrl tab` |
-| `Switcher` | show all windows with large icons while the qualifier is held down | yes |
+| `Switcher` | window switcher: show a popup with all windows while the qualifier (e.g. Ctrl) is held down; else switch at once | yes |
 
 Keys are written as for all commodities, for example `lcommand space`. An empty field means: no key.
 
@@ -337,7 +337,7 @@ Shows whether there is a network connection. "Connected" means that an interface
 
 Three bars show, from left to right, the load of the CPU, the used Chip RAM and the used Fast RAM. Without Fast RAM there are two. From 85 percent on the bar of the CPU is red. The load is measured with samples, so the applet hardly takes any time itself.
 
-- Hint: the numbers: "CPU 35 %, Chip 1200 of 2048 KB free, Fast 38 of 64 MB free".
+- Hint: the numbers: "CPU 35 %, Chip 1,200 of 2,048 KB free, Fast 38 of 64 MB free". The thousands separator is that of the Locale preferences.
 - Click: looks at once.
 - Menu: Quit.
 - Further tooltypes: `CLICK` and `INTERVAL` (2 seconds).

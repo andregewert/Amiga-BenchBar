@@ -37,4 +37,11 @@ const char *S(LONG id);
  */
 int locale_languages(const char **langs, int max);
 
+/**
+ * @brief How the user separates the thousands in large numbers.
+ * @param[out] groups Sizes of the groups, see Locale.loc_Grouping in libraries/locale.h.
+ * @return The separator. Both are valid until locale_close().
+ */
+const char *locale_grouping(const UBYTE **groups);
+
 #endif

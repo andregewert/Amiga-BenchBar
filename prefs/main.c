@@ -198,7 +198,7 @@ static Object *menu_icons;      /**< choice: icons in the menu */
 static Object *recent;          /**< checkbox: recent applications in the menu */
 static Object *recent_count;    /**< number: how many, disabled without them */
 static Object *menu_key;        /**< text: key of the menu */
-static Object *switcher;        /**< checkbox: this key shows all windows while it is held down */
+static Object *switcher;        /**< checkbox: this key shows all windows to choose from */
 static Object *window_key;      /**< text: key for the next window */
 static Object *clock_on;        /**< checkbox: clock */
 static Object *clock_date;      /**< checkbox: date in the clock, disabled without clock */

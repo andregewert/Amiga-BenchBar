@@ -95,13 +95,13 @@ Icons der Workbench lassen sich auf der Leiste ablegen. Auf einem Fensterknopf h
 
 ### Fenster wechseln
 
-`Ctrl` + `Tab` aktiviert das nächste Fenster, mit `Shift` das vorige. Bleibt `Ctrl` etwas länger gedrückt, erscheinen alle Fenster mit großen Icons in der Mitte des Bildschirms, auch versteckte.
+`Ctrl` + `Tab` aktiviert das nächste Fenster, mit `Shift` das vorige. Dabei erscheinen alle Fenster mit großen Icons in der Mitte des Bildschirms, auch versteckte, solange `Ctrl` gedrückt bleibt.
 
 - Jedes weitere `Tab` geht ein Fenster weiter. Auch die Maus kann wählen.
 - Loslassen von `Ctrl` oder ein Klick wechselt zum Fenster.
 - `Esc` bricht ab.
 
-Die Taste und die Anzeige lassen sich auf der [Seite Leiste](#seite-leiste) ändern.
+Ohne das Häkchen „Fensterumschalter: Popup zeigen“ auf der [Seite Leiste](#seite-leiste) wechselt jeder Druck sofort zum nächsten sichtbaren Fenster. Dort lässt sich auch die Taste ändern.
 
 ### Schnellstart
 
@@ -194,7 +194,7 @@ Die Namen in der ersten Spalte sind die der [Einstellungsdatei](#die-einstellung
 | `Attention` | Fenster hervorheben, die Aufmerksamkeit brauchen | ja |
 | `ProgramIcons` | Icons auf den Knöpfen von Programmen, die nicht im Startmenü stehen, aus der Programmdatei | ja |
 | `WindowKey` | Taste für das nächste Fenster, mit Shift für das vorige | `ctrl tab` |
-| `Switcher` | alle Fenster mit großen Icons zeigen, solange die Umschalttaste (etwa Ctrl) gehalten wird | ja |
+| `Switcher` | Fensterumschalter: ein Popup mit allen Fenstern zeigen, solange die Umschalttaste (etwa Ctrl) gehalten wird; sonst sofort wechseln | ja |
 
 Tasten schreibt man wie bei allen Commodities, zum Beispiel `lcommand space`. Ein leeres Feld bedeutet: keine Taste.
 
@@ -337,7 +337,7 @@ Zeigt, ob eine Netzwerkverbindung besteht. „Verbunden“ heißt, dass eine Sch
 
 Drei Balken zeigen von links nach rechts die Auslastung der CPU, das belegte Chip-RAM und das belegte Fast-RAM. Ohne Fast-RAM sind es zwei. Ab 85 Prozent wird der Balken der CPU rot. Die Auslastung wird mit Stichproben gemessen, das Applet belastet den Rechner also selbst kaum.
 
-- Hilfetext: die Zahlen: „CPU 35 %, Chip 1200 von 2048 KB frei, Fast 38 von 64 MB frei“.
+- Hilfetext: die Zahlen: „CPU 35 %, Chip 1.200 von 2.048 KB frei, Fast 38 von 64 MB frei“. Das Tausendertrennzeichen ist das der Locale-Voreinstellungen.
 - Klick: fragt sofort neu ab.
 - Menü: Beenden.
 - Weitere Tooltypes: `CLICK` und `INTERVAL` (2 Sekunden).

@@ -29,6 +29,12 @@ typedef struct MeterColours {
 /** The standard colours, bright enough for the small symbol. */
 extern const MeterColours meter_colours;
 
+/** How to write large numbers, as in struct Locale. */
+typedef struct MeterNumbers {
+    const char *separator;          /**< between two groups of digits */
+    const unsigned char *groups;    /**< their sizes from the right; 0: like the one before, 255: no more */
+} MeterNumbers;
+
 /**
  * @brief Draw the bars: CPU, used chip memory, used fast memory.
  *
@@ -42,13 +48,15 @@ extern const MeterColours meter_colours;
 void meter_draw(const MeterValues *v, const MeterColours *c, int size, unsigned int *out);
 
 /**
- * @brief Describe the values, e.g. "CPU 35 %, Chip 1983 of 2032 KB free".
+ * @brief Describe the values, e.g. "CPU 35 %, Chip 1,983 of 2,032 KB free".
  * @param v The values.
  * @param pattern The text for a kind of memory: "%1" becomes the free and
  *                "%2" all of it, with the unit.
+ * @param numbers How to write the numbers.
  * @param[out] out The text; what does not fit is cut off.
  * @param size Size of the buffer.
  */
-void meter_describe(const MeterValues *v, const char *pattern, char *out, int size);
+void meter_describe(const MeterValues *v, const char *pattern, const MeterNumbers *numbers, char *out,
+                    int size);
 
 #endif

@@ -103,7 +103,7 @@ typedef struct Settings {
     char menu_key[HOTKEY_SIZE];   /**< key for the start menu, description for
                                          commodities.library, "" for none */
     char window_key[HOTKEY_SIZE];   /**< key for the next window, the same way */
-    int switcher;       /**< whether that key shows all windows while its qualifier is held down */
+    int switcher;       /**< whether that key shows all windows until its qualifier is released, or switches at once */
     char applets[APPLETS_SIZE];     /**< applets that the bar starts, and their order, see applets.h */
     char theme[THEME_SIZE]; /**< name or path of the theme, "" for none, see themefile_read() */
     char font[FONT_SIZE];           /**< font, "" for that of the screen, #FONT_THEME; see settings_font() (T) */

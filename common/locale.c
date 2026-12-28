@@ -61,3 +61,15 @@ int locale_languages(const char **langs, int max)
     }
     return n;
 }
+
+const char *locale_grouping(const UBYTE **groups)
+{
+    static const UBYTE thousands[] = { 3, 0 };
+
+    if (locale && locale->loc_GroupSeparator && locale->loc_Grouping) {
+        *groups = locale->loc_Grouping;
+        return (const char *)locale->loc_GroupSeparator;
+    }
+    *groups = thousands;
+    return ",";
+}

@@ -97,7 +97,7 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "_Recently used programs",
     "_Number of them ",
     "Ne_xt window with ",
-    "Show all windows with large icons meanwhile",
+    "Window switcher: show popup",
     "_Quick launch ",
     "Hide _automatically",
     "F_ont ",

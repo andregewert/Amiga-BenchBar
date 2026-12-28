@@ -56,6 +56,7 @@ static BOOL set_option(int i, const char *value)
  */
 static void look(int size, ULONG *pixels, char *hint)
 {
+    MeterNumbers numbers;
     MeterValues v;
 
     v.cpu = cpuload_read();
@@ -65,7 +66,8 @@ static void look(int size, ULONG *pixels, char *hint)
     v.fast_free = AvailMem(MEMF_FAST) >> 10;
     v.fast_total = AvailMem(MEMF_FAST | MEMF_TOTAL) >> 10;
     meter_draw(&v, &colours, size, pixels);
-    meter_describe(&v, S(MSG_FREE), hint, BAR_HINT_SIZE);
+    numbers.separator = locale_grouping(&numbers.groups);
+    meter_describe(&v, S(MSG_FREE), &numbers, hint, BAR_HINT_SIZE);
 }
 
 /**
