@@ -658,7 +658,8 @@ static void read_file(const char *path, char *text, int size)
 /** @brief Themes. */
 static void test_theme(void)
 {
-    static const char *const files[] = { "Classic95", "Midnight", "Lagoon", "Weave", "Glass", "Dock" };
+    static const char *const files[] = { "Classic95", "Midnight", "Lagoon", "Weave", "Glass", "Dock",
+        "DockDark", "Workbench13", "Boing", "Carbon", "Walnut", "Starlight", "Aluminium", "Denim" };
     static char text[8192];
     static Theme none, t, u;
     char path[64];

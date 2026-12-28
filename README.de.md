@@ -15,9 +15,9 @@ BenchBar ist eine Taskleiste mit Startmenü für die Workbench von AmigaOS 3.2.
 - Stark konfigurierbar und damit für schwache Amigas ebenso gedacht wie für High-End-Systeme (PiStorm): Was Zeit oder Speicher kostet, lässt sich abschalten
 - Keine Patches am System; native und RTG-Bildschirme, ab 4 Farben; Deutsch und Englisch
 
-Sechs Themes liegen bei, eigene sind einfache Textdateien:
+Vierzehn Themes liegen bei, eigene sind einfache Textdateien. Sechs davon ([die übrigen](docs/themes-more.png)):
 
-![Die sechs Themes](docs/themes.png)
+![Sechs der Themes](docs/themes.png)
 
 *Die Bilder sind eine Vorschau.*
 

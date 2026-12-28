@@ -246,6 +246,14 @@ A theme is a text file that describes the look of the bar, the menus, the calend
 | `Weave` | a dark woven bar and a menu on paper |
 | `Glass` | translucent buttons and menus over water |
 | `Dock` | a bright dock with large icons in the middle of the screen |
+| `DockDark` | the same dock in dark |
+| `Workbench13` | white, blue, black and orange as in Workbench 1.3; plain and fast |
+| `Boing` | red and white before the violet grid of the Boing demo |
+| `Carbon` | carbon fibre with orange; quick launch among the windows |
+| `Walnut` | dark wood with brass and a menu on linen |
+| `Starlight` | a night sky with violet |
+| `Aluminium` | bright brushed metal with calm blue |
+| `Denim` | blue cotton with orange seams |
 
 Translucent menus need a screen with more than 256 colours. With few colours the nearest ones are used.
 
@@ -268,6 +276,13 @@ BenchBar shows every change as soon as the file is saved. So keep it open in an 
 - If only `Background` is given, light and dark edges are computed.
 - `[Settings]` holds the suggestions, with the keys of the [settings file](#the-settings-file).
 - `Pattern` is a small picture that fills an area. `Opacity` makes a colour translucent.
+
+These patterns are in the drawer `Patterns` beside the themes. Each of them can be used with any theme, for example `Pattern=Patterns/Marble.iff` in the section `[Bar]` or `[Menu]`:
+
+- dark: `Carbon.iff`, `Denim.iff`, `Stars.iff`, `Walnut.iff`, `Water.iff`, `Weave.iff`
+- light: `Aluminium.iff`, `Dots.iff`, `Grid.iff`, `Linen.iff`, `Marble.iff`, `Paper.iff`
+
+`Background` should have a similar colour, it is used for shades and if the picture is missing.
 
 ## Applets
 

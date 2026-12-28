@@ -246,6 +246,14 @@ Ein Theme ist eine Textdatei, die das Aussehen von Leiste, Menüs, Kalender und 
 | `Weave` | eine dunkle gewebte Leiste und ein Menü auf Papier |
 | `Glass` | durchscheinende Knöpfe und Menüs über Wasser |
 | `Dock` | ein helles Dock mit großen Icons in der Mitte des Bildschirms |
+| `DockDark` | dasselbe Dock in Dunkel |
+| `Workbench13` | Weiß, Blau, Schwarz und Orange wie in Workbench 1.3; schlicht und schnell |
+| `Boing` | Rot und Weiß vor dem violetten Gitter der Boing-Demo |
+| `Carbon` | Kohlefaser mit Orange; Schnellstart bei den Fenstern |
+| `Walnut` | dunkles Holz mit Messing und ein Menü auf Leinen |
+| `Starlight` | ein Nachthimmel mit Violett |
+| `Aluminium` | helles gebürstetes Metall mit ruhigem Blau |
+| `Denim` | blaue Baumwolle mit orangen Nähten |
 
 Durchscheinende Menüs brauchen einen Bildschirm mit mehr als 256 Farben. Bei wenigen Farben werden die nächstliegenden genommen.
 
@@ -268,6 +276,13 @@ BenchBar zeigt jede Änderung, sobald die Datei gespeichert ist. Lassen Sie sie 
 - Ist nur `Background` angegeben, werden helle und dunkle Kanten berechnet.
 - `[Settings]` enthält die Vorschläge, mit den Schlüsseln der [Einstellungsdatei](#die-einstellungsdatei).
 - `Pattern` ist ein kleines Bild, das eine Fläche füllt. `Opacity` macht eine Farbe durchscheinend.
+
+Diese Muster liegen in der Schublade `Patterns` bei den Themes. Jedes lässt sich mit jedem Theme benutzen, zum Beispiel mit `Pattern=Patterns/Marble.iff` im Abschnitt `[Bar]` oder `[Menu]`:
+
+- dunkel: `Carbon.iff`, `Denim.iff`, `Stars.iff`, `Walnut.iff`, `Water.iff`, `Weave.iff`
+- hell: `Aluminium.iff`, `Dots.iff`, `Grid.iff`, `Linen.iff`, `Marble.iff`, `Paper.iff`
+
+`Background` sollte eine ähnliche Farbe haben. Sie dient für Schattierungen und falls das Bild fehlt.
 
 ## Applets
 

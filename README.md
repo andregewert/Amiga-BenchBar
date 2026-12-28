@@ -15,9 +15,9 @@ BenchBar is a taskbar with a start menu for the Workbench of AmigaOS 3.2.
 - Highly configurable, and so meant for small Amigas as well as for high-end systems (PiStorm): what costs time or memory can be switched off
 - No patches of the system; native and RTG screens, from 4 colours on; English and German
 
-Six themes come along, your own ones are simple text files:
+Fourteen themes come along, your own ones are simple text files. Six of them ([the others](docs/themes-more.png)):
 
-![The six themes](docs/themes.png)
+![Six of the themes](docs/themes.png)
 
 *The pictures are previews.*
 

@@ -21,7 +21,10 @@ import patterns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = ('helvetica', '13')
 LARGE = ('Classic95', 880, 330)                 # picture on its own: theme, size
-THEMES = ('Classic95', 'Midnight', 'Lagoon', 'Weave', 'Glass', 'Dock')
+SHEETS = {                                       # overviews, two themes in a row
+    'themes.png': ('Classic95', 'Workbench13', 'Walnut', 'Glass', 'Carbon', 'DockDark'),
+    'themes-more.png': ('Midnight', 'Lagoon', 'Weave', 'Dock', 'Boing', 'Starlight', 'Aluminium', 'Denim'),
+}
 SMALL = (640, 280)
 SOURCES = ['tools/preview/preview.c', 'src/draw.c', 'src/tint.c', 'src/layout.c', 'src/theme.c', 'src/motifs.c',
            'src/settings.c', 'src/badge.c', 'src/groups.c', 'src/startmenu.c', 'src/image.c', 'src/applets.c',
@@ -200,10 +203,11 @@ def main():
         os.makedirs(target, exist_ok=True)
         draw(*LARGE).save(target + '/preview.png', optimize=True)
         gap, (w, h) = 12, SMALL
-        sheet = Image.new('RGB', (2 * w + gap, 3 * h + 2 * gap), (255, 255, 255))
-        for i, theme in enumerate(THEMES):
-            sheet.paste(draw(theme, w, h), (i % 2 * (w + gap), i // 2 * (h + gap)))
-        sheet.save(target + '/themes.png', optimize=True)
+        for name, themes in SHEETS.items():
+            sheet = Image.new('RGB', (2 * w + gap, len(themes) // 2 * (h + gap) - gap), (255, 255, 255))
+            for i, theme in enumerate(themes):
+                sheet.paste(draw(theme, w, h), (i % 2 * (w + gap), i // 2 * (h + gap)))
+            sheet.save(os.path.join(target, name), optimize=True)
 
 
 if __name__ == '__main__':
