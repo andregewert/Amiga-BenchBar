@@ -609,7 +609,7 @@ Your program compiles one more file, `appdb_client.c`, and calls a few functions
 const AppList *apps = appdb_get(1UL << sigbit);
 if (apps) {
     for (i = 0; i < apps->count; i++)
-        Printf("%s\n", apps->entry[i]->name);
+        Printf("%s\n", (LONG)apps->entry[i]->name);
     appdb_launch("Clock");
     appdb_unsubscribe();
     appdb_release(apps);

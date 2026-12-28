@@ -183,7 +183,7 @@ if (apps) {
         const AppEntry *e = apps->entry[i];
 
         if (e->flags & APPF_NODISPLAY) continue;
-        Printf("%s: %s\n", e->name, e->command);
+        Printf("%s: %s\n", (LONG)e->name, (LONG)e->command);
     }
     appdb_release(apps);
 }

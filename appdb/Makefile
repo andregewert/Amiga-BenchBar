@@ -94,7 +94,7 @@ $(O)/AppList: client/example/AppList.c client/appdb_client.c $(wildcard include/
 	$(STRIP) -o $@ $(B)/AppList.debug
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
-LATIN1  := $(wildcard */*.[ch] client/example/* catalogs/* */catalogs/* examples/* editor/*.desktop) appscan/KnownPrograms Makefile
+LATIN1  := $(wildcard */*.[ch] client/example/* catalogs/* */catalogs/* examples/* editor/*.desktop) appscan/KnownPrograms LICENSE Makefile
 include $(DEVKIT)/make/charcheck.mk
 
 # host tests of the portable modules; DESKTOPS are more desktop files to check
