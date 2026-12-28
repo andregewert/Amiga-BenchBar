@@ -645,6 +645,7 @@ It is in the archive and is not installed. Its documentation is in English.
 | File | Contents |
 |---|---|
 | `BenchBar-Dev.guide` | introduction: desktop files and installers, AppDb and applets step by step |
+| `DesktopEntries.guide` | the format of the desktop files in detail |
 | `BenchBar-API.guide` | reference of all functions, structures and ARexx commands |
 | `C/` | headers and the two client modules to be compiled along |
 | `Examples/` | HelloApplet (a small applet), SymbolTest (all kinds of events), AppList (uses AppDb), Symbol.rexx |

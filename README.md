@@ -9,7 +9,7 @@ BenchBar is a taskbar with a start menu for the Workbench of AmigaOS 3.2.
 - One button per window; windows can be hidden, grouped and switched with a key
 - Start menu with search, quick launch, clock with calendar
 - Applets beside the clock: network, CPU and memory, clipboard history, notes, screenshots, two more clocks
-- The entries of the start menu are desktop files after the [Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest/) of freedesktop.org, as on Linux, with a few additions for the Amiga
+- The entries of the start menu are desktop files after the [Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest/) of freedesktop.org, as on Linux, with [a few differences](appdb/docs/DesktopEntries.md) for the Amiga
 - They are read by **AppDb**, a commodity of its own that other programs can use, too; editor and Shell commands included
 - Interfaces for your own programs, applets and ARexx scripts
 - Highly configurable, and so meant for small Amigas as well as for high-end systems (PiStorm): what costs time or memory can be switched off

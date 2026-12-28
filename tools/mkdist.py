@@ -31,7 +31,7 @@ DEVELOPER = (('C', ('api/benchbar.h', 'api/benchbar_rexx.h', 'api/benchbar_clien
                            'appdb/client/example/AppList.c')))
 # the examples as programs, file in bin/
 EXAMPLES = ('Applets/HelloApplet', 'Applets/SymbolTest', 'AppList')
-GUIDES = ('BenchBar-Dev.guide', 'BenchBar-API.guide')   # make guide
+GUIDES = ('BenchBar-Dev.guide', 'BenchBar-API.guide', 'DesktopEntries.guide')   # make guide
 # the values of face_colours in applets/clocks/faces.c, switched off
 CLOCK_TOOLTYPES = ('DONOTWAIT', '(CLICK=SYS:Prefs/Time)', '(HOURCOLOR=#FFD040)', '(MINUTECOLOR=#60D0FF)',
                    '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)')

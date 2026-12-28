@@ -61,6 +61,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade), `Startup` ist das Projekt für `WBStartup` dazu |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
+| `appdb/docs/DesktopEntries.md` | Beschreibung des Formats der Desktop-Dateien (englisch), unabhängig von AppDb und BenchBar; im Archiv `Developer/DesktopEntries.guide`. Ändert sich der Parser oder die Art des Starts, auch hier |
 | `appdb/client/appdb_client.c` | Client-Modul zum Einbinden in andere Programme |
 | `appdb/src/desktop.c/.h` | portabel: Parser der Desktop-Dateien, `Exec` → AmigaDOS-Befehlszeile |
 | `appdb/src/packlist.c/.h` | portabel: Liste sortieren und in einen Speicherblock packen |

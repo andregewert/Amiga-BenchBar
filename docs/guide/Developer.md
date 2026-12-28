@@ -60,7 +60,7 @@ Categories=Graphics;
 | `System` | disks, monitors, shells |
 | `Settings` | preferences |
 
-`AppDb CHECK` prints what is wrong with the files. All other keys are in the manual of BenchBar, page "Keys of desktop files".
+`AppDb CHECK` prints what is wrong with the files. The complete format is described in [Desktop entries on AmigaOS](DesktopEntries.guide).
 
 ### How the program is started
 
@@ -74,7 +74,7 @@ With arguments, or without an icon, it is started like from the Shell. `Path` se
 Exec="Work:My Tools/Report" MONTH "last year"
 ```
 
-Arguments with spaces go in double quotes. A backslash and a percent sign have a meaning of the standard: Inside quotes write `\\` for a backslash, and `%%` for a percent sign everywhere. `TryExec` is a plain path without quotes.
+Arguments with spaces go in double quotes. A percent sign is written `%%`. `TryExec` is a plain path without quotes.
 
 ### Icons on the window buttons
 

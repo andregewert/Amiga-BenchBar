@@ -498,12 +498,17 @@ $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src
 # reference from the comments (its files are together in one drawer there, so the
 # paths are left out)
 $(eval $(call DOXYGEN_GUIDE,guide-all,BenchBar-API,0.1 (25.12.2026),$(DEVHEADERS),$(B)/BenchBar-API.guide))
-guide: guide-all $(B)/BenchBar-Dev.guide
+guide: guide-all $(B)/BenchBar-Dev.guide $(B)/DesktopEntries.guide
 	@sed -i 's|appdb/include/||g; s|api/benchbar|benchbar|g' $(B)/BenchBar-API.guide
 
 $(B)/BenchBar-Dev.guide: docs/guide/Developer.md tools/mkguide.py
 	@mkdir -p $(@D)
 	python3 tools/mkguide.py $@ "0.1 (25.12.2026)" docs/guide/Developer.md
+
+# the format of the desktop files, independent of AppDb and BenchBar
+$(B)/DesktopEntries.guide: appdb/docs/DesktopEntries.md tools/mkguide.py
+	@mkdir -p $(@D)
+	python3 tools/mkguide.py $@ "0.1 (25.12.2026)" appdb/docs/DesktopEntries.md
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
 icons:
