@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Pointer
-Name[deutsch]=Mauszeiger
-Comment=Look of the mouse pointer
-Comment[deutsch]=Aussehen des Mauszeigers
-Exec=SYS:Prefs/Pointer
-TryExec=SYS:Prefs/Pointer
-Categories=Settings;

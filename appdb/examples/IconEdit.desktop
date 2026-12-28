@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=IconEdit
-Comment=Icon editor
-Comment[deutsch]=Piktogramm-Editor
-Exec=SYS:Tools/IconEdit
-TryExec=SYS:Tools/IconEdit
-Categories=Graphics;

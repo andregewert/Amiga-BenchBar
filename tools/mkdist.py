@@ -92,8 +92,11 @@ def main():
 
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
-    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package', 'docs'):
+    for d in ('src', 'api', 'common', 'prefs', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package', 'docs'):
         copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'build', 'bin', 'hosttest', 'netstatustest', 'clockstest', 'metertest', 'cliptest', 'notestest', 'shottest'))
+    # a submodule: without the files that only matter in its repository, the devkit is there once
+    copytree(b('appdb'), os.path.join(src, 'appdb'),
+             ignore=('.*', 'CLAUDE.md', 'amiga-devkit', '__pycache__', 'build', 'bin', 'dist'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
     copy_devkit(os.path.join(src, 'amiga-devkit'))

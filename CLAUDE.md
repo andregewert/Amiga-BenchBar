@@ -2,7 +2,7 @@
 
 Taskleiste nach dem Vorbild von Windows 95/98 für die Workbench von AmigaOS 3.2, cross-kompiliert
 mit bebbos amiga-gcc. Kein ReAction, kein GadTools: ein randloses Intuition-Fenster, in das direkt
-gezeichnet wird. Dazu das eigenständige Commodity **AppDb** (`appdb/`), die Datenbank der
+gezeichnet wird. Dazu das eigenständige Projekt **AppDb** (Submodule `appdb/`), die Datenbank der
 installierten Programme (`.desktop`-Dateien). Überblick in `docs/guide/BenchBar.de.md`.
 
 Gemeinsame Regeln aller Amiga-Projekte kommen aus dem Submodule `amiga-devkit`:
@@ -59,25 +59,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `docs/guide/Developer.md` | Einführung für Entwickler (nur englisch), im Archiv `Developer/BenchBar-Dev.guide`; daneben die Referenz `BenchBar-API.guide` aus den Headern (beide mit `make guide`) |
 | `tools/preview.py`, `tools/preview/` | Bilder für die READMEs (`docs/*.png`): zeichnet alle Themes mit dem echten `src/draw.c` auf dem Host. `make preview ADF=<Schublade ADF der CD von AmigaOS 3.2>` |
 | `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade), `Startup` ist das Projekt für `WBStartup` dazu |
-| `appdb/Makefile`, `appdb/common/` | AppDb baut für sich allein (`make`, `make check`, `make docs`, `make guide` in `appdb/`); das Makefile von BenchBar ruft es auf (`APPDB`). `appdb/common/locale.c` ist eine eigene Kopie, Fehler darin in beiden beheben |
-| `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
-| `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
-| `appdb/docs/DesktopEntries.md` | Beschreibung des Formats der Desktop-Dateien (englisch), unabhängig von AppDb und BenchBar; im Archiv `Developer/DesktopEntries.guide`. Ändert sich der Parser oder die Art des Starts, auch hier |
-| `appdb/client/appdb_client.c` | Client-Modul zum Einbinden in andere Programme |
-| `appdb/src/desktop.c/.h` | portabel: Parser der Desktop-Dateien, `Exec` → AmigaDOS-Befehlszeile |
-| `appdb/src/packlist.c/.h` | portabel: Liste sortieren und in einen Speicherblock packen |
-| `appdb/src/scan.c`, `launch.c`, `main.c` | Verzeichnis lesen, Programme starten (eigener Prozess), Commodity |
-| `appdb/src/rexx.c/.h` | ARexx-Port `APPDB`, Befehle in `appdb_rexx.h` |
-| `appdb/src/deskfile.c/.h` | portabel: einzelne Schlüssel einer Desktop-Datei ändern, alles andere darin bleibt (auch im Editor) |
-| `appdb/src/deskio.c/.h` | Desktop-Datei als Text lesen und sicher schreiben (auch im Editor) |
-| `appdb/src/deskprog.c/.h` | Programme, für die Desktop-Dateien entstehen: Art der Datei, vorhandener Eintrag, neuer Dateiname, Schreiben, Schublade (Editor, AppRun und AppScan) |
-| `appdb/src/quick.c/.h` | Schnellstart ändern (`appdb_quick()`): schreibt die Plätze in die Desktop-Dateien |
-| `appdb/editor/entries.c`, `editwin.c`, `search.c`, `drops.c`, `ui.c`, `main.c` | Programm `AppDbEditor` (ReAction): Liste der Dateien, Dialog, Suche nach Programmen, abgelegte Icons (AppWindow), Gadgets, Hauptfenster; eigener Katalog |
-| `appdb/shell/main.c`, `lookup.c/.h` | Shell-Befehl `AppRun`: Programme auflisten und starten, Einträge anlegen und löschen (`REGISTER`, `UNREGISTER`, ohne AppDb); Suche nach Name und Kategorie (portabel); eigener Katalog |
-| `appdb/src/progscan.c/.h` | Suche nach bekannten Programmen für AppScan und den Editor (Reihenfolge und Listen im Header) |
-| `appdb/src/known.c/.h` | portabel: Zeilen der Liste `KnownPrograms` (Format im Header); der Host-Test prüft auch die mitgelieferte Liste |
-| `appdb/appscan/main.c`, `KnownPrograms` | Shell-Befehl `AppScan`: trägt gefundene Programme ein; mitgelieferte Liste; eigener Katalog |
-| `appdb/examples/*.desktop` | Standardumfang: Programme von AmigaOS 3.2 mit eigenem Icon und Fenster, ohne Commodities; Vorgaben für den Schnellstart. `make` kopiert sie nach `bin/Applications/` |
+| `appdb/` | Submodule [Amiga-AppDb](https://github.com/andregewert/Amiga-AppDb): AppDb, AppDbEditor, AppRun, AppScan, die Desktop-Dateien in `examples/` und das Format in `docs/DesktopEntries.md`. Aufbau und Regeln in `appdb/CLAUDE.md`. Das Makefile von BenchBar ruft das von AppDb auf (`APPDB`) |
+| `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`). AppDb hat eine eigene Kopie, Fehler darin in beiden beheben |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |
 | `api/example/HelloApplet.c`, `appdb/client/example/AppList.c` | kleinstes vollständiges Applet und Beispiel für `appdb.h`, erklärt in `docs/guide/Developer.md`; auch als Programme in `Developer/Examples` |
@@ -101,7 +84,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `switcher.c`, `desktop.c`, `packlist.c`, `deskfile.c`, `lookup.c`, `known.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c`, `ilbm.c`, `shots.c`, `campic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `switcher.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c`, `ilbm.c`, `shots.c`, `campic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.
@@ -127,7 +110,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Alles, was ein Programm sucht (andere Programme, Applets, Themes, Kataloge), zuerst in seiner eigenen Schublade
   suchen: BenchBar läuft auch aus dem Archiv und bei Installation in eine Schublade.
 - Neuer Schlüssel im Theme: `src/theme.c/.h` mit Host-Test und `themes/Example.theme`.
-- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd` bzw. `appdb/catalogs/AppDb.cd` `appdb/editor/catalogs/AppDbEditor.cd` `appdb/shell/catalogs/AppRun.cd` `appdb/appscan/catalogs/AppScan.cd` `applets/clocks/catalogs/BenchBar-Clocks.cd`, `applets/sysmeter/catalogs/BenchBar-SysMeter.cd`, `applets/cliphistory/catalogs/BenchBar-ClipHistory.cd`, `applets/notes/catalogs/BenchBar-Notes.cd`, `applets/screenshot/catalogs/BenchBar-Screenshot.cd` und `applets/netstatus/catalogs/BenchBar-NetStatus.cd`, dazu die
+- Kein sichtbarer Text fest im Code: `catalogs/BenchBar.cd`, `prefs/catalogs/BenchBarPrefs.cd`, `applets/clocks/catalogs/BenchBar-Clocks.cd`, `applets/sysmeter/catalogs/BenchBar-SysMeter.cd`, `applets/cliphistory/catalogs/BenchBar-ClipHistory.cd`, `applets/notes/catalogs/BenchBar-Notes.cd`, `applets/screenshot/catalogs/BenchBar-Screenshot.cd` und `applets/netstatus/catalogs/BenchBar-NetStatus.cd`, dazu die
   `.ct`-Dateien; `messages.h` wird erzeugt. Die Kategorien (`MSG_CAT_...`) stehen in der Reihenfolge
   von `enum MenuCategory`, im Editor in der von `enum MainCategory` (beide gleich halten). Gezeigt
   werden sie nach ihrer Übersetzung sortiert.
@@ -140,12 +123,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Nach sichtbaren Änderungen an Zeichencode oder Themes `make preview` ausführen und die Bilder ansehen.
 - Neue öffentliche Header in `DEVHEADERS` (Makefile, für `make guide` → `BenchBar-API.guide`) und `DEVELOPER`
   (`tools/mkdist.py`, Schublade `Developer` des Archivs) eintragen; ihre Kommentare lesen Anwender der Schnittstelle.
-- AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
-  stabil ist: nichts von außerhalb in `appdb/` einbinden
-  (nur das Devkit). BenchBar benutzt davon nur `appdb/include/` und `appdb/client/`.
-- Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.
-- Schnittstelle von AppDb (`appdb/include/`): Übersetzte Programme müssen mit jedem späteren AppDb laufen. Felder und
-  Befehle nie entfernen, verschieben oder umdeuten, neue nur am Ende von `AppEntry`, `AppList`, `AppDbMessage` und
-  `enum AppDbCommand`; dabei `APPDB_VERSION` erhöhen und im Kommentar nennen, seit welcher Version es sie gibt.
+- AppDb nie im Submodule ändern, sondern in `~/Dokumente/Amiga-AppDb` (dort `CLAUDE.md` lesen), dort committen und
+  pushen, dann hier `git -C appdb fetch`, `git -C appdb checkout <commit>` und `git add appdb`. BenchBar benutzt davon
+  nur `include/` und `client/` (die Vorschau auch den Parser); nichts von BenchBar in AppDb einbinden.
+- Eine `AppList` nie ändern: Alle Programme benutzen dieselbe im Speicher.
 - Icons nie beim Zeichnen lesen: `icons_draw()` merkt sie nur vor, `icons_load()` liest eines je Durchlauf
   der Ereignisschleife. Sie halten Stifte des Screens: vor dessen Schließen `icons_screen(NULL)`.

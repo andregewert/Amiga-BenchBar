@@ -1,3 +1,6 @@
 [submodule "amiga-devkit"]
 	path = amiga-devkit
 	url = https://github.com/andregewert/Amiga-Devkit.git
+[submodule "appdb"]
+	path = appdb
+	url = https://github.com/andregewert/Amiga-AppDb.git

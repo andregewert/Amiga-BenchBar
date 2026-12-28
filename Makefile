@@ -13,6 +13,10 @@ DEVKIT  := amiga-devkit
 ifeq ($(wildcard $(DEVKIT)/make/charcheck.mk),)
 $(error $(DEVKIT) is missing: git submodule update --init)
 endif
+# AppDb is a repository of its own
+ifeq ($(wildcard appdb/Makefile),)
+$(error appdb is missing: git submodule update --init)
+endif
 CATCOMP := $(DEVKIT)/tools/catcomp.py
 MKGUIDE := $(DEVKIT)/tools/mkguide.py
 
