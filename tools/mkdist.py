@@ -5,8 +5,8 @@
 #
 # Creates dist/BenchBar/ with the programs, their catalogs and desktop files
 # laid out as in bin/ (BenchBar runs from the archive), the installer, the
-# documentation (README*.md converted to ISO-8859-1), the drawer Developer
-# with the public interfaces (reference: build/BenchBar.guide), the sources, which
+# manual (bin/BenchBar.guide), the drawer Developer with the public interfaces
+# (introduction and reference: build/BenchBar-*.guide), the sources, which
 # build without git, and icons: Modern Icons next to the files and a
 # complete set of every style in Icons/<Style>/. Then packs it with lha. The
 # common parts come from amiga-devkit/tools/distlib.py. Run "make dist".
@@ -15,7 +15,7 @@ import os, re, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from icons import ROOT, WBDRAWER, WBTOOL, WBPROJECT  # noqa: E402  (registers the motifs)
-from distlib import copy, copytree, copy_devkit, latin1_copy, package_icons, pack  # noqa: E402
+from distlib import copy, copytree, copy_devkit, package_icons, pack  # noqa: E402
 
 NAME = 'BenchBar'
 DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
@@ -27,7 +27,11 @@ CATALOGS = PROGRAMS + tuple('BenchBar-' + name for name in ('NetStatus', 'Clocks
 # Developer/: what other programs and scripts need, file in the repository
 DEVELOPER = (('C', ('api/benchbar.h', 'api/benchbar_rexx.h', 'api/benchbar_client.c', 'appdb/include/appdb.h',
                     'appdb/include/applist.h', 'appdb/include/appdb_rexx.h', 'appdb/client/appdb_client.c')),
-             ('Examples', ('api/example/SymbolTest.c', 'api/example/Symbol.rexx')))
+             ('Examples', ('api/example/HelloApplet.c', 'api/example/SymbolTest.c', 'api/example/Symbol.rexx',
+                           'appdb/client/example/AppList.c')))
+# the examples as programs, file in bin/
+EXAMPLES = ('Applets/HelloApplet', 'Applets/SymbolTest', 'AppList')
+GUIDES = ('BenchBar-Dev.guide', 'BenchBar-API.guide')   # make guide
 # the values of face_colours in applets/clocks/faces.c, switched off
 CLOCK_TOOLTYPES = ('DONOTWAIT', '(CLICK=SYS:Prefs/Time)', '(HOURCOLOR=#FFD040)', '(MINUTECOLOR=#60D0FF)',
                    '(OFFCOLOR=#505060)', '(GROUNDCOLOR=#101018)')
@@ -76,18 +80,19 @@ def main():
     # starts BenchBar from WBStartup if everything is in one drawer
     copy(b('package', 'Startup'), os.path.join(PKG, 'Startup', NAME))
     copy(b('LICENSE'), os.path.join(PKG, 'LICENSE'))
-    for name in ('README.md', 'README.de.md'):
-        latin1_copy(b(name), os.path.join(PKG, 'Docs', name))
+    copy(b('bin', 'BenchBar.guide'), os.path.join(PKG, 'BenchBar.guide'))
 
-    copy(b('build', 'BenchBar.guide'), os.path.join(PKG, 'Developer', 'BenchBar.guide'))   # make guide
-    copy(b('bin', 'Applets', 'SymbolTest'), os.path.join(PKG, 'Developer', 'Examples', 'SymbolTest'))
+    for name in GUIDES:
+        copy(b('build', name), os.path.join(PKG, 'Developer', name))
+    for f in EXAMPLES:
+        copy(b('bin', f), os.path.join(PKG, 'Developer', 'Examples', os.path.basename(f)))
     for d, files in DEVELOPER:
         for f in files:
             copy(b(f), os.path.join(PKG, 'Developer', d, os.path.basename(f)))
 
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
-    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package'):
+    for d in ('src', 'api', 'common', 'prefs', 'appdb', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package', 'docs'):
         copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'hosttest', 'appdbtest', 'deskfiletest', 'natsorttest', 'netstatustest', 'clockstest', 'metertest', 'cliptest', 'notestest', 'shottest'))
     for f in ('Makefile', 'README.md', 'README.de.md', 'CLAUDE.md', 'LICENSE'):
         copy(b(f), os.path.join(src, f))
@@ -121,12 +126,11 @@ def main():
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv),
-             ('Docs/README.md', 'readme', WBPROJECT, mv),
-             ('Docs/README.de.md', 'readme', WBPROJECT, mv),
-             ('Developer/BenchBar.guide', 'readme', WBPROJECT, mv)]
+             ('BenchBar.guide', 'readme', WBPROJECT, mv)]
+    icons += [('Developer/' + name, 'readme', WBPROJECT, mv) for name in GUIDES]
     icons += [('Developer/%s/%s' % (d, os.path.basename(f)), 'readme', WBPROJECT, mv)
               for d, files in DEVELOPER for f in files]
-    for d in ['Applets', 'Applications', 'Catalogs', 'Developer', 'Developer/C', 'Developer/Examples', 'Docs', 'Icons',
+    for d in ['Applets', 'Applications', 'Catalogs', 'Developer', 'Developer/C', 'Developer/Examples', 'Icons',
               'Source', 'Themes'] + ['Catalogs/' + l for l in languages]:
         icons.append((d, 'drawer', WBDRAWER, {}))
     # the drawer is called like the program, whose icon is BenchBar.info

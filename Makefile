@@ -81,7 +81,7 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
 EXAMPLES := $(wildcard appdb/examples/*.desktop)
 THEMES   := $(wildcard themes/*.theme themes/Patterns/*)
 
-all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppScan $(O)/KnownPrograms $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SysMeter $(O)/Applets/ClipHistory $(O)/Applets/Notes $(O)/Applets/Screenshot $(O)/Applets/SymbolTest $(O)/Symbol.rexx $(O)/CpuTest $(CATALOGS) \
+all: charcheck $(O)/BenchBar $(O)/AppDb $(O)/AppRun $(O)/AppScan $(O)/KnownPrograms $(O)/AppDbEditor $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SysMeter $(O)/Applets/ClipHistory $(O)/Applets/Notes $(O)/Applets/Screenshot $(O)/Applets/SymbolTest $(O)/Applets/HelloApplet $(O)/AppList $(O)/BenchBar.guide $(O)/Symbol.rexx $(O)/CpuTest $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop $(O)/Applications/AppDbEditor.desktop \
      $(patsubst appdb/examples/%,$(O)/Applications/%,$(EXAMPLES)) \
      $(patsubst themes/%,$(O)/Themes/%,$(THEMES))
@@ -393,6 +393,21 @@ $(O)/Applets/SymbolTest: api/example/SymbolTest.c api/benchbar_client.c api/benc
 	$(CC) $(CFLAGS) $(CPU) -noixemul -o $(B)/SymbolTest.debug api/example/SymbolTest.c api/benchbar_client.c
 	$(STRIP) -o $@ $(B)/SymbolTest.debug
 
+$(O)/Applets/HelloApplet: api/example/HelloApplet.c api/benchbar_client.c api/benchbar.h
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -o $(B)/HelloApplet.debug api/example/HelloApplet.c api/benchbar_client.c
+	$(STRIP) -o $@ $(B)/HelloApplet.debug
+
+$(O)/AppList: appdb/client/example/AppList.c appdb/client/appdb_client.c appdb/include/appdb.h appdb/include/applist.h
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -o $(B)/AppList.debug appdb/client/example/AppList.c appdb/client/appdb_client.c
+	$(STRIP) -o $@ $(B)/AppList.debug
+
+# manual for users, English and German (tools/mkguide.py checks links and structure)
+$(O)/BenchBar.guide: docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md tools/mkguide.py
+	@mkdir -p $(@D)
+	python3 tools/mkguide.py $@ "0.1 (25.12.2026)" docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md
+
 # test of the CPU load on the Amiga, not in the archive's program drawers
 $(O)/CpuTest: applets/sysmeter/test/CpuTest.c applets/sysmeter/cpuload.c applets/sysmeter/cpuload.h
 	@mkdir -p $(@D)
@@ -400,7 +415,7 @@ $(O)/CpuTest: applets/sysmeter/test/CpuTest.c applets/sysmeter/cpuload.c applets
 	$(STRIP) -o $@ $(B)/CpuTest.debug
 
 # Amiga sources and texts must be ISO-8859-1 (amiga-devkit/make/charcheck.mk)
-LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/* applets/*/*.[ch] applets/*/test/*.c applets/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
+LATIN1  := $(wildcard src/*.[ch] api/*.[ch] api/example/* appdb/client/example/* applets/*/*.[ch] applets/*/test/*.c applets/*/catalogs/* common/*.[ch] test/*.c catalogs/* appdb/*/*.[ch] \
            appdb/catalogs/* appdb/examples/* themes/*.theme appdb/editor/*.desktop appdb/editor/catalogs/* appdb/shell/catalogs/* appdb/appscan/catalogs/* appdb/appscan/KnownPrograms prefs/*.[ch] prefs/*.desktop prefs/catalogs/* package/* LICENSE Makefile)
 include $(DEVKIT)/make/charcheck.mk
 
@@ -471,11 +486,16 @@ $(eval $(call DOXYGEN_DOCS,docs-notes,Notes,0.1,applets/notes applets/common,$(B
 $(eval $(call DOXYGEN_DOCS,docs-screenshot,Screenshot,0.1,applets/screenshot applets/common,$(B)/docs-screenshot))
 $(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h src/applets.h src/themepath.h,$(B)/docs-prefs))
 
-# reference for developers, for the archive (its files are together in one
-# drawer there, so the paths are left out)
-$(eval $(call DOXYGEN_GUIDE,guide-all,BenchBar,0.1 (25.12.2026),$(DEVHEADERS),$(B)/BenchBar.guide))
-guide: guide-all
-	@sed -i 's|appdb/include/||g; s|api/benchbar|benchbar|g' $(B)/BenchBar.guide
+# for developers, both for the archive: an introduction with examples, and the
+# reference from the comments (its files are together in one drawer there, so the
+# paths are left out)
+$(eval $(call DOXYGEN_GUIDE,guide-all,BenchBar-API,0.1 (25.12.2026),$(DEVHEADERS),$(B)/BenchBar-API.guide))
+guide: guide-all $(B)/BenchBar-Dev.guide
+	@sed -i 's|appdb/include/||g; s|api/benchbar|benchbar|g' $(B)/BenchBar-API.guide
+
+$(B)/BenchBar-Dev.guide: docs/guide/Developer.md tools/mkguide.py
+	@mkdir -p $(@D)
+	python3 tools/mkguide.py $@ "0.1 (25.12.2026)" docs/guide/Developer.md
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
 icons:
@@ -490,6 +510,11 @@ motifs:
 patterns:
 	python3 tools/patterns.py themes/Patterns
 
+# pictures for the README (docs/*.png); ADF is the drawer of the same name on the
+# CD of AmigaOS 3.2, for the font and the icons of the programs
+preview:
+	python3 tools/preview.py $(ADF) docs
+
 # Aminet archive dist/BenchBar.lha and dist/BenchBar.readme (tools/mkdist.py)
 dist: all guide
 	python3 tools/mkdist.py
@@ -497,4 +522,4 @@ dist: all guide
 clean:
 	rm -rf $(B) $(O) dist test/hosttest test/appdbtest test/deskfiletest test/natsorttest test/netstatustest test/clockstest test/metertest test/cliptest test/notestest test/shottest
 
-.PHONY: all clean check icons motifs patterns guide dist
+.PHONY: all clean check icons motifs patterns guide preview dist

@@ -3,7 +3,7 @@
 Taskleiste nach dem Vorbild von Windows 95/98 für die Workbench von AmigaOS 3.2, cross-kompiliert
 mit bebbos amiga-gcc. Kein ReAction, kein GadTools: ein randloses Intuition-Fenster, in das direkt
 gezeichnet wird. Dazu das eigenständige Commodity **AppDb** (`appdb/`), die Datenbank der
-installierten Programme (`.desktop`-Dateien). Überblick in `README.de.md`.
+installierten Programme (`.desktop`-Dateien). Überblick in `docs/guide/BenchBar.de.md`.
 
 Gemeinsame Regeln aller Amiga-Projekte kommen aus dem Submodule `amiga-devkit`:
 
@@ -55,6 +55,9 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `prefs/about.c/.h` | Seite „Über“ von BenchBarPrefs (Zeichenhook von `space.gadget`), Aussehen wie in TinyDev |
 | `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
 | `tools/icons.py`, `tools/mkdist.py` | Motive der Programm-Icons (`make icons`), Aminet-Archiv (`make dist`) |
+| `docs/guide/BenchBar.en.md`, `BenchBar.de.md` | Handbuch für Anwender. `tools/mkguide.py` macht daraus eine AmigaGuide-Datei mit Sprachwahl (`bin/BenchBar.guide`, bei `make`); im Kopf des Skripts, welches Markdown es versteht |
+| `docs/guide/Developer.md` | Einführung für Entwickler (nur englisch), im Archiv `Developer/BenchBar-Dev.guide`; daneben die Referenz `BenchBar-API.guide` aus den Headern (beide mit `make guide`) |
+| `tools/preview.py`, `tools/preview/` | Bilder für die READMEs (`docs/*.png`): zeichnet alle Themes mit dem echten `src/draw.c` auf dem Host. `make preview ADF=<Schublade ADF der CD von AmigaOS 3.2>` |
 | `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade), `Startup` ist das Projekt für `WBStartup` dazu |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
@@ -75,6 +78,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `appdb/examples/*.desktop` | Standardumfang: Programme von AmigaOS 3.2 mit eigenem Icon und Fenster, ohne Commodities; Vorgaben für den Schnellstart. `make` kopiert sie nach `bin/Applications/` |
 | `api/benchbar.h`, `api/benchbar_client.c` | öffentliche Schnittstelle der Leiste für andere Programme (Symbole neben der Uhr, Fenster melden) mit Protokoll; Client-Modul zum Einbinden |
 | `api/benchbar_rexx.h`, `appdb/include/appdb_rexx.h` | Befehle der ARexx-Ports (nur Beschreibung und Portname) |
+| `api/example/HelloApplet.c`, `appdb/client/example/AppList.c` | kleinstes vollständiges Applet und Beispiel für `appdb.h`, erklärt in `docs/guide/Developer.md`; auch als Programme in `Developer/Examples` |
 | `api/example/SymbolTest.c` | Beispiel und Testprogramm dazu (Shell, englisch, ohne Katalog), nach `bin/Applets/` und im Archiv nach `Developer/Examples`; ebenso `Symbol.rexx` für den ARexx-Port |
 | `applets/common/applet.c/.h` | Gerüst aller Applets: Start, Optionen, Symbol, Menü (auch eigene Einträge), Zeitgeber, eigene Signale, Klick; das Applet beschreibt sich in `struct AppletProgram`; `colour.c` portabel (Farben in Optionen), `label.c` portabel (Anfang eines Textes in einer Zeile) |
 | `applets/clocks/` | Applets `PolarClock` und `BinaryClock` aus denselben Quellen (`main.c` je Uhr einmal übersetzt), gemeinsamer Katalog `BenchBar-Clocks`; `faces.c` portabel (Bilder) |
@@ -108,7 +112,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - BenchBarPrefs und Leiste kennen nur die
   gemeinsame Datei. Abweichend vom Styleguide: keine Tooltypes; fünf Karteireiter statt einer Kategorienliste
   (Aussehen: das Theme und alles, was es vorschlagen darf; Leiste; Startmenü; Applets; Über). Einige Einstellungen darf das Theme vorschlagen (`settings_merge()`): In `main.c` ist `chosen` die
-  Datei des Benutzers, `settings` das zusammengeführte Ergebnis; nur dieses benutzen. Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, READMEs.
+  Datei des Benutzers, `settings` das zusammengeführte Ergebnis; nur dieses benutzen. Eine neue Einstellung: `src/settings.c/.h` mit Host-Test, Gadget in `prefs/main.c`, Handbuch.
 - Die Leiste wartet nie auf ein fremdes Programm und schickt ihm nichts von sich aus, sie beantwortet nur
   dessen Nachrichten. Eine liegende Nachricht nur nach `alive()` anfassen (`server.c`).
 - `UtilityBase` nie selbst definieren (Ausnahme von der Regel „Basen mit `= NULL`“): libnix multipliziert und
@@ -128,7 +132,11 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Namen, die der Anwender sieht, mit `natsort.h` aus dem Devkit sortieren, nicht mit eigenen Vergleichen.
 - Applets (`applets/`) benutzen von der Leiste nur `api/`, nichts aus `src/`. Ihr Symbol heißt wie ihre Datei, die
   in `bin/Applets/` landet; ein neues auch in `APPLETS` und seinen Katalog in `CATALOGS` in `tools/mkdist.py` eintragen. Kataloge der Applets heißen `BenchBar-<Name>.catalog`, weil sie in das Verzeichnis des Systems kommen; mit Endung höchstens 30 Zeichen (Grenze von FFS). Sie starten wie aus der Shell und lesen trotzdem ihre Tooltypes.
-- Neue öffentliche Header in `DEVHEADERS` (Makefile, für `make guide` → `BenchBar.guide`) und `DEVELOPER`
+- Für Anwender sichtbare Änderungen stehen im Handbuch, immer in beiden Sprachen und mit derselben Struktur (`make` prüft
+  Struktur und Verweise); bei Applets Hilfetext, Klick, Menü und Tooltypes. Die READMEs und die Aminet-Readme bleiben kurz: nur das
+  Wesentliche, keine Optionen und Tabellen. Schnittstellen und Regeln für Applets auch in `docs/guide/Developer.md`.
+- Nach sichtbaren Änderungen an Zeichencode oder Themes `make preview` ausführen und die Bilder ansehen.
+- Neue öffentliche Header in `DEVHEADERS` (Makefile, für `make guide` → `BenchBar-API.guide`) und `DEVELOPER`
   (`tools/mkdist.py`, Schublade `Developer` des Archivs) eintragen; ihre Kommentare lesen Anwender der Schnittstelle.
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
