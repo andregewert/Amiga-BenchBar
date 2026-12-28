@@ -404,22 +404,35 @@ static void test_applets(void)
     CHECK(t.count == 4 && t.symbol[0] == &s[2] && t.symbol[1] == &s[0] && t.symbol[2] == &s[1] && t.symbol[3] == &s[3]);
 }
 
+/**
+ * @brief The pointers for a list.
+ * @param e The applications.
+ * @param n Their number, at most 8.
+ * @return The pointers, valid until the next call.
+ */
+static const AppEntry *const *entries(const AppEntry *e, int n)
+{
+    static const AppEntry *pointer[8];
+
+    while (n--) pointer[n] = e + n;
+    return pointer;
+}
+
 /** @brief Categories of the start menu. */
 static void test_startmenu(void)
 {
     static AppEntry e[5];
-    AppList l = { 5, e };
+    AppList l = { APPDB_VERSION, 5, entries(e, 5) };
     int cats[CAT_COUNT];
     short index[5];
 
-    CHECK(startmenu_category("TextEditor;Utility;") == CAT_UTILITY);
-    CHECK(startmenu_category("Video") == CAT_MEDIA);
-    CHECK(startmenu_category("Util;Games;") == CAT_OTHER && startmenu_category(NULL) == CAT_OTHER);
-    e[0].categories = "Game;";
-    e[2].categories = "X;Game;Utility;";
-    e[3].categories = "Office;";
+    CHECK(startmenu_category("Utility") == CAT_UTILITY && startmenu_category("AudioVideo") == CAT_MEDIA);
+    CHECK(startmenu_category("Settings") == CAT_SETTINGS && startmenu_category("Other") == CAT_OTHER);
+    CHECK(startmenu_category("Newer") == CAT_OTHER && startmenu_category(NULL) == CAT_OTHER);
+    e[0].category = e[2].category = "Game";
+    e[3].category = "Office";
     e[3].flags = APPF_NODISPLAY;
-    e[4].categories = "Game";
+    e[4].category = "Game";
     CHECK(startmenu_categories(&l, cats) == 2 && cats[0] == CAT_GAME && cats[1] == CAT_OTHER);
     CHECK(startmenu_apps(&l, CAT_GAME, index, 5) == 3 && index[1] == 2 && index[2] == 4);
     CHECK(startmenu_apps(&l, CAT_GAME, index, 2) == 2);
@@ -435,7 +448,7 @@ static void test_startmenu(void)
 static void test_search(void)
 {
     static AppEntry e[7];
-    AppList l = { 7, e };
+    AppList l = { APPDB_VERSION, 7, entries(e, 7) };
     short index[7];
     int i;
 
@@ -475,7 +488,7 @@ static void test_recent(void)
 {
     static AppEntry e[4];
     static char text[RECENT_TEXT], longest[RECENT_ID + 1];
-    AppList l = { 4, e };
+    AppList l = { APPDB_VERSION, 4, entries(e, 4) };
     Recent r, again;
     short index[RECENT_MAX];
     char id[2] = "a";
@@ -558,7 +571,7 @@ static int starts_with(const char *pattern, const char *title)
 static void test_appmatch(void)
 {
     static AppEntry e[4];
-    AppList l = { 4, e };
+    AppList l = { APPDB_VERSION, 4, entries(e, 4) };
 
     e[0].program = "SYS:Utilities/Clock";
     e[1].program = "Work:Editor/Start";

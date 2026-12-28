@@ -7,9 +7,17 @@
  * new list. Programs get lists with appdb_get() (appdb.h) and give them back
  * with appdb_release(). All strings are ISO-8859-1; a string that is missing
  * in the desktop file is NULL.
+ *
+ * Programs that were compiled with this header keep working with every later
+ * AppDb: what is here is never removed, moved or used for something else, new
+ * members are only added at the end of a structure. AppList.version tells
+ * which ones there are.
  */
 #ifndef APPLIST_H
 #define APPLIST_H
+
+/** Version of the interface that this header describes; it grows with each addition. */
+#define APPDB_VERSION 1
 
 /** @name Flags of an application (AppEntry.flags) */
 /** @{ */
@@ -20,7 +28,7 @@
 #define APPF_ARGS      0x10 /**< the command has arguments */
 /** @} */
 
-/** One application. */
+/** One application. Never copy it as a whole or make arrays of it: it may grow. */
 typedef struct AppEntry {
     const char *id;             /**< name of the desktop file without ".desktop" */
     const char *name;           /**< name in the user's language */
@@ -35,12 +43,16 @@ typedef struct AppEntry {
     const char *window_title;   /**< X-Amiga-WindowTitle: AmigaDOS pattern for the titles */
     unsigned long flags;        /**< APPF_... */
     unsigned long quick;        /**< place in a quick launch area, from 1 on without gaps; 0: not in it */
+    const char *category;       /**< the main category, never NULL: the first one in categories that is Utility,
+                                     Development, Education, Game, Graphics, Network, Office, Science,
+                                     AudioVideo (also for Audio and Video), System or Settings, else "Other" */
 } AppEntry;
 
 /** All applications, sorted by name. */
 typedef struct AppList {
+    unsigned long version;      /**< #APPDB_VERSION of the AppDb that has made the list */
     unsigned long count;        /**< number of applications */
-    const AppEntry *entry;      /**< the applications */
+    const AppEntry *const *entry;   /**< pointers to the applications */
 } AppList;
 
 #endif

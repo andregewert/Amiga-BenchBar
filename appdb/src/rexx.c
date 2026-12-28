@@ -112,7 +112,7 @@ RexxCommand rexx_next(const char **arg)
         RexxCommand command;
     } commands[] = {
         { "LIST", REXX_LIST }, { "LAUNCH", REXX_LAUNCH },
-        { "RESCAN", REXX_RESCAN }, { "QUIT", REXX_QUIT }
+        { "RESCAN", REXX_RESCAN }, { "VERSION", REXX_VERSION }, { "QUIT", REXX_QUIT }
     };
     static char text[MAX_COMMAND];
     char *word = text, *rest, *end;
@@ -157,6 +157,13 @@ static char *append_number(char *s, ULONG n)
     return s;
 }
 
+void rexx_reply_number(ULONG n)
+{
+    char text[12];
+
+    answer(RETURN_OK, text, append_number(text, n) - text);
+}
+
 /**
  * @brief Set the variables for LIST with a stem.
  * @param apps The applications.
@@ -165,7 +172,7 @@ static char *append_number(char *s, ULONG n)
  */
 static BOOL set_stem(const AppList *apps, const char *stem)
 {
-    static const char *const names[] = { "ID", "NAME", "COMMENT", "PROGRAM", "CATEGORIES" };
+    static const char *const names[] = { "ID", "NAME", "COMMENT", "PROGRAM", "CATEGORIES", "CATEGORY" };
     char var[MAX_STEM + 32], number[12], *base = var, *end;
     ULONG i, f;
 
@@ -178,17 +185,18 @@ static BOOL set_stem(const AppList *apps, const char *stem)
     append_number(number, apps->count);
     if (SetRexxVarFromMsg((STRPTR)var, current, (STRPTR)number)) return FALSE;
     for (i = 0; i < apps->count; i++) {
-        const AppEntry *e = &apps->entry[i];
-        const char *values[5];
+        const AppEntry *e = apps->entry[i];
+        const char *values[sizeof names / sizeof *names];
 
         values[0] = e->id;
         values[1] = e->name;
         values[2] = e->comment;
         values[3] = e->program;
         values[4] = e->categories;
+        values[5] = e->category;
         end = append_number(base, i);
         *end++ = '.';
-        for (f = 0; f < 5; f++) {
+        for (f = 0; f < sizeof names / sizeof *names; f++) {
             strcpy(end, names[f]);
             if (SetRexxVarFromMsg((STRPTR)var, current, (STRPTR)(values[f] ? values[f] : "")))
                 return FALSE;
@@ -206,14 +214,14 @@ void rexx_reply_list(const AppList *apps, const char *stem)
         answer(set_stem(apps, stem) ? RETURN_OK : RETURN_ERROR, NULL, 0);
         return;
     }
-    for (i = 0; i < apps->count; i++) size += strlen(apps->entry[i].id) + 1;
+    for (i = 0; i < apps->count; i++) size += strlen(apps->entry[i]->id) + 1;
     if (size > MAX_RESULT || !(text = AllocVec(size, MEMF_ANY))) {
         answer(RETURN_ERROR, NULL, 0);
         return;
     }
     for (i = 0, end = text; i < apps->count; i++) {
         if (i) *end++ = '\n';
-        strcpy(end, apps->entry[i].id);
+        strcpy(end, apps->entry[i]->id);
         end += strlen(end);
     }
     answer(RETURN_OK, text, end - text);

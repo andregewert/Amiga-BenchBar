@@ -15,10 +15,10 @@ enum MenuCategory {
 
 /**
  * @brief Find the submenu of an application.
- * @param categories Its categories, e.g. "TextEditor;Utility;", or NULL.
- * @return The first known one, else #CAT_OTHER.
+ * @param category Its main category, AppEntry.category.
+ * @return The submenu; #CAT_OTHER also for one that a newer AppDb may add.
  */
-int startmenu_category(const char *categories);
+int startmenu_category(const char *category);
 
 /**
  * @brief Collect the submenus that have applications.

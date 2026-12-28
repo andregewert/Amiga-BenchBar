@@ -144,6 +144,8 @@ static void test_pack(void)
 {
     static const char *const names[] = { "Zoo", "\326l", "apfel", "Olm", "Ofen" };
     static const char *const sorted[] = { "apfel", "Ofen", "\326l", "Olm", "Zoo" };
+    static const char *const categories[] = { "Clock;Game;Utility;", NULL, "Video", "Graphics", "Unknown;" };
+    static const char *const category[] = { "AudioVideo", "Other", "Other", "Graphics", "Game" };
     AppNode node[5], *first = NULL;
     const AppList *l;
     void *block;
@@ -154,15 +156,17 @@ static void test_pack(void)
         node[i].app.id = "id";
         node[i].app.name = names[i];
         node[i].app.flags = i;
+        node[i].app.categories = categories[i];
         packlist_insert(&first, &node[i]);
     }
     block = malloc(packlist_size(first));
     l = packlist_write(first, block);
-    CHECK(l->count == 5);
+    CHECK(l->count == 5 && l->version == APPDB_VERSION);
     for (i = 0; i < 5; i++) {
-        SAME(l->entry[i].name, sorted[i]);
-        SAME(l->entry[i].id, "id");
-        CHECK(!l->entry[i].comment && l->entry[i].name != names[l->entry[i].flags]);
+        SAME(l->entry[i]->name, sorted[i]);
+        SAME(l->entry[i]->id, "id");
+        SAME(l->entry[i]->category, category[i]);
+        CHECK(!l->entry[i]->comment && l->entry[i]->name != names[l->entry[i]->flags]);
     }
     free(block);
 
@@ -192,7 +196,7 @@ static void test_quick(void)
     }
     block = malloc(packlist_size(first));
     l = packlist_write(first, block);
-    for (i = 0; i < 6; i++) CHECK(l->entry[i].quick == place[i]);
+    for (i = 0; i < 6; i++) CHECK(l->entry[i]->quick == place[i]);
 
     /* the order is e b d a f */
     CHECK(packlist_order(l, 1, 1, o, 6) == 5 && o[0] == 1 && o[1] == 4 && o[2] == 3 && o[4] == 5);
@@ -216,7 +220,8 @@ static void test_lookup(void)
         { .id = "Clock", .name = "\334hr" },
         { .id = "Rechner", .name = "Calc", .categories = "Game" }
     };
-    AppList l = { 3, e }, none = { 0, NULL };
+    static const AppEntry *const entries[3] = { &e[0], &e[1], &e[2] };
+    AppList l = { APPDB_VERSION, 3, entries }, none = { APPDB_VERSION, 0, NULL };
 
     CHECK(lookup_name(&l, "calc") == &e[0] && lookup_name(&l, "RECHNER") == &e[2]);
     CHECK(lookup_name(&l, "\374HR") == &e[1]);

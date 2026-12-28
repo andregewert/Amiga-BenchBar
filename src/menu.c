@@ -114,7 +114,7 @@ static int icon_of(const Popup *p, int item)
  */
 static const char *label(const Popup *p, int item)
 {
-    if (app_of(p, item) != NO_ICON) return apps->entry[app_of(p, item)].name;
+    if (app_of(p, item) != NO_ICON) return apps->entry[app_of(p, item)]->name;
     if (command_of(p, item) >= 0) return S(MSG_MENU_RUN + command_of(p, item));
     if (!ncats) return S(apps ? MSG_NO_APPS : MSG_NO_APPDB);
     return S(MSG_CAT_FIRST + cats[item - first]);
@@ -395,7 +395,7 @@ static MenuAction select_item(Popup *p, int item)
 {
     if (item < 0) return MENU_NOTHING;
     if (app_of(p, item) != NO_ICON) {
-        choice = &apps->entry[app_of(p, item)];
+        choice = apps->entry[app_of(p, item)];
         return MENU_LAUNCH;
     }
     if (command_of(p, item) >= 0) return MENU_RUN + command_of(p, item);
@@ -442,7 +442,7 @@ static MenuAction right_click(int x, int y)
         if (!item_at(p, x, y, &item)) return MENU_NOTHING;
     }
     if (app_of(p, item) == NO_ICON) return MENU_NOTHING;
-    choice = &apps->entry[app_of(p, item)];
+    choice = apps->entry[app_of(p, item)];
     return MENU_CONTEXT;
 }
 
@@ -486,8 +486,8 @@ static BOOL open_search(void)
     if (rows > most) rows = most;
     if (rows < 4) return FALSE;     /* the text and a view with arrows */
     for (i = 0; apps && i < apps->count && width < limit; i++) {
-        if (apps->entry[i].flags & APPF_NODISPLAY) continue;
-        w = draw_popup_width(canvas, apps->entry[i].name, EL_MENU, with_icons);
+        if (apps->entry[i]->flags & APPF_NODISPLAY) continue;
+        w = draw_popup_width(canvas, apps->entry[i]->name, EL_MENU, with_icons);
         if (w > width) width = w;
     }
     if (width > limit) width = limit;

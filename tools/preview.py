@@ -29,8 +29,9 @@ SMALL = (640, 280)
 SOURCES = ['tools/preview/preview.c', 'src/draw.c', 'src/tint.c', 'src/layout.c', 'src/theme.c', 'src/motifs.c',
            'src/settings.c', 'src/badge.c', 'src/groups.c', 'src/startmenu.c', 'src/image.c', 'src/applets.c',
            'src/winlist.c', 'applets/sysmeter/meter.c', 'applets/clocks/faces.c', 'applets/netstatus/netpics.c',
-           'applets/cliphistory/clippic.c', 'amiga-devkit/src/natsort.c']
-INCLUDES = ['src', 'common', 'appdb/include', 'applets/sysmeter', 'applets/clocks', 'applets/netstatus',
+           'applets/cliphistory/clippic.c', 'appdb/src/deskfile.c', 'appdb/src/desktop.c',
+           'amiga-devkit/src/natsort.c']
+INCLUDES = ['src', 'common', 'appdb/include', 'appdb/src', 'applets/sysmeter', 'applets/clocks', 'applets/netstatus',
             'applets/cliphistory', 'applets/screenshot', 'amiga-devkit/src', 'tools/preview']
 
 

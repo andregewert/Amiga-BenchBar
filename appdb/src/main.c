@@ -123,13 +123,10 @@ static void rescan(void)
  */
 static LONG launch(const char *id, const char *const *files, ULONG nfiles)
 {
-    ULONG i;
+    const AppEntry *app = appdb_find(apps, id);
 
-    for (i = 0; i < apps->count; i++) {
-        if (!latin1_icmp(apps->entry[i].id, id))
-            return launch_start(apps, &apps->entry[i], files, nfiles) ? APPDB_OK : APPDB_NOMEM;
-    }
-    return APPDB_NOTFOUND;
+    if (!app) return APPDB_NOTFOUND;
+    return launch_start(apps, app, files, nfiles) ? APPDB_OK : APPDB_NOMEM;
 }
 
 /**
@@ -142,9 +139,11 @@ static BOOL serve(void)
     BOOL go_on = TRUE;
 
     while ((m = (struct AppDbMessage *)GetMsg(server))) {
-        LONG command = m->command;
+        /* the only clients without a version are from before the first release */
+        UWORD command = m->version ? m->command : 0;
 
         m->result = APPDB_OK;
+        m->version = APPDB_VERSION;
         switch (command) {
         case APPDB_GET:
             if (m->signals && !subscribe(m->task, m->signals)) {
@@ -160,10 +159,12 @@ static BOOL serve(void)
         case APPDB_LAUNCH: m->result = launch(m->id, NULL, 0); break;
         case APPDB_OPEN: m->result = launch(m->id, m->files, m->nfiles); break;
         case APPDB_QUIT: go_on = FALSE; break;
+        case APPDB_RESCAN: case APPDB_PING: break;
         case APPDB_QUICK:
             m->result = quick_set(drawer, apps, m->id, m->place);
             changed = TRUE;     /* some files may be written even after a failure */
             break;
+        default: m->result = APPDB_UNSUPPORTED;
         }
         ReplyMsg(&m->msg);
         /* after the reply, so that nobody has to wait for the disk */
@@ -197,6 +198,9 @@ static BOOL serve_rexx(void)
         case REXX_RESCAN:
             rescan();
             rexx_reply(RETURN_OK);
+            break;
+        case REXX_VERSION:
+            rexx_reply_number(APPDB_VERSION);
             break;
         case REXX_QUIT:
             go_on = FALSE;

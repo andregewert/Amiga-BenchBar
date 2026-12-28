@@ -553,7 +553,7 @@ int icons_load(void)
     }
     if (i < count) {
         wanted--;
-        icons[i].pixels[slot] = read_icon(&apps->entry[i], sizes[slot]);
+        icons[i].pixels[slot] = read_icon(apps->entry[i], sizes[slot]);
         icons[i].state[slot] = icons[i].pixels[slot] ? ICON_READY : ICON_MISSING;
         result = i;
     } else {

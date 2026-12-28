@@ -44,15 +44,15 @@ int appmatch_find(const AppList *apps, const char *task, const char *title, Titl
     if (!apps) return -1;
     if (*task) {
         for (i = 0; i < apps->count; i++) {
-            if (apps->entry[i].task_name && same(apps->entry[i].task_name, task)) return i;
+            if (apps->entry[i]->task_name && same(apps->entry[i]->task_name, task)) return i;
         }
         for (i = 0; i < apps->count; i++) {
-            const AppEntry *e = &apps->entry[i];
+            const AppEntry *e = apps->entry[i];
             if (!e->task_name && e->program && same(appmatch_file(e->program), task)) return i;
         }
     }
     for (i = 0; i < apps->count; i++) {
-        if (apps->entry[i].window_title && match(apps->entry[i].window_title, title)) return i;
+        if (apps->entry[i]->window_title && match(apps->entry[i]->window_title, title)) return i;
     }
     return -1;
 }

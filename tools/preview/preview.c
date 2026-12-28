@@ -15,6 +15,7 @@
 #include "amiga.h"
 #include "campic.h"
 #include "clippic.h"
+#include "deskfile.h"
 #include "draw.h"
 #include "faces.h"
 #include "font.h"
@@ -42,7 +43,8 @@ static const char *data;    /**< directory with the files */
 
 static struct Screen scr;
 static AppEntry entry[APPS];
-static AppList apps = { 0, entry };
+static const AppEntry *entries[APPS];
+static AppList apps = { APPDB_VERSION, 0, entries };
 static Argb *icon[APPS];    /**< width, height, pixels */
 
 /* ---- graphics.library ---- */
@@ -338,7 +340,8 @@ static void read_apps(void)
         cats = strtok(NULL, "\t\n");
         quick = strtok(NULL, "\t\n");
         e->name = strdup(name);
-        e->categories = strdup(cats);
+        e->category = deskfile_category_name(deskfile_category(cats));
+        entries[apps.count] = e;
         e->quick = atoi(quick);
         snprintf(path, sizeof path, "%ld", (long)apps.count);
         icon[apps.count++] = read_raw(path);

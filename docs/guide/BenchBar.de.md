@@ -543,9 +543,10 @@ ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
 | Befehl | Wirkung |
 |---|---|
 | `LIST` | Namen aller Desktop-Dateien ohne `.desktop` in `RESULT`, je Zeile einer |
-| `LIST <Stem>` | setzt `<Stem>COUNT` und ab 0 `ID`, `NAME`, `COMMENT`, `PROGRAM` und `CATEGORIES` jedes Programms |
+| `LIST <Stem>` | setzt `<Stem>COUNT` und ab 0 `ID`, `NAME`, `COMMENT`, `PROGRAM`, `CATEGORIES` und `CATEGORY` (die [Kategorie](#kategorien), die zählt) jedes Programms |
 | `LAUNCH <Name>` | startet ein Programm; der Name ist der der Desktop-Datei ohne `.desktop` |
 | `RESCAN` | liest die Desktop-Dateien neu ein |
+| `VERSION` | Version der Schnittstelle in `RESULT`, zurzeit 1 |
 | `QUIT` | beendet AppDb |
 
 ```
@@ -608,7 +609,7 @@ Ihr Programm übersetzt eine weitere Datei mit, `appdb_client.c`, und ruft einig
 const AppList *apps = appdb_get(1UL << sigbit);
 if (apps) {
     for (i = 0; i < apps->count; i++)
-        Printf("%s\n", apps->entry[i].name);
+        Printf("%s\n", apps->entry[i]->name);
     appdb_launch("Clock");
     appdb_unsubscribe();
     appdb_release(apps);

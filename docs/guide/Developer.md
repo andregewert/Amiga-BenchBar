@@ -177,10 +177,11 @@ m68k-amigaos-gcc -noixemul -IC -o AppList Examples/AppList.c \
 const AppList *apps = appdb_get(0);
 
 if (apps) {
-    const AppEntry *e = apps->entry;
     ULONG i;
 
-    for (i = 0; i < apps->count; i++, e++) {
+    for (i = 0; i < apps->count; i++) {
+        const AppEntry *e = apps->entry[i];
+
         if (e->flags & APPF_NODISPLAY) continue;
         Printf("%s: %s\n", e->name, e->command);
     }
@@ -201,7 +202,10 @@ if (apps) {
 | `icon` | full path of an icon or a picture; try icon.library first, then datatypes |
 | `program`, `command` | path of the program, and the complete command line |
 | `categories` | `Utility;Viewer;`, each one followed by `;` |
+| `category` | the main category, one of [the table above](#a-complete-desktop-file) or `Other`; the submenu for a start menu |
 | `quick` | place in the quick launch area, 0 if it is not in it |
+
+`appdb_find(apps, "PicoPaint")` returns the entry with this `id`, or `NULL`.
 
 ### Hearing about changes
 
@@ -266,6 +270,22 @@ if (!appdb_running() && appdb_start()) {
 `appdb_start()` looks in the drawer of your program, then in `C:`. It returns at once; AppDb needs a moment to read the files. There is always only one AppDb, whoever started it. So do not end it when your program ends.
 
 If there is none at all, go on without it and tell the user what is missing.
+
+### Old and new versions
+
+Programs that are compiled today keep working with every later AppDb: Nothing is ever removed or moved, new fields and commands are only added at the end.
+
+The other way round your program may meet an AppDb that is older than its header. So before you use something that was added later, look at the version. It is 1 at present, and each addition tells since when it exists:
+
+```
+if (apps->version >= 2) {
+    /* something that came with version 2 */
+}
+```
+
+- `appdb_version()` asks the running AppDb without getting the list, 0 means that it is not running.
+- A command that the running AppDb does not know returns `APPDB_UNSUPPORTED`.
+- Always reach the entries through `apps->entry[i]`. Do not copy an `AppEntry` and do not make arrays of them, the structure may grow.
 
 ## Writing an applet
 
@@ -429,4 +449,5 @@ The client modules are small and only hide messages to a public port. Whoever ca
 
 - Look for the port under `Forbid()` each time and send the message before `Permit()`.
 - Both programs answer. Only `BAR_CMD_WAIT` is kept until there is an event.
+- Set the version in the message, `BAR_PROTOCOL` or `APPDB_VERSION`. AppDb refuses messages with version 0.
 - A list from AppDb has to be given back as `appdb_release()` does it, with the counter in front of the list.

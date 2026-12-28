@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "deskfile.h"
 #include "desktop.h"
 #include "natsort.h"
 #include "packlist.h"
@@ -14,7 +15,8 @@ static const unsigned char strings[] = {
     offsetof(AppEntry, id), offsetof(AppEntry, name), offsetof(AppEntry, generic_name),
     offsetof(AppEntry, comment), offsetof(AppEntry, icon), offsetof(AppEntry, program),
     offsetof(AppEntry, command), offsetof(AppEntry, path), offsetof(AppEntry, categories),
-    offsetof(AppEntry, task_name), offsetof(AppEntry, window_title)
+    offsetof(AppEntry, task_name), offsetof(AppEntry, window_title),
+    offsetof(AppEntry, category)
 };
 
 /** Number of strings in AppEntry. */
@@ -25,6 +27,9 @@ static const unsigned char strings[] = {
 
 void packlist_insert(AppNode **first, AppNode *node)
 {
+    const char *categories = node->app.categories;
+
+    node->app.category = deskfile_category_name(deskfile_category(categories ? categories : ""));
     while (*first && natural_compare((*first)->app.name, node->app.name) <= 0)
         first = &(*first)->next;
     node->next = *first;
@@ -37,7 +42,7 @@ unsigned long packlist_size(const AppNode *first)
     int i;
 
     for (; first; first = first->next) {
-        size += sizeof(AppEntry);
+        size += sizeof(AppEntry *) + sizeof(AppEntry);
         for (i = 0; i < NSTRINGS; i++) {
             const char *s = STRING(&first->app, i);
             if (s) size += strlen(s) + 1;
@@ -73,16 +78,20 @@ static void number_quick(AppEntry *e, unsigned long count)
 const AppList *packlist_write(const AppNode *first, void *block)
 {
     AppList *list = block;
-    AppEntry *e = (AppEntry *)(list + 1);
+    const AppEntry **entry = (const AppEntry **)(list + 1);
     const AppNode *n;
+    AppEntry *all, *e;
     char *text;
     int i;
 
+    list->version = APPDB_VERSION;
     list->count = 0;
-    list->entry = e;
+    list->entry = entry;
     for (n = first; n; n = n->next) list->count++;
-    text = (char *)(e + list->count);
+    all = e = (AppEntry *)(entry + list->count);
+    text = (char *)(all + list->count);
     for (n = first; n; n = n->next, e++) {
+        *entry++ = e;
         *e = n->app;
         for (i = 0; i < NSTRINGS; i++) {
             const char *s = STRING(e, i);
@@ -92,7 +101,7 @@ const AppList *packlist_write(const AppNode *first, void *block)
             text += strlen(text) + 1;
         }
     }
-    number_quick((AppEntry *)(list + 1), list->count);
+    number_quick(all, list->count);
     return list;
 }
 
@@ -103,7 +112,7 @@ int packlist_order(const AppList *list, unsigned long app, unsigned long place, 
     int n = 0;
 
     for (p = 1;; p++) {
-        for (i = 0; i < list->count && list->entry[i].quick != p; i++) ;
+        for (i = 0; i < list->count && list->entry[i]->quick != p; i++) ;
         if (place && (unsigned long)n + 1 == place) {
             if (n == max) return -1;
             order[n++] = (short)app;

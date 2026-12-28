@@ -13,10 +13,10 @@ const AppEntry *lookup_name(const AppList *list, const char *name)
     unsigned long i;
 
     for (i = 0; i < list->count; i++) {
-        if (!latin1_icmp(list->entry[i].id, name)) return &list->entry[i];
+        if (!latin1_icmp(list->entry[i]->id, name)) return list->entry[i];
     }
     for (i = 0; i < list->count; i++) {
-        if (!latin1_icmp(list->entry[i].name, name)) return &list->entry[i];
+        if (!latin1_icmp(list->entry[i]->name, name)) return list->entry[i];
     }
     return NULL;
 }

@@ -1,12 +1,13 @@
 /**
  * @file AppList.c
- * @brief Example for appdb.h: lists the applications and waits for changes.
+ * @brief Example for appdb.h: lists the applications, also after each change.
  *
- * For the Shell. Without arguments it prints all applications, and again whenever a
- * desktop file is added, changed or deleted, until Ctrl-C. With a name it starts this
- * application, with files if there are some:
+ * For the Shell. Without arguments it prints all applications. With WATCH it prints them
+ * again whenever a desktop file is added, changed or deleted, until Ctrl-C. With a name it
+ * starts this application, with files if there are some:
  *
  *   AppList
+ *   AppList WATCH
  *   AppList Clock
  *   AppList MultiView SYS:Utilities/Clock.info
  *
@@ -29,10 +30,14 @@
  */
 static void print(const AppList *apps)
 {
-    const AppEntry *e = apps->entry, *end = e + apps->count;
+    ULONG i;
 
-    for (; e < end; e++)
-        Printf((STRPTR)"%-20s %-20s %s\n", (ULONG)e->id, (ULONG)e->name, (ULONG)e->command);
+    for (i = 0; i < apps->count; i++) {
+        const AppEntry *e = apps->entry[i];
+
+        Printf((STRPTR)"%-20s %-20s %-12s %s\n", (ULONG)e->id, (ULONG)e->name, (ULONG)e->category,
+               (ULONG)e->command);
+    }
     Printf((STRPTR)"%ld applications\n\n", apps->count);
 }
 
@@ -43,6 +48,7 @@ static void watch(void)
     const AppList *apps;
 
     if (bit < 0) return;
+    PutStr((STRPTR)"Waiting for changes, Ctrl-C ends this.\n\n");
     /* each call gets the current list and subscribes to the next change */
     while ((apps = appdb_get(1UL << bit))) {
         print(apps);
@@ -60,8 +66,8 @@ static void watch(void)
  */
 int main(void)
 {
-    LONG args[2] = { 0, 0 }, result = APPDB_OK;
-    struct RDArgs *rda = ReadArgs((STRPTR)"NAME,FILES/M", args, NULL);
+    LONG args[3] = { 0, 0, 0 }, result = APPDB_OK;
+    struct RDArgs *rda = ReadArgs((STRPTR)"NAME,FILES/M,WATCH/S", args, NULL);
     const char *const *files = (const char *const *)args[1];
     ULONG count = 0;
     int i;
@@ -78,8 +84,13 @@ int main(void)
     else if (args[0]) {
         while (files && files[count]) count++;
         result = appdb_open((const char *)args[0], files, count);     /* without files like appdb_launch() */
-    } else {
+    } else if (args[2]) {
         watch();
+    } else {
+        const AppList *apps = appdb_get(0);     /* 0: no signal for changes */
+
+        if (apps) print(apps);
+        appdb_release(apps);
     }
     if (result == APPDB_NOTRUNNING) PutStr((STRPTR)"AppDb is not running.\n");
     if (result == APPDB_NOTFOUND) PutStr((STRPTR)"There is no such application.\n");

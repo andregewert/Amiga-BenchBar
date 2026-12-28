@@ -29,6 +29,7 @@ static LONG request(struct AppDbMessage *m)
     m->msg.mn_Node.ln_Type = NT_MESSAGE;
     m->msg.mn_ReplyPort = reply;
     m->msg.mn_Length = sizeof *m;
+    m->version = APPDB_VERSION;
     m->task = FindTask(NULL);
     m->result = APPDB_NOTRUNNING;
     Forbid();
@@ -72,6 +73,29 @@ void appdb_release(const AppList *list)
     users = --block->users;
     Permit();
     if (!users) FreeVec(block);
+}
+
+/**
+ * @brief Lower case letter of a character (ISO-8859-1).
+ * @param c The character.
+ * @return The letter, or the character itself.
+ */
+static int lower(int c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xDE && c != 0xD7) ? c + 0x20 : c;
+}
+
+const AppEntry *appdb_find(const AppList *list, const char *id)
+{
+    ULONG i;
+
+    for (i = 0; i < list->count; i++) {
+        const UBYTE *a = (const UBYTE *)list->entry[i]->id, *b = (const UBYTE *)id;
+
+        while (*a && lower(*a) == lower(*b)) a++, b++;
+        if (!*a && !*b) return list->entry[i];
+    }
+    return NULL;
 }
 
 LONG appdb_open(const char *id, const char *const *files, ULONG count)
@@ -123,6 +147,15 @@ LONG appdb_quit(void)
     memset(&m, 0, sizeof m);
     m.command = APPDB_QUIT;
     return request(&m);
+}
+
+ULONG appdb_version(void)
+{
+    struct AppDbMessage m;
+
+    memset(&m, 0, sizeof m);
+    m.command = APPDB_PING;
+    return request(&m) == APPDB_OK ? m.version : 0;
 }
 
 BOOL appdb_running(void)

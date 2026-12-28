@@ -63,15 +63,15 @@ LONG quick_set(const char *drawer, const AppList *apps, const char *id, ULONG pl
     ULONG app;
     int i, n;
 
-    for (app = 0; app < apps->count && latin1_icmp(apps->entry[app].id, id); app++) ;
+    for (app = 0; app < apps->count && latin1_icmp(apps->entry[app]->id, id); app++) ;
     if (app == apps->count) return APPDB_NOTFOUND;
     if ((n = packlist_order(apps, app, place, order, MAX_QUICK)) < 0) return APPDB_FAILED;
     if (!(buffers = AllocVec(2 * (DESKIO_MAX + 1), MEMF_ANY))) return APPDB_NOMEM;
     if ((lock = Lock((STRPTR)drawer, ACCESS_READ))) {
         old = CurrentDir(lock);
-        if (!place) result = write_place(apps->entry[app].id, 0, buffers, buffers + DESKIO_MAX + 1);
+        if (!place) result = write_place(apps->entry[app]->id, 0, buffers, buffers + DESKIO_MAX + 1);
         for (i = 0; i < n && result == APPDB_OK; i++)
-            result = write_place(apps->entry[order[i]].id, i + 1, buffers, buffers + DESKIO_MAX + 1);
+            result = write_place(apps->entry[order[i]]->id, i + 1, buffers, buffers + DESKIO_MAX + 1);
         CurrentDir(old);
         UnLock(lock);
     } else {

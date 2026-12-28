@@ -18,6 +18,7 @@ typedef enum RexxCommand {
     REXX_LIST,      /**< list of the applications, optionally into a stem */
     REXX_LAUNCH,    /**< start the application named by the argument */
     REXX_RESCAN,    /**< read the drawer again */
+    REXX_VERSION,   /**< version of the interface */
     REXX_QUIT       /**< end AppDb */
 } RexxCommand;
 
@@ -48,6 +49,12 @@ RexxCommand rexx_next(const char **arg);
  * @param rc The value for RC.
  */
 void rexx_reply(LONG rc);
+
+/**
+ * @brief Answer the current command with a number in RESULT.
+ * @param n The number.
+ */
+void rexx_reply_number(ULONG n);
 
 /**
  * @brief Answer #REXX_LIST.

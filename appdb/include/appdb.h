@@ -20,7 +20,12 @@
  *
  * A list stays valid until it is released, even when AppDb has made a newer
  * one or has quit: it carries a counter of its users, and the last one frees
- * it. All functions have to be called from a process and wait for the answer.
+ * it. All functions have to be called from a process and wait for the answer,
+ * except appdb_find() and appdb_release().
+ *
+ * Old programs work with a newer AppDb. A program that wants to use something
+ * that was added after version 1 has to look at AppList.version or
+ * appdb_version() before, since an older AppDb may be running.
  */
 #ifndef APPDB_H
 #define APPDB_H
@@ -37,6 +42,7 @@
 #define APPDB_NOTFOUND    2 /**< there is no such application */
 #define APPDB_NOMEM       3 /**< not enough memory */
 #define APPDB_FAILED      4 /**< a file could not be written */
+#define APPDB_UNSUPPORTED 5 /**< the running AppDb is too old for that */
 /** @} */
 
 /**
@@ -58,6 +64,14 @@ void appdb_unsubscribe(void);
  * @param list The list or NULL.
  */
 void appdb_release(const AppList *list);
+
+/**
+ * @brief Find an application in a list.
+ * @param list The list.
+ * @param id Its AppEntry.id, in upper or lower case.
+ * @return The application, valid as long as the list, or NULL.
+ */
+const AppEntry *appdb_find(const AppList *list, const char *id);
 
 /**
  * @brief Start an application.
@@ -115,6 +129,12 @@ LONG appdb_quit(void);
 BOOL appdb_running(void);
 
 /**
+ * @brief Ask for the version of the running AppDb.
+ * @return Its #APPDB_VERSION, 0 if it is not running.
+ */
+ULONG appdb_version(void);
+
+/**
  * @brief Start AppDb from the caller's drawer or from C:.
  *
  * Returns at once; it takes a moment until appdb_get() works.
@@ -126,6 +146,10 @@ BOOL appdb_start(void);
 /**
  * @name Protocol between client and AppDb
  * Only for appdb_client.c and AppDb itself.
+ *
+ * The client sets the version it was compiled with, and AppDb only looks at the
+ * members that existed then. New commands and members are added at the end.
+ * AppDb answers commands it does not know with #APPDB_UNSUPPORTED.
  */
 /** @{ */
 
@@ -133,19 +157,21 @@ BOOL appdb_start(void);
 
 /** What a client wants. */
 enum AppDbCommand {
-    APPDB_GET,          /**< the list; subscribe if signals is not 0 */
+    APPDB_GET = 1,      /**< the list; subscribe if signals is not 0 */
     APPDB_UNSUBSCRIBE,  /**< end the subscription of task */
     APPDB_LAUNCH,       /**< start the application id */
     APPDB_RESCAN,       /**< read the drawer again */
     APPDB_QUIT,         /**< quit */
     APPDB_QUICK,        /**< change the quick launch area */
-    APPDB_OPEN          /**< start the application id with files */
+    APPDB_OPEN,         /**< start the application id with files */
+    APPDB_PING          /**< nothing, only for the version in the answer */
 };
 
 /** Message to AppDb. */
 struct AppDbMessage {
     struct Message msg;     /**< for exec */
-    LONG command;           /**< enum AppDbCommand */
+    UWORD version;          /**< #APPDB_VERSION of the client; in the answer that of AppDb */
+    UWORD command;          /**< enum AppDbCommand */
     LONG result;            /**< APPDB_... */
     struct Task *task;      /**< the client */
     ULONG signals;          /**< signal mask of the subscription */
@@ -156,7 +182,10 @@ struct AppDbMessage {
     ULONG nfiles;           /**< #APPDB_OPEN: their number */
 };
 
-/** Block that holds a list, from AllocVec(). */
+/**
+ * Block that holds a list, from AllocVec(). The counter has to stay directly in
+ * front of the list: appdb_release() is part of every program.
+ */
 struct AppListBlock {
     ULONG users;            /**< changed under Forbid(); the last one frees the block */
     AppList list;           /**< the list; its entries and strings follow */

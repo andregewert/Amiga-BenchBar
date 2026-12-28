@@ -141,5 +141,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
   stabil ist: nichts aus `src/` in `appdb/` einbinden.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.
+- Schnittstelle von AppDb (`appdb/include/`): Übersetzte Programme müssen mit jedem späteren AppDb laufen. Felder und
+  Befehle nie entfernen, verschieben oder umdeuten, neue nur am Ende von `AppEntry`, `AppList`, `AppDbMessage` und
+  `enum AppDbCommand`; dabei `APPDB_VERSION` erhöhen und im Kommentar nennen, seit welcher Version es sie gibt.
 - Icons nie beim Zeichnen lesen: `icons_draw()` merkt sie nur vor, `icons_load()` liest eines je Durchlauf
   der Ereignisschleife. Sie halten Stifte des Screens: vor dessen Schließen `icons_screen(NULL)`.

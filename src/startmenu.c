@@ -6,29 +6,18 @@
 
 #include "startmenu.h"
 
-/** Names of the categories in desktop files; Audio and Video count as AudioVideo. */
-static const struct {
-    const char *name;   /**< the category */
-    int category;       /**< the submenu */
-} known[] = {
-    { "Utility", CAT_UTILITY }, { "Development", CAT_DEVELOPMENT },
-    { "Education", CAT_EDUCATION }, { "Game", CAT_GAME }, { "Graphics", CAT_GRAPHICS },
-    { "Network", CAT_NETWORK }, { "Office", CAT_OFFICE }, { "Science", CAT_SCIENCE },
-    { "AudioVideo", CAT_MEDIA }, { "Audio", CAT_MEDIA }, { "Video", CAT_MEDIA },
-    { "System", CAT_SYSTEM }, { "Settings", CAT_SETTINGS }
+/** Names of the main categories (AppEntry.category), in the order of #MenuCategory. */
+static const char *const known[] = {
+    "Utility", "Development", "Education", "Game", "Graphics", "Network", "Office", "Science",
+    "AudioVideo", "System", "Settings"
 };
 
-int startmenu_category(const char *categories)
+int startmenu_category(const char *category)
 {
-    while (categories && *categories) {
-        const char *end = strchr(categories, ';');
-        size_t len = end ? (size_t)(end - categories) : strlen(categories), i;
+    int i;
 
-        for (i = 0; i < sizeof known / sizeof known[0]; i++) {
-            if (strlen(known[i].name) == len && !memcmp(known[i].name, categories, len))
-                return known[i].category;
-        }
-        categories = end ? end + 1 : NULL;
+    for (i = 0; category && i < CAT_OTHER; i++) {
+        if (!strcmp(known[i], category)) return i;
     }
     return CAT_OTHER;
 }
@@ -50,9 +39,9 @@ int startmenu_apps(const AppList *apps, int category, short *index, int max)
     int n = 0;
 
     for (i = 0; i < apps->count && n < max; i++) {
-        const AppEntry *e = &apps->entry[i];
+        const AppEntry *e = apps->entry[i];
 
-        if (!(e->flags & APPF_NODISPLAY) && startmenu_category(e->categories) == category)
+        if (!(e->flags & APPF_NODISPLAY) && startmenu_category(e->category) == category)
             index[n++] = (short)i;
     }
     return n;
@@ -64,7 +53,7 @@ int startmenu_quick(const AppList *apps, short *index, int max)
     int n = 0;
 
     for (i = 0; i < apps->count; i++) {
-        unsigned long place = apps->entry[i].quick;
+        unsigned long place = apps->entry[i]->quick;
 
         if (!place || place > (unsigned long)max) continue;
         index[place - 1] = (short)i;
@@ -160,7 +149,7 @@ int startmenu_search(const AppList *apps, const char *text, short *index, int ma
     int rank, k;
 
     for (i = 0; i < apps->count && end[RANK_NONE - 1] < max; i++) {
-        const AppEntry *e = &apps->entry[i];
+        const AppEntry *e = apps->entry[i];
         const char *more[3], *p;
 
         if (e->flags & APPF_NODISPLAY) continue;

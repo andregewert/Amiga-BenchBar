@@ -63,8 +63,8 @@ int recent_find(const Recent *r, const AppList *apps, short *index, int max)
     int i, n = 0;
 
     for (i = 0; i < r->count && n < max; i++) {
-        for (a = 0; a < apps->count && strcmp(apps->entry[a].id, r->id[i]); a++) ;
-        if (a < apps->count && !(apps->entry[a].flags & APPF_NODISPLAY)) index[n++] = (short)a;
+        for (a = 0; a < apps->count && strcmp(apps->entry[a]->id, r->id[i]); a++) ;
+        if (a < apps->count && !(apps->entry[a]->flags & APPF_NODISPLAY)) index[n++] = (short)a;
     }
     return n;
 }

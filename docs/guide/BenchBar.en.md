@@ -543,9 +543,10 @@ ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
 | Command | Effect |
 |---|---|
 | `LIST` | names of all desktop files without `.desktop` in `RESULT`, one per line |
-| `LIST <stem>` | sets `<stem>COUNT` and, from 0 on, `ID`, `NAME`, `COMMENT`, `PROGRAM` and `CATEGORIES` of each program |
+| `LIST <stem>` | sets `<stem>COUNT` and, from 0 on, `ID`, `NAME`, `COMMENT`, `PROGRAM`, `CATEGORIES` and `CATEGORY` (the [category](#categories) that counts) of each program |
 | `LAUNCH <name>` | starts a program; the name is that of the desktop file without `.desktop` |
 | `RESCAN` | reads the desktop files again |
+| `VERSION` | version of the interface in `RESULT`, 1 at present |
 | `QUIT` | ends AppDb |
 
 ```
@@ -608,7 +609,7 @@ Your program compiles one more file, `appdb_client.c`, and calls a few functions
 const AppList *apps = appdb_get(1UL << sigbit);
 if (apps) {
     for (i = 0; i < apps->count; i++)
-        Printf("%s\n", apps->entry[i].name);
+        Printf("%s\n", apps->entry[i]->name);
     appdb_launch("Clock");
     appdb_unsubscribe();
     appdb_release(apps);

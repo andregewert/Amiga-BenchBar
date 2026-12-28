@@ -14,7 +14,7 @@ typedef struct AppNode {
 } AppNode;
 
 /**
- * @brief Insert an application, sorted by name.
+ * @brief Insert an application, sorted by name, and set its main category.
  * @param first The first node of the list, changed if necessary.
  * @param node The new node.
  */

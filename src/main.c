@@ -688,7 +688,7 @@ static const char *group_name(int k)
     const WinEntry *e = &bar.windows.entry[bar.groups.first[k]];
     const char *file = icons_program_file(e->picture);
 
-    if (apps && e->app >= 0) return apps->entry[e->app].name;
+    if (apps && e->app >= 0) return apps->entry[e->app]->name;
     if (e->picture == ICON_MOTIF(MOTIF_OTHER)) return S(MSG_GROUP_DRAWERS);
     return file ? appmatch_file(file) : e->title;
 }
@@ -700,7 +700,7 @@ static const char *group_name(int k)
  */
 static const char *button_label(int k)
 {
-    if (!bar.groups.size[k]) return apps->entry[bar.groups.app[k]].name;
+    if (!bar.groups.size[k]) return apps->entry[bar.groups.app[k]]->name;
     return bar.groups.size[k] > 1 ? group_name(k) : bar.windows.entry[bar.groups.first[k]].title;
 }
 
@@ -1266,7 +1266,7 @@ static void toggle_window(WinEntry *e)
  */
 static void clicked(int k)
 {
-    if (!bar.groups.size[k]) launch(&apps->entry[bar.groups.app[k]], NULL, FALSE);
+    if (!bar.groups.size[k]) launch(apps->entry[bar.groups.app[k]], NULL, FALSE);
     else if (bar.groups.size[k] > 1) open_list(k);
     else toggle_window(&bar.windows.entry[bar.groups.first[k]]);
 }
@@ -1361,7 +1361,7 @@ static void handle(ULONG class, UWORD code, int x, int y)
         if (hit == held && hit == LAYOUT_CLOCK) open_calendar();
         if (hit == held && LAYOUT_IS_TRAY(hit)) click_symbol(LAYOUT_TRAY - hit);
         if (hit == held && hit <= LAYOUT_QUICK)
-            launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], NULL, FALSE);
+            launch(apps->entry[bar.quick[LAYOUT_QUICK - hit]], NULL, FALSE);
         held = LAYOUT_NONE;
     } else if (class == IDCMP_INACTIVEWINDOW) {
         held = pressed = LAYOUT_NONE;
@@ -1389,9 +1389,9 @@ static void handle_drops(void)
         int hit = bar_hit(drop->x, drop->y);
 
         if (hit <= LAYOUT_QUICK) {
-            launch(&apps->entry[bar.quick[LAYOUT_QUICK - hit]], drop, FALSE);
+            launch(apps->entry[bar.quick[LAYOUT_QUICK - hit]], drop, FALSE);
         } else if (hit >= 0 && bar.groups.app[hit] >= 0) {
-            launch(&apps->entry[bar.groups.app[hit]], drop, FALSE);
+            launch(apps->entry[bar.groups.app[hit]], drop, FALSE);
         } else if (hit >= 0) {
             if (bar.groups.size[hit] > 1) open_list(hit);
             else bring(&bar.windows.entry[bar.groups.first[hit]]);
@@ -1449,11 +1449,11 @@ static void update_tip(void)
         hit = bar_hit(screen->MouseX - win->LeftEdge, screen->MouseY - win->TopEdge);
         if (hit >= 0) {
             if (bar.groups.size[hit]) target = bar.windows.entry[bar.groups.first[hit]].id;
-            else target = &apps->entry[bar.groups.app[hit]];
+            else target = apps->entry[bar.groups.app[hit]];
             text = button_label(hit);
             x = layout.button[hit].x;
         } else if (hit <= LAYOUT_QUICK) {
-            target = &apps->entry[bar.quick[LAYOUT_QUICK - hit]];
+            target = apps->entry[bar.quick[LAYOUT_QUICK - hit]];
             text = ((const AppEntry *)target)->name;
             x = layout.quick[LAYOUT_QUICK - hit].x;
         } else if (LAYOUT_IS_TRAY(hit)) {
@@ -1734,7 +1734,7 @@ static void open_context(int x, int hit)
         x = layout.button[hit].x;
     } else if (hit <= LAYOUT_QUICK) {
         i = LAYOUT_QUICK - hit;
-        add_quick_items(&apps->entry[bar.quick[i]], FALSE);
+        add_quick_items(apps->entry[bar.quick[i]], FALSE);
         x = layout.quick[i].x;
     } else if (symbol && symbol->item_count) {
         /* a copy: the program may change its menu while this one is open */
@@ -1757,7 +1757,7 @@ static void open_context(int x, int hit)
         if (hit == LAYOUT_START) x = layout.start.x;
     }
     if (hit >= 0 && bar.groups.app[hit] >= 0)
-        add_quick_items(&apps->entry[bar.groups.app[hit]], bar.groups.size[hit] > 0);
+        add_quick_items(apps->entry[bar.groups.app[hit]], bar.groups.size[hit] > 0);
     show_context(win->LeftEdge + x, win->TopEdge);
 }
 
@@ -2135,7 +2135,7 @@ static LONG program_attention(const char *name, BOOL on)
     update(FALSE);      /* there may be new windows */
     for (i = 0; i < bar.windows.count; i++) {
         const WinEntry *e = &bar.windows.entry[i];
-        const AppEntry *app = apps && e->app >= 0 ? &apps->entry[e->app] : NULL;
+        const AppEntry *app = apps && e->app >= 0 ? apps->entry[e->app] : NULL;
 
         windows_program(screen, e->id, program, sizeof program);
         if (!Stricmp((STRPTR)program, (STRPTR)name) ||

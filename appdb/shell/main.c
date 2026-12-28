@@ -140,11 +140,11 @@ static int print_list(const AppList *list, const char *category, BOOL full)
     ULONG i;
 
     for (i = 0; i < list->count; i++) {
-        if (category && !lookup_category(&list->entry[i], category)) continue;
-        if ((len = strlen(list->entry[i].id)) > width) width = len;
+        if (category && !lookup_category(list->entry[i], category)) continue;
+        if ((len = strlen(list->entry[i]->id)) > width) width = len;
     }
     for (i = 0; i < list->count; i++) {
-        const AppEntry *app = &list->entry[i];
+        const AppEntry *app = list->entry[i];
 
         if (category && !lookup_category(app, category)) continue;
         if (stopped()) return RETURN_WARN;
