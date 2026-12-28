@@ -631,6 +631,18 @@ static void test_image(void)
     image_fit(big, 64, 64, out, 16);
     CHECK(out[7 * 16 + 7] == red);
 
+    /* flat classic icons get square pixels, only the motif counts */
+    for (i = 0; i < 64 * 64; i++) big[i] = i < 64 * 32 ? (Argb)i | 0xFF000000U : 0;
+    CHECK(image_square_pixels(big, 64, 32) == 64);
+    for (i = 0; i < 64 * 64; i++) CHECK(big[i] == ((Argb)(i / 128 * 64 + i % 64) | 0xFF000000U));
+    CHECK(image_square_pixels(big, 64, 64) == 64);
+    for (i = 0; i < 64 * 128; i++) big[i] = i % 64 < 48 && i < 64 * 31 ? red : 0;
+    CHECK(image_square_pixels(big, 64, 40) == 40 && big[0] == red);
+    for (i = 0; i < 64 * 128; i++) big[i] = i % 64 < 48 && i < 64 * 30 ? red : 0;
+    CHECK(image_square_pixels(big, 64, 40) == 80 && big[59 * 64] == red && !big[60 * 64]);
+    for (i = 0; i < 64 * 32; i++) big[i] = 0;
+    CHECK(image_square_pixels(big, 64, 32) == 32);
+
     /* enlarged by whole numbers and centred */
     for (i = 0; i < 4; i++) big[i] = i + 1;
     image_enlarge(big, 2, out, 5);

@@ -75,11 +75,21 @@ static Argb average(const Argb *src, int pitch, int w, int h, int x, int y, int 
     return a << 24 | r << 16 | g << 8 | b;
 }
 
-void image_fit(const Argb *src, int w, int h, Argb *dst, int size)
+/**
+ * @brief Find the smallest area with all visible pixels.
+ * @param src The pixels.
+ * @param w Their width.
+ * @param h Their height.
+ * @param[out] left Left edge of the area.
+ * @param[out] top Its upper edge.
+ * @param[out] width Its width.
+ * @param[out] height Its height.
+ * @return 0 if nothing is visible.
+ */
+static int find_motif(const Argb *src, int w, int h, int *left, int *top, int *width, int *height)
 {
-    int x0 = w, y0 = h, x1 = -1, y1 = -1, x, y, tw, th, left, top;
+    int x0 = w, y0 = h, x1 = -1, y1 = -1, x, y;
 
-    memset(dst, 0, sizeof *dst * size * size);
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++) {
             if (!ALPHA(src[y * w + x])) continue;
@@ -89,11 +99,34 @@ void image_fit(const Argb *src, int w, int h, Argb *dst, int size)
             y1 = y;
         }
     }
-    if (x1 < 0) return;
+    *left = x0;
+    *top = y0;
+    *width = x1 + 1 - x0;
+    *height = y1 + 1 - y0;
+    return x1 >= 0;
+}
+
+int image_square_pixels(Argb *pix, int w, int h)
+{
+    int left, top, width, height, y;
+
+    if (!find_motif(pix, w, h, &left, &top, &width, &height) || width * 5 < height * 8) return h;
+    for (y = h - 1; y >= 0; y--) {
+        /* from below, so no line is overwritten before it was copied */
+        memmove(pix + (2 * y + 1) * w, pix + y * w, w * sizeof *pix);
+        memmove(pix + 2 * y * w, pix + y * w, w * sizeof *pix);
+    }
+    return 2 * h;
+}
+
+void image_fit(const Argb *src, int w, int h, Argb *dst, int size)
+{
+    int x0, y0, x1, y1, x, y, tw, th, left, top;
+
+    memset(dst, 0, sizeof *dst * size * size);
+    if (!find_motif(src, w, h, &x0, &y0, &x1, &y1)) return;
 
     src += y0 * w + x0;
-    x1 += 1 - x0;       /* now the size of the motif */
-    y1 += 1 - y0;
     tw = x1;
     th = y1;
     if (tw > size || th > size) {

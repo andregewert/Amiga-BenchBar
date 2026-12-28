@@ -11,6 +11,20 @@ typedef unsigned int Argb;
 #define IMAGE_MAX 1024  /**< largest width and height for image_fit() */
 
 /**
+ * @brief Correct a classic icon that was drawn for pixels twice as high as wide.
+ *
+ * That is how they look on a PAL or NTSC screen with 640 pixels per line and
+ * no interlace. The file does not tell it, so the motif has to: if it is at
+ * least 1.6 times as wide as high, every line is doubled.
+ *
+ * @param pix The pixels, with room for 2 * h lines.
+ * @param w Their width.
+ * @param h Their height.
+ * @return The new height, h or 2 * h.
+ */
+int image_square_pixels(Argb *pix, int w, int h);
+
+/**
  * @brief Fit a picture into a square.
  *
  * Transparent edges are cut off first, so that small motifs do not become

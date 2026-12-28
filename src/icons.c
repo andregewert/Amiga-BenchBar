@@ -281,7 +281,8 @@ static Argb *read_palette_icon(struct DiskObject *icon, ULONG *wp, ULONG *hp)
  * @brief The pixels of a classic icon, in the colours of the screen.
  *
  * Colour 0 is taken as transparent. Inside the motif this makes no
- * difference as long as the background has colour 0, too.
+ * difference as long as the background has colour 0, too. Flat ones get
+ * square pixels (image_square_pixels()).
  *
  * @param icon The icon.
  * @param[out] wp Width.
@@ -297,7 +298,7 @@ static Argb *read_classic_icon(struct DiskObject *icon, ULONG *wp, ULONG *hp)
 
     if (!(icon->do_Gadget.Flags & GFLG_GADGIMAGE) || !im || !im->ImageData || im->Depth < 1 ||
         im->Depth > 8 || im->Width < 1 || im->Height < 1 ||
-        !(pix = alloc_picture(im->Width, im->Height)))
+        !(pix = alloc_picture(im->Width, 2UL * im->Height)))     /* room for image_square_pixels() */
         return NULL;
     ncolors = 1UL << GetBitMapAttr(screen->RastPort.BitMap, BMA_DEPTH);
     colors[0] = 0;
@@ -324,7 +325,7 @@ static Argb *read_classic_icon(struct DiskObject *icon, ULONG *wp, ULONG *hp)
         }
     }
     *wp = im->Width;
-    *hp = im->Height;
+    *hp = image_square_pixels(pix, im->Width, im->Height);
     return pix;
 }
 

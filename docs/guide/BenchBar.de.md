@@ -135,7 +135,7 @@ Einfach lostippen, während das Menü offen ist. Die Suche sieht in allen Katego
 
 ### Programme hinzufügen
 
-Am einfachsten geht das mit AppDbEditor. Er öffnet sich über das Menü der Leiste („Startmenü bearbeiten...“) und zeigt alle Einträge als Baum der Kategorien.
+Am einfachsten geht das mit AppDbEditor. Er öffnet sich über das Menü der Leiste („Startmenü bearbeiten...“) oder als „Programme“ bei den Voreinstellungen im Startmenü und zeigt alle Einträge als Baum der Kategorien.
 
 - Ziehen Sie das Icon eines Programms von der Workbench auf das Fenster, oder wählen Sie „Hinzufügen...“.
 - Name und Kategorie angeben, fertig. Das Startmenü ändert sich sofort.

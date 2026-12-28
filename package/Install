@@ -315,7 +315,8 @@
         (append (cat
             "[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=AppDbEditor\n"
+            "Name=Applications\n"
+            "Name[deutsch]=Programme\n"
             "Comment=Edit the entries of the start menu\n"
             "Comment[deutsch]=Einträge des Startmenüs bearbeiten\n"
             "Exec=\"" (tackon #dest "AppDbEditor") "\"\n"

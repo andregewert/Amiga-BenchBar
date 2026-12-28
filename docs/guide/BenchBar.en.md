@@ -135,7 +135,7 @@ Just start typing while the menu is open. The search looks through all categorie
 
 ### Adding programs
 
-The easiest way is AppDbEditor. It opens from the menu of the bar ("Edit start menu...") and shows all entries as a tree of categories.
+The easiest way is AppDbEditor. It opens from the menu of the bar ("Edit start menu...") or as "Applications" among the settings in the start menu, and shows all entries as a tree of categories.
 
 - Drag the icon of a program from the Workbench onto the window, or choose "Add...".
 - Enter a name and a category, done. The start menu changes at once.
