@@ -47,7 +47,7 @@ The installer knows two kinds of installation: BenchBar spread over the system, 
 | Applets | `SYS:Tools/Applets` | `BenchBar/Applets` |
 | Themes | `ENVARC:BenchBar/Themes` | `BenchBar/Themes` |
 | Catalogs | `LOCALE:Catalogs` | `BenchBar/Catalogs`, those of AppDb in `LOCALE:Catalogs` |
-| This manual | `LOCALE:Help` | `BenchBar` |
+| Manuals of BenchBar and AppDb | `LOCALE:Help` | `BenchBar` |
 | Start menu entries | `SYS:S/Applications` | `SYS:S/Applications` |
 
 With a drawer of its own only an icon goes to `SYS:WBStartup` for the automatic start. AppDb is always in `C:`, because other programs use it, too, and there is a package of its own for it. If a newer version is installed already, it is kept. The settings are always in `ENVARC:BenchBar`. When you install a new version, entries, themes and the icons of applets that exist already are kept.
@@ -109,7 +109,7 @@ Programs you often use can have an icon beside the start button. There are three
 
 - a right click on the program in the start menu, then "Add to quick launch"
 - the check mark "Show in the quick launch area" in AppDbEditor
-- the key `X-Amiga-QuickLaunch` in the [desktop file](#keys-of-desktop-files)
+- the key `X-Amiga-QuickLaunch` in the [desktop file](#desktop-files)
 
 With the setting "Merged with windows" a program and its windows share one place in the bar: The first click starts the program, afterwards the window has the place of the icon. Some themes mark running programs with a dot or a line.
 
@@ -142,22 +142,11 @@ The easiest way is AppDbEditor. It opens from the menu of the bar ("Edit start m
 
 Icons of projects work as well, the Workbench opens them with their default tool. An icon that is dropped on the row "Icon" of the dialog becomes the picture of the entry.
 
-| Field | Meaning |
-|---|---|
-| Name | the name in the start menu |
-| Command | the program with its arguments; paths with spaces in quotes |
-| Icon | another picture than that of the program: an icon or a picture for which there is a datatype |
-| Category | the submenu |
-| Start | like from its icon or as a command; "Automatic" is right in most cases |
-| In a console window | for programs that print something |
-| Show in the menu | without the check mark the entry is only for the quick launch and for the icon on window buttons |
-| Show in the quick launch area | an icon in the bar |
-
-`AppDbEditor <path>` edits another drawer than `SYS:S/Applications`. The entries are simple text files, see [Desktop files](#desktop-files).
+Without the check mark "Show in the menu" an entry is only for the quick launch and for the icon on window buttons. All fields are explained in the [manual of AppDb](AppDb.guide).
 
 ### Finding programs
 
-"Find programs..." in AppDbEditor searches a drawer or a disk with all drawers in it for known programs that have no entry yet. Those with a check mark are entered. The Shell command [AppScan](#appscan) does the same; both use the list [KnownPrograms](#knownprograms).
+"Find programs..." in AppDbEditor searches a drawer or a disk with all drawers in it for known programs that have no entry yet. Those with a check mark are entered. The Shell command AppScan does the same, see [AppDb](#appdb).
 
 ## Settings
 
@@ -392,73 +381,26 @@ For an area the screen stands still, and you drag a frame with the mouse; `Esc` 
 |---|---|---|
 | `DRAWER` | drawer for the pictures; it is created if it does not exist | `SYS:Screenshots` |
 
-## Commands for the Shell
+## AppDb
 
-AppRun, AppScan and AppDb work with the entries of the start menu. AppRun and AppScan give return codes: 0 for success, 5 for "nothing done", 10 for an error.
+The start menu shows the list of installed programs that AppDb keeps. AppDb is a project of its own, which other programs use, too, and has its own [manual](AppDb.guide). It is beside this one and also at https://github.com/andregewert/Amiga-AppDb. BenchBar starts AppDb itself if it is not running yet.
 
-### AppRun
-
-Starts programs by their names and adds or deletes entries. It starts AppDb if necessary, but not with `NOSTART`.
+These commands for the Shell belong to it:
 
 | Command | Effect |
 |---|---|
-| `AppRun <name>` | starts a program; the name is that of the desktop file without `.desktop` or the displayed one |
-| `AppRun LIST` | lists all programs: name of the file and displayed name |
-| `AppRun LIST CATEGORY Graphics` | only one category |
-| `AppRun LIST FULL` | with program file, categories and comment |
-| `AppRun REGISTER <path>` | adds a program, or a project with an icon, to the start menu |
-| `AppRun REGISTER <path> NAME <name> CATEGORY <category>` | the same with a name and a [category](#categories) |
-| `AppRun REGISTER <path> REPLACE` | makes an existing entry anew; everything else in its file is lost |
-| `AppRun UNREGISTER <name>` | deletes an entry, the program itself stays; the name as above or the path of the program |
-| `AppRun RESCAN` | reads the desktop files again |
+| `AppRun <name>` | starts a program of the start menu |
+| `AppRun LIST` | lists all programs |
+| `AppRun REGISTER <path> CATEGORY <category>` | adds a program to the start menu |
+| `AppRun UNREGISTER <name>` | deletes an entry, the program itself stays |
+| `AppScan <drawer>` | searches known programs and enters them |
+| `AppDb CHECK` | lists faulty entries |
 
-`REGISTER` without `NAME` uses the name of the file, without `CATEGORY` the category "Other". Names and paths with spaces go in quotes.
+All options, the categories and the list of known programs are described in the manual of AppDb.
 
-Return code 5 means: there is no such program or entry, or `REGISTER` has found an entry and left it alone. If several entries fit for `UNREGISTER`, they are only listed (10).
+### Desktop files
 
-### AppScan
-
-Searches drawers, and all drawers in them, for known programs with an icon and enters those that have no entry yet. Of several copies only the topmost one counts.
-
-| Command | Effect |
-|---|---|
-| `AppScan <drawer> [<drawer> ...]` | enters the programs |
-| `AppScan <drawer> LIST` | only shows what would be entered |
-| `AppScan <drawer> UNKNOWN` | prints programs that are neither known nor entered, as lines for the list |
-| `AppScan <drawer> DATABASE <file>[,<file> ...]` | uses these lists instead of the usual ones |
-
-Return code 5 means that a drawer could not be read, or Ctrl-C.
-
-### KnownPrograms
-
-The list of known programs is a text file beside the programs or in `S:`, one program per line: name of the file, category and, if wanted, another displayed name.
-
-Your own lines go into `KnownPrograms.user` in the same place. They have priority, and updates do not touch them.
-
-```
-; comment
-IBrowse;Internet
-PPaint;Graphics;Personal Paint
-MUI/MUI;Settings
-Demos/#?;-
-```
-
-The name may be an AmigaDOS pattern. Drawers before it have to fit, too. `-` stands for programs that are never entered.
-
-### AppDb
-
-BenchBar starts AppDb itself if it is in the same drawer or in `C:`. Exchange can end it.
-
-| Command | Effect |
-|---|---|
-| `Run >NIL: AppDb [DRAWER <path>]` | start, with another drawer if wanted |
-| `AppDb RESCAN` | read the files again, if the file system does not report changes |
-| `AppDb CHECK` | list faulty desktop files |
-| `AppDb QUIT` | quit |
-
-## Desktop files
-
-Every entry of the start menu is a small text file in `SYS:S/Applications` with the ending `.desktop`. The format is that of the freedesktop.org standard, which Linux desktops use, with a few additions for the Amiga.
+Every entry of the start menu is a small text file in `SYS:S/Applications` with the ending `.desktop`, after the standard of freedesktop.org. When one changes, the start menu follows at once.
 
 ```
 [Desktop Entry]
@@ -469,57 +411,19 @@ Exec=SYS:Utilities/Clock
 Categories=Utility;
 ```
 
-The files are ISO-8859-1, not UTF-8. AppDb notices when a file is added, changed or deleted, and the start menu follows at once. `AppDb CHECK` finds mistakes.
-
-Entries for the programs of AmigaOS 3.2 come along. If a program is not installed, its entry does not appear in the menu.
-
-### Keys of desktop files
-
-`Type`, `Name` and `Exec` are necessary, everything else is optional.
+These keys are especially useful for BenchBar:
 
 | Key | Meaning |
 |---|---|
-| `Type` | always `Application` |
-| `Name`, `GenericName`, `Comment` | name, kind and description of the program; translated with the name of the language as in Locale: `Name[deutsch]` |
-| `Exec` | program with arguments; what contains spaces goes in quotes |
-| `TryExec` | the entry is only shown if this file exists; without quotes |
-| `Icon` | icon or picture for which there is a datatype, else the icon of the program; without a volume relative to the drawer of the desktop files |
-| `Categories` | see [Categories](#categories) |
-| `Path` | current directory for a start as a command, else the drawer of the program |
-| `Terminal` | `true`: start in a console window |
 | `NoDisplay` | `true`: not in the menu, but known for windows and quick launch |
-| `Hidden` | `true`: ignore the file completely |
 | `StartupWMClass` | name of the process that opens the windows, if it is not that of the program; for the icon on the window button |
 | `X-Amiga-WindowTitle` | AmigaDOS pattern for the titles of the windows, if the name does not help |
-| `X-Amiga-Launch` | `Workbench`: like a double click (tooltypes, stack of the icon, no arguments); `Shell`: as a command. Without it: Workbench, if the program has an icon and `Exec` no arguments |
 | `X-Amiga-QuickLaunch` | `true`: in the quick launch area |
 | `X-Amiga-QuickLaunchPosition` | place there, from 1 on; without it at the end |
 
-### Categories
-
-A file may name several categories, separated by `;`. The first one of them that is in this table decides about the submenu. Without any the program is in "Other".
-
-| Category | Submenu |
-|---|---|
-| `Utility` | Accessories |
-| `Development` | Development |
-| `Education` | Education |
-| `Game` | Games |
-| `Graphics` | Graphics |
-| `Network` | Internet |
-| `Office` | Office |
-| `Science` | Science |
-| `AudioVideo` | Sound & Video |
-| `System` | System |
-| `Settings` | Preferences |
-
-AppRun and the list KnownPrograms also understand the names in the second column and `Other`.
-
 ## ARexx
 
-BenchBar and AppDb have ARexx ports. Arguments with spaces go in quotes, so the strings of ARexx are best put in single ones. `RC` is 0 for success, 5 if the thing does not exist, and 10 for other errors.
-
-### The port BENCHBAR
+The port of BenchBar is called `BENCHBAR`. Arguments with spaces go in quotes, so the strings of ARexx are best put in single ones. `RC` is 0 for success, 5 if the thing does not exist, and 10 for other errors.
 
 | Command | Effect |
 |---|---|
@@ -538,26 +442,7 @@ ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
 'ATTENTION Shell'
 ```
 
-### The port APPDB
-
-| Command | Effect |
-|---|---|
-| `LIST` | names of all desktop files without `.desktop` in `RESULT`, one per line |
-| `LIST <stem>` | sets `<stem>COUNT` and, from 0 on, `ID`, `NAME`, `COMMENT`, `PROGRAM`, `CATEGORIES` and `CATEGORY` (the [category](#categories) that counts) of each program |
-| `LAUNCH <name>` | starts a program; the name is that of the desktop file without `.desktop` |
-| `RESCAN` | reads the desktop files again |
-| `VERSION` | version of the interface in `RESULT`, 1 at present |
-| `QUIT` | ends AppDb |
-
-```
-/* all programs of the start menu */
-ADDRESS APPDB
-LIST apps.
-DO i = 0 TO apps.COUNT - 1
-   SAY apps.i.ID '-' apps.i.NAME
-END
-LAUNCH 'Clock'
-```
+AppDb has a port of its own, `APPDB`. With it scripts list the installed programs and start them, see the [manual of AppDb](AppDb.guide).
 
 ## For developers
 
@@ -571,52 +456,17 @@ These pages give an overview. Everything in detail, with complete examples, is i
 
 ### Your program in the start menu
 
-The start menu shows what is in `SYS:S/Applications`. A program has two ways to get there.
-
-**Write the desktop file yourself.** That is the best way: you decide about name, translations, description and category, and it also works if BenchBar is installed later. This part of an Installer script does it; `#dest` is the drawer of your program:
-
-```
-(if (= (exists "SYS:S/Applications") 0)
-    (makedir "SYS:S/Applications"))
-(textfile
-    (dest "SYS:S/Applications/MyProgram.desktop")
-    (append (cat
-        "[Desktop Entry]\n"
-        "Type=Application\n"
-        "Name=MyProgram\n"
-        "Comment=Paints pictures\n"
-        "Comment[deutsch]=Malt Bilder\n"
-        "Exec=\"" (tackon #dest "MyProgram") "\"\n"
-        "TryExec=" (tackon #dest "MyProgram") "\n"
-        "Categories=Graphics;\n")))
-```
-
-**Let AppRun do it.** One line in a script or at the end of an installation, if AppRun is there:
+The start menu shows what is in `SYS:S/Applications`. It is best if your installer writes the desktop file itself, then you decide about name, translations, description and category. It also works if BenchBar is installed later. Where AppRun is there, one line is enough:
 
 ```
 AppRun REGISTER Work:MyProgram/MyProgram CATEGORY Graphics
 ```
 
-An entry that exists is kept, because the user may have changed it. `AppRun UNREGISTER MyProgram` removes it again. All keys are listed in [Keys of desktop files](#keys-of-desktop-files).
+An example for the Installer and all keys are in the [manual of AppDb](AppDb.guide).
 
 ### Using AppDb in your own programs
 
-AppDb gives every program the sorted list of installed applications, with translated names, icons, categories and command lines. It starts them, with files if you like, and tells you when something has changed.
-
-Your program compiles one more file, `appdb_client.c`, and calls a few functions:
-
-```
-const AppList *apps = appdb_get(1UL << sigbit);
-if (apps) {
-    for (i = 0; i < apps->count; i++)
-        Printf("%s\n", (LONG)apps->entry[i]->name);
-    appdb_launch("Clock");
-    appdb_unsubscribe();
-    appdb_release(apps);
-}
-```
-
-AppDb does not need BenchBar. A program that uses it may put AppDb into its own drawer, `appdb_start()` finds it there or in `C:`.
+AppDb gives every program the sorted list of installed applications, with translated names, icons and categories. It starts them, with files if you like, and reports changes. For that your program compiles the file `appdb_client.c` along. This is described in the [manual of AppDb](AppDb.guide), too; BenchBar is not necessary for it.
 
 ### Your own applets
 
@@ -636,7 +486,7 @@ For BenchBarPrefs to offer it, two things are necessary: The program is in the d
 bar_attention(window, TRUE);
 ```
 
-Scripts can do most of this through [ARexx](#the-port-benchbar).
+Scripts can do most of this through [ARexx](#arexx).
 
 ### The drawer Developer
 

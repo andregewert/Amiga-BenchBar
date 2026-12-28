@@ -181,7 +181,7 @@
                 "BenchBarPrefs: " #prefs "\n"
                 "Applets: " #applets "\n"
                 "Themes: " #themes "\n"
-                (select #l "Manual: " "Handbuch: ") #manual "/BenchBar.guide\n"
+                (select #l "Manuals: " "Handbücher: ") #manual "\n"
                 (if (IN #langs 0)
                     (cat (select #l "Catalogs: " "Kataloge: ") #catalogs "/deutsch\n")
                     "")))
@@ -373,6 +373,12 @@
     (makedir #manual))
 (P_COPYFILE "BenchBar.guide" #manual (select #l "Copying the manual" "Das Handbuch wird kopiert"))
 (P_ICON "BenchBar.guide" #manual)
+; that of AppDb has to be beside it for the links. In the system that of a newer
+; AppDb is kept
+(if (OR #single #appdb)
+    (
+        (P_COPYFILE "AppDb.guide" #manual (select #l "Copying the manual" "Das Handbuch wird kopiert"))
+        (P_ICON "AppDb.guide" #manual)))
 
 (if (= (exists "LIBS:screennotify.library" (noreq)) 0)
     (message

@@ -55,7 +55,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `prefs/about.c/.h` | Seite „Über“ von BenchBarPrefs (Zeichenhook von `space.gadget`), Aussehen wie in TinyDev |
 | `prefs/save.c/.h` | Einstellungsdatei schreiben (`ENV:`, `ENVARC:`), Kommentare darin bleiben erhalten |
 | `tools/icons.py`, `tools/mkdist.py` | Motive der Programm-Icons (`make icons`), Aminet-Archiv (`make dist`) |
-| `docs/guide/BenchBar.en.md`, `BenchBar.de.md` | Handbuch für Anwender. `amiga-devkit/tools/mkguide.py` macht daraus eine AmigaGuide-Datei mit Sprachwahl (`bin/BenchBar.guide`, bei `make`); im Kopf des Skripts, welches Markdown es versteht |
+| `docs/guide/BenchBar.en.md`, `BenchBar.de.md` | Handbuch für Anwender. `amiga-devkit/tools/mkguide.py` macht daraus eine AmigaGuide-Datei mit Sprachwahl (`bin/BenchBar.guide`, bei `make`); im Kopf des Skripts, welches Markdown es versteht. AppDb, seine Befehle und die Desktop-Dateien beschreibt `AppDb.guide` (im Submodule), das mit ausgeliefert wird: hier nur, was für BenchBar nötig ist |
 | `docs/guide/Developer.md` | Einführung für Entwickler (nur englisch), im Archiv `Developer/BenchBar-Dev.guide`; daneben die Referenz `BenchBar-API.guide` aus den Headern (beide mit `make guide`) |
 | `tools/preview.py`, `tools/preview/` | Bilder für die READMEs (`docs/*.png`): zeichnet alle Themes mit dem echten `src/draw.c` auf dem Host. `make preview ADF=<Schublade ADF der CD von AmigaOS 3.2>` |
 | `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade) und warum AppDb immer nach `C:` kommt, `Startup` ist das Projekt für `WBStartup` dazu |

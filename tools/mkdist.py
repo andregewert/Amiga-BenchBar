@@ -5,7 +5,7 @@
 #
 # Creates dist/BenchBar/ with the programs, their catalogs and desktop files
 # laid out as in bin/ (BenchBar runs from the archive), the installer, the
-# manual (bin/BenchBar.guide), the drawer Developer with the public interfaces
+# manuals (bin/BenchBar.guide, bin/AppDb.guide), the drawer Developer with the public interfaces
 # (introduction and reference: build/BenchBar-*.guide), the sources, which
 # build without git, and icons: Modern Icons next to the files and a
 # complete set of every style in Icons/<Style>/. Then packs it with lha. The
@@ -24,6 +24,7 @@ PKG = os.path.join(DIST, NAME)
 PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun', 'AppScan')
 APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter', 'ClipHistory', 'Notes', 'Screenshot')
 CATALOGS = PROGRAMS + tuple('BenchBar-' + name for name in ('NetStatus', 'Clocks', 'SysMeter', 'ClipHistory', 'Notes', 'Screenshot'))
+MANUALS = ('BenchBar.guide', 'AppDb.guide')     # one refers to the other
 # Developer/: what other programs and scripts need, file in the repository
 DEVELOPER = (('C', ('api/benchbar.h', 'api/benchbar_rexx.h', 'api/benchbar_client.c', 'appdb/include/appdb.h',
                     'appdb/include/applist.h', 'appdb/include/appdb_rexx.h', 'appdb/client/appdb_client.c')),
@@ -80,7 +81,8 @@ def main():
     # starts BenchBar from WBStartup if everything is in one drawer
     copy(b('package', 'Startup'), os.path.join(PKG, 'Startup', NAME))
     copy(b('LICENSE'), os.path.join(PKG, 'LICENSE'))
-    copy(b('bin', 'BenchBar.guide'), os.path.join(PKG, 'BenchBar.guide'))
+    for f in MANUALS:
+        copy(b('bin', f), os.path.join(PKG, f))
 
     for name in GUIDES:
         copy(b('build', name), os.path.join(PKG, 'Developer', os.path.basename(name)))
@@ -128,8 +130,8 @@ def main():
               dict(stack=16384, tooltypes=('DONOTWAIT', '(DRAWER=SYS:Screenshots)'))),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
-             ('LICENSE', 'license', WBPROJECT, mv),
-             ('BenchBar.guide', 'readme', WBPROJECT, mv)]
+             ('LICENSE', 'license', WBPROJECT, mv)]
+    icons += [(f, 'readme', WBPROJECT, mv) for f in MANUALS]
     icons += [('Developer/' + os.path.basename(name), 'readme', WBPROJECT, mv) for name in GUIDES]
     icons += [('Developer/%s/%s' % (d, os.path.basename(f)), 'readme', WBPROJECT, mv)
               for d, files in DEVELOPER for f in files]
