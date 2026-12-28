@@ -59,6 +59,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `docs/guide/Developer.md` | Einführung für Entwickler (nur englisch), im Archiv `Developer/BenchBar-Dev.guide`; daneben die Referenz `BenchBar-API.guide` aus den Headern (beide mit `make guide`) |
 | `tools/preview.py`, `tools/preview/` | Bilder für die READMEs (`docs/*.png`): zeichnet alle Themes mit dem echten `src/draw.c` auf dem Host. `make preview ADF=<Schublade ADF der CD von AmigaOS 3.2>` |
 | `package/` | Aminet-Readme und Installer (ISO-8859-1); im Kopf von `Install` die zwei Arten der Installation (im System verteilt, eine Schublade), `Startup` ist das Projekt für `WBStartup` dazu |
+| `appdb/Makefile`, `appdb/common/` | AppDb baut für sich allein (`make`, `make check`, `make docs` in `appdb/`); das Makefile von BenchBar ruft es auf (`APPDB`). `appdb/common/locale.c` ist eine eigene Kopie, Fehler darin in beiden beheben |
 | `common/locale.c/.h` | Kataloge, `S()`; je Programm einmal übersetzt (`CATALOG_NAME`, eigenes `messages.h`) |
 | `appdb/include/` | öffentliche Schnittstelle: `applist.h` (Daten, portabel), `appdb.h` (Funktionen und Protokoll) |
 | `appdb/docs/DesktopEntries.md` | Beschreibung des Formats der Desktop-Dateien (englisch), unabhängig von AppDb und BenchBar; im Archiv `Developer/DesktopEntries.guide`. Ändert sich der Parser oder die Art des Starts, auch hier |
@@ -140,7 +141,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 - Neue öffentliche Header in `DEVHEADERS` (Makefile, für `make guide` → `BenchBar-API.guide`) und `DEVELOPER`
   (`tools/mkdist.py`, Schublade `Developer` des Archivs) eintragen; ihre Kommentare lesen Anwender der Schnittstelle.
 - AppDb hängt nicht von BenchBar ab und soll in ein eigenes Repository, sobald die Schnittstelle
-  stabil ist: nichts aus `src/` in `appdb/` einbinden.
+  stabil ist: nichts von außerhalb in `appdb/` einbinden
+  (nur das Devkit). BenchBar benutzt davon nur `appdb/include/` und `appdb/client/`.
 - Eine `AppList` wird nie geändert, nur durch eine neue ersetzt; Zähler der Benutzer im Block davor.
 - Schnittstelle von AppDb (`appdb/include/`): Übersetzte Programme müssen mit jedem späteren AppDb laufen. Felder und
   Befehle nie entfernen, verschieben oder umdeuten, neue nur am Ende von `AppEntry`, `AppList`, `AppDbMessage` und

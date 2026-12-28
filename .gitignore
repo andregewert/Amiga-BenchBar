@@ -3,9 +3,6 @@ build/
 bin/
 dist/
 test/hosttest
-test/appdbtest
-test/deskfiletest
-test/natsorttest
 test/netstatustest
 test/clockstest
 test/metertest
