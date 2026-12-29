@@ -35,7 +35,7 @@ To try BenchBar without installing it, copy the files of the drawer `Application
 
 ### Where everything goes
 
-The installer knows two kinds of installation: BenchBar spread over the system, or in a drawer of its own called BenchBar. AppDb, which it needs, goes to the system in both cases.
+The installer knows two kinds of installation: BenchBar in a drawer of its own called BenchBar, or spread over the system. The drawer of its own is suggested, because then almost everything is in one place and easy to remove. If BenchBar is spread over the system already, the installer suggests that again. AppDb, which it needs, goes to the system in both cases.
 
 | Part | In the system | In its own drawer |
 |---|---|---|

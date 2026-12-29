@@ -35,7 +35,7 @@ Um BenchBar ohne Installation auszuprobieren, kopieren Sie die Dateien der Schub
 
 ### Was wohin kommt
 
-Der Installer kennt zwei Arten der Installation: BenchBar im System verteilt oder in einer eigenen Schublade namens BenchBar. Das benötigte AppDb kommt in beiden Fällen ins System.
+Der Installer kennt zwei Arten der Installation: BenchBar in einer eigenen Schublade namens BenchBar oder im System verteilt. Vorgeschlagen wird die eigene Schublade, denn so liegt fast alles an einem Ort und lässt sich leicht wieder entfernen. Ist BenchBar schon im System verteilt, schlägt der Installer das wieder vor. Das benötigte AppDb kommt in beiden Fällen ins System.
 
 | Teil | Im System | In eigener Schublade |
 |---|---|---|

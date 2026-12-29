@@ -73,6 +73,8 @@
     (if (> (getversion "C:AppDb") (getversion "AppDb"))
         (set #appdb 0)))
 
+; a drawer of its own is the easier one to remove, so it is preselected; but who
+; has BenchBar in the system already shall not get a second copy by an update
 (set #single
     (askchoice
         (prompt (select #l
@@ -82,7 +84,7 @@
         (choices
             (select #l "BenchBar in the system" "BenchBar im System")
             (select #l "BenchBar in a drawer of its own" "BenchBar in einer eigenen Schublade"))
-        (default 0)))
+        (default (if (exists "SYS:Prefs/BenchBarPrefs" (noreq)) 0 1))))
 
 (set #start
     (askchoice
@@ -127,6 +129,12 @@
                 ; not onto the files of the archive themselves
                 (if (exists (tackon #dest "Install") (noreq))
                     (
+                        ; a novice is not asked, so the place would stay the same for ever
+                        (if (= @user-level 0)
+                            (abort
+                                (select #l
+                                    "The unpacked archive is in SYS:Tools, where BenchBar shall go. Please move it to another drawer."
+                                    "Das entpackte Archiv liegt in SYS:Tools, wohin BenchBar kommen soll. Bitte verschieben Sie es in eine andere Schublade.")))
                         (message
                             (select #l
                                 "The unpacked archive is there already. Please choose another place."
