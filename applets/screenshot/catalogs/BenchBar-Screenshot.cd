@@ -1,8 +1,8 @@
 ; BenchBar-Screenshot.cd - catalog description of Screenshot (built-in language: english)
 ;
 ; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py. The first
-; four are hints of the symbol; the name of the file follows MSG_SAVED, the
-; reason MSG_NOTSAVED.
+; five are hints of the symbol; the name of the file follows MSG_SAVED, the
+; reason MSG_NOTSAVED and MSG_NOTOPENED (the drawer).
 ;
 MSG_READY (//79)
 Take a screenshot
@@ -16,6 +16,9 @@ Saved:
 MSG_NOTSAVED (//45)
 Not saved:
 ;
+MSG_NOTOPENED (//45)
+Drawer not opened:
+;
 ; the menu, in the order of enum Item in main.c
 ;
 MSG_SCREEN (//39)
@@ -26,6 +29,9 @@ Select an area...
 ;
 MSG_LATER (//39)
 Whole screen in 5 seconds
+;
+MSG_DRAWER (//39)
+Open drawer
 ;
 MSG_HELP (//)
 Drag a frame with the mouse. Cancel: Esc or right mouse button

@@ -44,6 +44,17 @@ struct BitMap *grab_bitmap(void);
  */
 LONG grab_save(const ShotBox *box, const char *drawer, char *name);
 
+/**
+ * @brief Open the window of the drawer on the Workbench.
+ *
+ * It shows all files, because the pictures have no icons. A missing drawer is
+ * created as by grab_save().
+ *
+ * @param drawer The drawer.
+ * @return 0 or an error of dos.library.
+ */
+LONG grab_show_drawer(const char *drawer);
+
 /** @brief Free the copy. */
 void grab_free(void);
 

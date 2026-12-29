@@ -2,14 +2,16 @@
 #ifndef STRINGS_H
 #define STRINGS_H
 
-#define MSG_QUIT                     0
-#define MSG_EXISTS                   1
-#define MSG_FAILED                   2
-#define MSG_COUNT                    3
+#define MSG_SET                      0
+#define MSG_QUIT                     1
+#define MSG_EXISTS                   2
+#define MSG_FAILED                   3
+#define MSG_COUNT                    4
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
 static const char *const msg_builtin[MSG_COUNT] = {
+    "Set the time...",
     "Quit",
     "This clock is already running.",
     "The symbol cannot be shown.",

@@ -302,8 +302,8 @@ Zwei Uhren. PolarClock füllt zwei Ringe im Uhrzeigersinn: außen die Minuten, i
 Soll eine davon die Uhr der Leiste ersetzen, schalten Sie diese auf der [Seite Leiste](#seite-leiste) ab.
 
 - Hilfetext: Datum und Uhrzeit, zum Beispiel „28.12.2026, 10:42“, im Format der Locale-Voreinstellungen.
-- Klick: mit `CLICK` Ihr Befehl, sonst nichts.
-- Menü: Beenden.
+- Klick: öffnet das Menü.
+- Menü: Uhrzeit einstellen (startet den Voreinsteller `SYS:Prefs/Time`), Beenden.
 - Weitere Tooltypes: `CLICK`.
 
 | Tooltype | Bedeutung | Vorgabe |
@@ -374,7 +374,7 @@ Für einen Bereich steht der Bildschirm still, und man zieht mit der Maus einen 
 
 - Hilfetext: „Bildschirmfoto aufnehmen“, danach „Gespeichert:“ mit dem Namen der Datei oder „Nicht gespeichert:“ mit dem Grund. Auch die Lampe der Kamera zeigt das: gelb beim Warten, grün für gespeichert, rot für einen Fehler.
 - Klick: öffnet das Menü.
-- Menü: Ganzer Bildschirm, Bereich auswählen, Ganzer Bildschirm in 5 Sekunden, Beenden.
+- Menü: Ganzer Bildschirm, Bereich auswählen, Ganzer Bildschirm in 5 Sekunden, Schublade öffnen (die mit den Bildern), Beenden.
 - Weitere Tooltypes: `CLICK`.
 
 | Tooltype | Bedeutung | Vorgabe |
@@ -506,6 +506,7 @@ Alles steht unter der MIT-Lizenz und darf in eigenen Programmen benutzt werden, 
 
 - Wird der Workbench-Bildschirm geschlossen und wieder geöffnet, etwa nach dem Ändern des Bildschirmmodus, sind versteckte Fenster wieder sichtbar.
 - Eine automatisch ausgeblendete Leiste kommt nicht hervor, während ein Icon gezogen wird.
+- Läuft MagicMenu, fängt es die rechte Maustaste meistens ab. Die Menüs der rechten Maustaste öffnen sich dann nur, wenn Sie die Leiste vorher mit einem Linksklick aktiviert haben.
 - Meldet das Startmenü „AppDb läuft nicht“, fehlt AppDb in `C:`, oder es wurde mit Exchange beendet.
 
 ## Autor und Lizenz

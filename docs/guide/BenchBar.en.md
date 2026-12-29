@@ -302,8 +302,8 @@ Two clocks. PolarClock fills two rings clockwise: the outer one shows the minute
 If one of them is to replace the clock of the bar, switch that off on the [page Bar](#page-bar).
 
 - Hint: the date and the time, for example "28-Dec-26, 10:42", in the format of the Locale preferences.
-- Click: with `CLICK` your command, else nothing.
-- Menu: Quit.
+- Click: opens the menu.
+- Menu: Set the time (starts the preferences program `SYS:Prefs/Time`), Quit.
 - Further tooltypes: `CLICK`.
 
 | Tooltype | Meaning | Default |
@@ -374,7 +374,7 @@ For an area the screen stands still, and you drag a frame with the mouse; `Esc` 
 
 - Hint: "Take a screenshot", afterwards "Saved:" with the name of the file or "Not saved:" with the reason. The lamp of the camera shows it, too: yellow while it waits, green for saved, red for a failure.
 - Click: opens the menu.
-- Menu: Whole screen, Select an area, Whole screen in 5 seconds, Quit.
+- Menu: Whole screen, Select an area, Whole screen in 5 seconds, Open drawer (that with the pictures), Quit.
 - Further tooltypes: `CLICK`.
 
 | Tooltype | Meaning | Default |
@@ -506,6 +506,7 @@ Everything is under the MIT License and may be used in your own programs, commer
 
 - When the Workbench screen is closed and opened again, for example after changing the screen mode, hidden windows are visible again.
 - A bar that hides automatically does not come out while an icon is being dragged.
+- If MagicMenu is running, it catches the right mouse button in most cases. The menus of the right mouse button then only open if you have activated the bar with a left click before.
 - If the start menu says "AppDb is not running", AppDb is missing in `C:`, or it was ended with Exchange.
 
 ## Author and license

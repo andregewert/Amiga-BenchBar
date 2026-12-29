@@ -2,6 +2,9 @@
 ## codeset 0
 ## language deutsch
 ;
+MSG_SET
+Uhrzeit einstellen...
+;
 MSG_QUIT
 Beenden
 ;

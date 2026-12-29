@@ -4,8 +4,8 @@
  *
  * Compiled once for each of them: CLOCK_NAME is the name of the program,
  * CLOCK_FACE the function of faces.h that draws it. The hint shows the date
- * and the time as text. The options
- * are described in applets/common/applet.h; the clocks have in addition
+ * and the time as text. The menu, which a click opens, has an item that starts
+ * the Time preferences. The options are described in applets/common/applet.h; the clocks have in addition
  * HOURCOLOR, MINUTECOLOR, OFFCOLOR and GROUNDCOLOR, see colour_parse().
  *
  * Copyright (c) 2026 André Gewert <agewert@ubergeek.de>
@@ -26,6 +26,8 @@
 #include "timeformat.h"
 
 #define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+#define TIME_PREFS   "SYS:Prefs/Time"       /**< sets the clock */
+#define ITEM_SET     APPLET_ITEM_ID         /**< id of the item that starts it */
 #define PAUSE_MAX    10     /**< seconds until a clock that was set is noticed at the latest */
 
 /** Version string for the Version command. */
@@ -101,6 +103,27 @@ static LONG until_minute(void)
 }
 
 /**
+ * @brief Its item, see AppletProgram.menu.
+ * @param[out] items The item.
+ * @return Their number.
+ */
+static int menu(struct BarMenuItem *items)
+{
+    items->id = ITEM_SET;
+    items->label = S(MSG_SET);
+    return 1;
+}
+
+/**
+ * @brief Carry out the item, see AppletProgram.chosen.
+ * @param id The item, always #ITEM_SET.
+ */
+static void chosen(ULONG id)
+{
+    applet_run(TIME_PREFS);
+}
+
+/**
  * @brief Program start, from the Shell or the Workbench.
  * @param argc Number of arguments, 0 when started from the Workbench.
  * @param argv The message of the Workbench then.
@@ -110,7 +133,8 @@ int main(int argc, char **argv)
 {
     static const AppletProgram clock = {
         .name = CLOCK_NAME, .again = -1, .pause = until_minute, .look = look,
-        .options = options, .option = set_option
+        .options = options, .option = set_option,
+        .menu = menu, .chosen = chosen
     };
 
     colours = face_colours;

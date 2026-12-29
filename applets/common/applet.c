@@ -292,12 +292,11 @@ static LONG look(void)
     return result;
 }
 
-/** @brief Carry out the command for a click, without waiting for its end. */
-static void run_click(void)
+void applet_run(const char *command)
 {
     BPTR in = Open((STRPTR)"NIL:", MODE_OLDFILE);
 
-    if (in && SystemTags((STRPTR)click, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
+    if (in && SystemTags((STRPTR)command, SYS_Input, (ULONG)in, SYS_Output, 0, SYS_Asynch, TRUE,
                          SYS_UserShell, TRUE, TAG_DONE) == -1)
         Close(in);
 }
@@ -323,7 +322,7 @@ static BOOL handle_events(void)
             program->chosen(event.value);
         if (event.type == BAR_EV_SIZE) size = event.value;
         if (event.type == BAR_EV_CLICK && *click) {
-            run_click();
+            applet_run(click);
             continue;
         }
         if (event.type == BAR_EV_CLICK && program->clicked) program->clicked(&event);

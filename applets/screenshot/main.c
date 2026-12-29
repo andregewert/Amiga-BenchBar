@@ -4,7 +4,8 @@
  *
  * The menu of its symbol, which a click opens, offers the whole screen at once
  * or after a delay (enough to open a menu), and a part that is chosen with the
- * mouse. The pictures are saved without asking. The lamp of the camera tells
+ * mouse, and opens the drawer with the pictures. These are saved without
+ * asking. The lamp of the camera tells
  * the result, and the hint the name of the file or the reason of a failure.
  *
  * The option DRAWER is the drawer for the pictures; CLICK is described in
@@ -38,7 +39,7 @@
 #define DAY          (24 * 60 * 60 * TICKS_PER_SECOND)  /**< ticks of a day */
 
 /** Items of the menu. */
-enum Item { ITEM_SCREEN = APPLET_ITEM_ID, ITEM_AREA, ITEM_LATER };
+enum Item { ITEM_SCREEN = APPLET_ITEM_ID, ITEM_AREA, ITEM_LATER, ITEM_DRAWER };
 
 /** Version string for the Version command. */
 static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION_TEXT;
@@ -96,16 +97,17 @@ static void result(int now, LONG text, const char *more)
 }
 
 /**
- * @brief Remember why there is no picture.
+ * @brief Remember why something did not work.
+ * @param text Number of the text that says what.
  * @param error The error of dos.library.
  */
-static void failure(LONG error)
+static void failure(LONG text, LONG error)
 {
     char reason[84];
 
     reason[0] = 0;
     Fault(error, NULL, (STRPTR)reason, sizeof reason);
-    result(CAMERA_FAILED, MSG_NOTSAVED, reason);
+    result(CAMERA_FAILED, text, reason);
 }
 
 /**
@@ -121,7 +123,7 @@ static void take(BOOL choose)
 
     lamp = CAMERA_OFF;
     if (!screen) {
-        failure(ERROR_OBJECT_NOT_FOUND);
+        failure(MSG_NOTSAVED, ERROR_OBJECT_NOT_FOUND);
         return;
     }
     error = grab_take(screen);
@@ -141,7 +143,7 @@ static void take(BOOL choose)
     UnlockPubScreen(NULL, screen);
     if (!error) error = grab_save(&box, drawer, name);
     grab_free();
-    if (error) failure(error);
+    if (error) failure(MSG_NOTSAVED, error);
     else result(CAMERA_SAVED, MSG_SAVED, name);
 }
 
@@ -189,7 +191,7 @@ static int menu(struct BarMenuItem *items)
 {
     int i;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i <= ITEM_DRAWER - ITEM_SCREEN; i++) {
         items[i].id = ITEM_SCREEN + i;
         items[i].label = S(MSG_SCREEN + i);
     }
@@ -205,6 +207,10 @@ static void chosen(ULONG id)
     if (id == ITEM_LATER) {
         lamp = CAMERA_WAITING;
         until = ticks() + DELAY * TICKS_PER_SECOND;
+    } else if (id == ITEM_DRAWER) {
+        LONG error = grab_show_drawer(drawer);
+
+        if (error) failure(MSG_NOTOPENED, error);
     } else {
         Delay(MENU_CLOSES);
         take(id == ITEM_AREA);

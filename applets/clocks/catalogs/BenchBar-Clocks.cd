@@ -3,6 +3,10 @@
 ;
 ; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py.
 ;
+; starts the Time preferences
+MSG_SET (//39)
+Set the time...
+;
 MSG_QUIT (//)
 Quit
 ;

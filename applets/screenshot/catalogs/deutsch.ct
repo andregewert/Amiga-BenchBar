@@ -14,6 +14,9 @@ Gespeichert:
 MSG_NOTSAVED
 Nicht gespeichert:
 ;
+MSG_NOTOPENED
+Schublade nicht geöffnet:
+;
 MSG_SCREEN
 Ganzer Bildschirm
 ;
@@ -22,6 +25,9 @@ Bereich auswählen...
 ;
 MSG_LATER
 Ganzer Bildschirm in 5 Sekunden
+;
+MSG_DRAWER
+Schublade öffnen
 ;
 MSG_HELP
 Rahmen mit der Maus aufziehen. Abbrechen: Esc oder rechte Maustaste

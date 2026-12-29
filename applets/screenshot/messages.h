@@ -6,14 +6,16 @@
 #define MSG_WAITING                  1
 #define MSG_SAVED                    2
 #define MSG_NOTSAVED                 3
-#define MSG_SCREEN                   4
-#define MSG_AREA                     5
-#define MSG_LATER                    6
-#define MSG_HELP                     7
-#define MSG_QUIT                     8
-#define MSG_EXISTS                   9
-#define MSG_FAILED                   10
-#define MSG_COUNT                    11
+#define MSG_NOTOPENED                4
+#define MSG_SCREEN                   5
+#define MSG_AREA                     6
+#define MSG_LATER                    7
+#define MSG_DRAWER                   8
+#define MSG_HELP                     9
+#define MSG_QUIT                     10
+#define MSG_EXISTS                   11
+#define MSG_FAILED                   12
+#define MSG_COUNT                    13
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -22,9 +24,11 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "The screenshot is about to be taken",
     "Saved:",
     "Not saved:",
+    "Drawer not opened:",
     "Whole screen",
     "Select an area...",
     "Whole screen in 5 seconds",
+    "Open drawer",
     "Drag a frame with the mouse. Cancel: Esc or right mouse button",
     "Quit",
     "Screenshot is already running.",

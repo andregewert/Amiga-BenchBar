@@ -19,6 +19,7 @@
 #include <proto/graphics.h>
 #include <proto/icon.h>
 #include <proto/intuition.h>
+#include <proto/wb.h>
 
 #include "grab.h"
 #include "ilbm.h"
@@ -27,6 +28,7 @@
 #define COPY   0xC0         /**< minterm of the blitter: copy */
 
 struct Library *CyberGfxBase = NULL;        /**< only open while a picture with 24 bits is saved */
+struct Library *WorkbenchBase = NULL;       /**< only open while the drawer is opened */
 extern struct Library *IconBase;            /**< defined in applet.c, only open while it is needed */
 
 static struct BitMap *copy;                 /**< the copy, NULL if there is none */
@@ -278,5 +280,25 @@ LONG grab_save(const ShotBox *box, const char *drawer, char *name)
     }
     if (CyberGfxBase) CloseLibrary(CyberGfxBase);
     CyberGfxBase = NULL;
+    return error;
+}
+
+LONG grab_show_drawer(const char *drawer)
+{
+    struct TagItem tags[] = { { WBOPENA_Show, DDFLAGS_SHOWALL }, { TAG_DONE, 0 } };
+    char path[256];
+    LONG error = 0;
+    BPTR lock;
+
+    if (!(lock = open_drawer(drawer))) return IoErr();
+    /* the Workbench gets the full path */
+    if (!NameFromLock(lock, (STRPTR)path, sizeof path)) error = IoErr();
+    UnLock(lock);
+    if (error) return error;
+    if (!(WorkbenchBase = OpenLibrary((STRPTR)"workbench.library", 45))) return ERROR_INVALID_RESIDENT_LIBRARY;
+    SetIoErr(0);
+    if (!OpenWorkbenchObjectA((STRPTR)path, tags)) error = IoErr() ? IoErr() : ERROR_OBJECT_NOT_FOUND;
+    CloseLibrary(WorkbenchBase);
+    WorkbenchBase = NULL;
     return error;
 }

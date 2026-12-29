@@ -92,6 +92,12 @@ typedef struct AppletProgram {
 } AppletProgram;
 
 /**
+ * @brief Carry out an AmigaDOS command without waiting for its end.
+ * @param command The command, with the full path of the program.
+ */
+void applet_run(const char *command);
+
+/**
  * @brief Run the applet; its main() consists of this.
  *
  * locale.library and the catalog are open while the functions are called.
