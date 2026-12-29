@@ -2,8 +2,8 @@
 
 Taskleiste nach dem Vorbild von Windows 95/98 für die Workbench von AmigaOS 3.2, cross-kompiliert
 mit bebbos amiga-gcc. Kein ReAction, kein GadTools: ein randloses Intuition-Fenster, in das direkt
-gezeichnet wird. Dazu das eigenständige Projekt **AppDb** (Submodule `appdb/`), die Datenbank der
-installierten Programme (`.desktop`-Dateien). Überblick in `docs/guide/BenchBar.de.md`.
+gezeichnet wird. Dazu das eigenständige Projekt **AppDb** (Submodule `appdb/`), das Verzeichnis der
+startbaren Programme (`.desktop`-Dateien), kein Paketmanager. Überblick in `docs/guide/BenchBar.de.md`.
 
 Gemeinsame Regeln aller Amiga-Projekte kommen aus dem Submodule `amiga-devkit`:
 

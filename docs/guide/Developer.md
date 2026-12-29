@@ -11,7 +11,7 @@ Everything in this drawer is under the MIT License and may be used in your own p
 | You want to | Use |
 |---|---|
 | have your program in the start menu | [a desktop file](#desktop-files), nothing to compile |
-| show or start the installed programs in your own launcher, dock or file manager | [AppDb](#using-appdb), `appdb_client.c` |
+| show the programs of the start menu or start them in your own launcher, dock or file manager | [AppDb](#using-appdb), `appdb_client.c` |
 | show a symbol beside the clock | [an applet](#writing-an-applet), `benchbar_client.c` |
 | tell the user that a long job is done | [bar_attention()](#windows-that-need-attention), one line |
 | do some of this in a script | [ARexx](#arexx) |

@@ -14,7 +14,7 @@ BenchBar besteht aus mehreren Programmen:
 |---|---|
 | BenchBar | die Leiste selbst mit Startmenü, Schnellstart, Uhr und Symbolen |
 | BenchBarPrefs | ändert die Einstellungen, siehe [Einstellungen](#einstellungen) |
-| AppDb | ein Commodity, das die installierten Programme kennt; auch andere Programme können es fragen |
+| AppDb | ein Commodity, das die startbaren Programme kennt; auch andere Programme können es fragen |
 | AppDbEditor | legt Einträge des Startmenüs an, ändert und löscht sie |
 | AppRun | Shell-Befehl: startet Programme, legt Einträge an und löscht sie |
 | AppScan | Shell-Befehl: durchsucht Schubladen nach bekannten Programmen |
@@ -122,7 +122,7 @@ Die Uhr folgt dem Format der Locale-Voreinstellungen, auf Wunsch mit Datum. Ein 
 Ein Klick auf den Startknopf oder `Ctrl` + `Esc` öffnet das Startmenü. Von oben nach unten enthält es
 
 - die zuletzt benutzten Programme (abschaltbar),
-- die installierten Programme, nach Kategorien geordnet,
+- die Programme, nach Kategorien geordnet,
 - „Ausführen...“ (das Fenster der Workbench für Befehle), „Einstellungen...“ und „Neustart...“.
 
 Bedient wird es mit der Maus oder mit den Cursortasten, `Return` und `Esc`. Ein Rechtsklick auf ein Programm bietet an, es zu starten, seinen Eintrag zu bearbeiten und es zum Schnellstart hinzuzufügen.
@@ -383,7 +383,7 @@ Für einen Bereich steht der Bildschirm still, und man zieht mit der Maus einen 
 
 ## AppDb
 
-Das Startmenü zeigt die Liste der installierten Programme, die AppDb führt. AppDb ist ein eigenes Projekt, das auch andere Programme benutzen, und hat ein eigenes [Handbuch](AppDb.guide). Es liegt neben diesem und auch unter https://github.com/andregewert/Amiga-AppDb. BenchBar startet AppDb selbst, wenn es nicht schon läuft.
+Das Startmenü zeigt die Liste der startbaren Programme, die AppDb führt. Es ist kein Paketmanager: Verzeichnet ist nur, was ein Anwender startet. AppDb ist ein eigenes Projekt, das auch andere Programme benutzen, und hat ein eigenes [Handbuch](AppDb.guide). Es liegt neben diesem und auch unter https://github.com/andregewert/Amiga-AppDb. BenchBar startet AppDb selbst, wenn es nicht schon läuft.
 
 Diese Befehle für die Shell gehören dazu:
 
@@ -442,14 +442,14 @@ ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
 'ATTENTION Shell'
 ```
 
-AppDb hat einen eigenen Port, `APPDB`. Damit listen Skripte die installierten Programme auf und starten sie, siehe das [Handbuch von AppDb](AppDb.guide).
+AppDb hat einen eigenen Port, `APPDB`. Damit listen Skripte die Programme auf und starten sie, siehe das [Handbuch von AppDb](AppDb.guide).
 
 ## Für Entwickler
 
 BenchBar ist dafür gedacht, von anderen Programmen benutzt zu werden. Drei Dinge sind möglich, vom Einfachen zum Interessanten:
 
 - das eigene Programm bei der Installation ins Startmenü eintragen,
-- die Liste der installierten Programme im eigenen Programm benutzen, etwa in einem Starter oder einem Dateimanager,
+- die Liste der startbaren Programme im eigenen Programm benutzen, etwa in einem Starter oder einem Dateimanager,
 - ein Applet schreiben, oder das eigene Programm ein Symbol zeigen oder ein Fenster melden lassen, das Aufmerksamkeit braucht.
 
 Diese Seiten geben einen Überblick. Alles ausführlich und mit vollständigen Beispielen steht in der Schublade [Developer](#die-schublade-developer) des Archivs.
@@ -466,7 +466,7 @@ Ein Beispiel für den Installer und alle Schlüssel stehen im [Handbuch von AppD
 
 ### AppDb in eigenen Programmen
 
-AppDb gibt jedem Programm die sortierte Liste der installierten Anwendungen, mit übersetzten Namen, Icons und Kategorien. Es startet sie, auf Wunsch mit Dateien, und meldet Änderungen. Ihr Programm übersetzt dafür die Datei `appdb_client.c` mit. Auch das beschreibt das [Handbuch von AppDb](AppDb.guide); BenchBar ist dafür nicht nötig.
+AppDb gibt jedem Programm die sortierte Liste der startbaren Anwendungen, mit übersetzten Namen, Icons und Kategorien. Es startet sie, auf Wunsch mit Dateien, und meldet Änderungen. Ihr Programm übersetzt dafür die Datei `appdb_client.c` mit. Auch das beschreibt das [Handbuch von AppDb](AppDb.guide); BenchBar ist dafür nicht nötig.
 
 ### Eigene Applets
 

@@ -14,7 +14,7 @@ BenchBar consists of several programs:
 |---|---|
 | BenchBar | the bar itself, with start menu, quick launch, clock and symbols |
 | BenchBarPrefs | changes the settings, see [Settings](#settings) |
-| AppDb | a commodity that knows the installed programs; other programs can ask it, too |
+| AppDb | a commodity that knows the programs that can be started; other programs can ask it, too |
 | AppDbEditor | adds, changes and deletes the entries of the start menu |
 | AppRun | Shell command: starts programs, adds and deletes entries |
 | AppScan | Shell command: searches drawers for known programs |
@@ -122,7 +122,7 @@ The clock follows the format of the Locale preferences, with the date if you lik
 A click on the start button or `Ctrl` + `Esc` opens the start menu. From top to bottom it contains
 
 - the programs you used last (can be switched off),
-- the installed programs, sorted by category,
+- the programs, sorted by category,
 - "Run..." (the window of the Workbench for commands), "Settings..." and "Restart...".
 
 It is used with the mouse or with the cursor keys, `Return` and `Esc`. A right click on a program offers to start it, to edit its entry and to add it to the quick launch area.
@@ -383,7 +383,7 @@ For an area the screen stands still, and you drag a frame with the mouse; `Esc` 
 
 ## AppDb
 
-The start menu shows the list of installed programs that AppDb keeps. AppDb is a project of its own, which other programs use, too, and has its own [manual](AppDb.guide). It is beside this one and also at https://github.com/andregewert/Amiga-AppDb. BenchBar starts AppDb itself if it is not running yet.
+The start menu shows the list of programs that AppDb keeps. It is no package manager: Only what a user starts is listed. AppDb is a project of its own, which other programs use, too, and has its own [manual](AppDb.guide). It is beside this one and also at https://github.com/andregewert/Amiga-AppDb. BenchBar starts AppDb itself if it is not running yet.
 
 These commands for the Shell belong to it:
 
@@ -442,14 +442,14 @@ ADDRESS COMMAND 'Copy Work: Backup: ALL QUIET'
 'ATTENTION Shell'
 ```
 
-AppDb has a port of its own, `APPDB`. With it scripts list the installed programs and start them, see the [manual of AppDb](AppDb.guide).
+AppDb has a port of its own, `APPDB`. With it scripts list the programs and start them, see the [manual of AppDb](AppDb.guide).
 
 ## For developers
 
 BenchBar is meant to be used by other programs. There are three things you can do, from easy to interesting:
 
 - enter your program into the start menu when it is installed,
-- use the list of installed programs in your own program, for example in a launcher or a file manager,
+- use the list of programs in your own program, for example in a launcher or a file manager,
 - write an applet, or let your program show a symbol or report a window that needs attention.
 
 These pages give an overview. Everything in detail, with complete examples, is in the drawer [Developer](#the-drawer-developer) of the archive.
@@ -466,7 +466,7 @@ An example for the Installer and all keys are in the [manual of AppDb](AppDb.gui
 
 ### Using AppDb in your own programs
 
-AppDb gives every program the sorted list of installed applications, with translated names, icons and categories. It starts them, with files if you like, and reports changes. For that your program compiles the file `appdb_client.c` along. This is described in the [manual of AppDb](AppDb.guide), too; BenchBar is not necessary for it.
+AppDb gives every program the sorted list of the applications that can be started, with translated names, icons and categories. It starts them, with files if you like, and reports changes. For that your program compiles the file `appdb_client.c` along. This is described in the [manual of AppDb](AppDb.guide), too; BenchBar is not necessary for it.
 
 ### Your own applets
 

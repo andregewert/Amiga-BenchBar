@@ -1,4 +1,4 @@
-# BenchBar - a taskbar for the Workbench, and AppDb, its database of applications
+# BenchBar - a taskbar for the Workbench, and AppDb, its directory of applications
 # Cross build with bebbo's amiga-gcc (m68k-amigaos-gcc) and NDK 3.2.
 
 PREFIX  ?= /opt/amiga
