@@ -60,7 +60,7 @@
 #include "themepath.h"
 
 #define APPNAME      "BenchBarPrefs"        /**< name of the program */
-#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+#define VERSION_TEXT "1.0 (29.12.2026)"     /**< version for $VER */
 
 #define PAGE_SIDE    8      /**< space left and right inside a page */
 #define PAGE_TOPBOT  6      /**< space above and below inside a page */

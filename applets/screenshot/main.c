@@ -31,7 +31,7 @@
 #include "locale.h"
 
 #define APPNAME      "Screenshot"           /**< name of the program and of its symbol */
-#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+#define VERSION_TEXT "1.0 (29.12.2026)"     /**< version for $VER */
 
 #define DELAY        5      /**< seconds of the item with a delay, also in its text */
 #define RESULT       4      /**< so many seconds the lamp shows the result */

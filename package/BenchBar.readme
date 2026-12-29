@@ -2,9 +2,9 @@ Short:        Taskbar with start menu for the Workbench
 Author:       André Gewert <agewert@ubergeek.de>
 Uploader:     André Gewert <agewert@ubergeek.de>
 Type:         util/wb
-Version:      0.1
+Version:      1.0
 Architecture: m68k-amigaos >= 3.2.0
-Requires:     AmigaOS 3.2
+Requires:     AmigaOS 3.2 (AppDb is included)
 Distribution: Aminet
 
 BenchBar is a taskbar with a start menu for the Workbench of AmigaOS 3.2.
@@ -24,6 +24,9 @@ English and German.
 
 Installation: start the script Install.
 
+BenchBar needs AppDb, the directory of the programs for the start menu. It is
+included and is installed along, so you do not need the separate package.
+
 Recommended: screennotify.library by Stefan Becker (Aminet, ScreenNotify).
 
 The manual is BenchBar.guide. The drawer Developer has everything for
@@ -31,7 +34,7 @@ programmers. The sources are included.
 
 History
 -------
-0.1 (25.12.2026)
+1.0 (29.12.2026)
  - first release
 
 License
@@ -58,6 +61,9 @@ AmigaOS 3.2. Deutsch und Englisch.
 
 Installation: das Skript Install starten.
 
+BenchBar braucht AppDb, das Verzeichnis der Programme für das Startmenü. Es
+ist enthalten und wird mit installiert, das eigene Paket brauchen Sie nicht.
+
 Empfohlen: screennotify.library von Stefan Becker (Aminet, ScreenNotify).
 
 Das Handbuch ist BenchBar.guide. In der Schublade Developer liegt alles für
@@ -65,7 +71,7 @@ Programmierer (englisch). Die Quellen liegen bei.
 
 Versionsgeschichte
 ------------------
-0.1 (25.12.2026)
+1.0 (29.12.2026)
  - erste Veröffentlichung
 
 Author / Autor

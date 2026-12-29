@@ -23,7 +23,7 @@
 #include "locale.h"
 
 #define APPNAME      "ClipHistory"          /**< name of the program and of its symbol */
-#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+#define VERSION_TEXT "1.0 (29.12.2026)"     /**< version for $VER */
 #define ITEM_CLEAR   APPLET_ITEM_ID         /**< id of "Clear"; a text has this and its number */
 
 /** Version string for the Version command. */

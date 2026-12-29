@@ -25,7 +25,7 @@
 #include "locale.h"
 #include "timeformat.h"
 
-#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+#define VERSION_TEXT "1.0 (29.12.2026)"     /**< version for $VER */
 #define TIME_PREFS   "SYS:Prefs/Time"       /**< sets the clock */
 #define ITEM_SET     APPLET_ITEM_ID         /**< id of the item that starts it */
 #define PAUSE_MAX    10     /**< seconds until a clock that was set is noticed at the latest */

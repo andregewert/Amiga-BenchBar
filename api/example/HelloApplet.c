@@ -27,7 +27,7 @@
 #define ITEM_QUIT 1                 /**< the item "Quit" of the menu */
 
 /** Version string for the Version command. */
-static const char verstag[] __attribute__((used)) = "$VER: " NAME " 0.1 (25.12.2026)";
+static const char verstag[] __attribute__((used)) = "$VER: " NAME " 1.0 (29.12.2026)";
 
 struct Library *IconBase = NULL;    /**< only open while the tooltypes are read */
 

@@ -299,9 +299,9 @@ $(O)/Applets/HelloApplet: api/example/HelloApplet.c api/benchbar_client.c api/be
 	$(STRIP) -o $@ $(B)/HelloApplet.debug
 
 # manual for users, English and German (mkguide.py checks links and structure)
-$(O)/BenchBar.guide: docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md $(MKGUIDE)
+$(O)/BenchBar.guide: docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md $(MKGUIDE) Makefile
 	@mkdir -p $(@D)
-	python3 $(MKGUIDE) $@ "0.1 (25.12.2026)" docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md
+	python3 $(MKGUIDE) $@ "1.0 (29.12.2026)" docs/guide/BenchBar.en.md docs/guide/BenchBar.de.md
 
 # test of the CPU load on the Amiga, not in the archive's program drawers
 $(O)/CpuTest: applets/sysmeter/test/CpuTest.c applets/sysmeter/cpuload.c applets/sysmeter/cpuload.h
@@ -357,15 +357,15 @@ check: test/shottest test/notestest test/cliptest test/metertest test/clockstest
 
 # documentation comments (Doxygen), fails on warnings
 include $(DEVKIT)/make/docs.mk
-$(eval $(call DOXYGEN_DOCS,docs,BenchBar,0.1,src common test,$(B)/docs))
-$(eval $(call DOXYGEN_DOCS,docs-api,BenchBar interface,0.1,api,$(B)/docs-api))
-$(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,0.1,applets/netstatus applets/common,$(B)/docs-netstatus))
-$(eval $(call DOXYGEN_DOCS,docs-clocks,PolarClock and BinaryClock,0.1,applets/clocks applets/common,$(B)/docs-clocks))
-$(eval $(call DOXYGEN_DOCS,docs-sysmeter,SysMeter,0.1,applets/sysmeter applets/common,$(B)/docs-sysmeter))
-$(eval $(call DOXYGEN_DOCS,docs-cliphistory,ClipHistory,0.1,applets/cliphistory applets/common,$(B)/docs-cliphistory))
-$(eval $(call DOXYGEN_DOCS,docs-notes,Notes,0.1,applets/notes applets/common,$(B)/docs-notes))
-$(eval $(call DOXYGEN_DOCS,docs-screenshot,Screenshot,0.1,applets/screenshot applets/common,$(B)/docs-screenshot))
-$(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,0.1,prefs src/settings.h src/prefsfile.h src/applets.h src/themepath.h,$(B)/docs-prefs))
+$(eval $(call DOXYGEN_DOCS,docs,BenchBar,1.0,src common test,$(B)/docs))
+$(eval $(call DOXYGEN_DOCS,docs-api,BenchBar interface,1.0,api,$(B)/docs-api))
+$(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,1.0,applets/netstatus applets/common,$(B)/docs-netstatus))
+$(eval $(call DOXYGEN_DOCS,docs-clocks,PolarClock and BinaryClock,1.0,applets/clocks applets/common,$(B)/docs-clocks))
+$(eval $(call DOXYGEN_DOCS,docs-sysmeter,SysMeter,1.0,applets/sysmeter applets/common,$(B)/docs-sysmeter))
+$(eval $(call DOXYGEN_DOCS,docs-cliphistory,ClipHistory,1.0,applets/cliphistory applets/common,$(B)/docs-cliphistory))
+$(eval $(call DOXYGEN_DOCS,docs-notes,Notes,1.0,applets/notes applets/common,$(B)/docs-notes))
+$(eval $(call DOXYGEN_DOCS,docs-screenshot,Screenshot,1.0,applets/screenshot applets/common,$(B)/docs-screenshot))
+$(eval $(call DOXYGEN_DOCS,docs-prefs,BenchBarPrefs,1.0,prefs src/settings.h src/prefsfile.h src/applets.h src/themepath.h,$(B)/docs-prefs))
 
 docs-appdb docs-editor docs-apprun docs-appscan:
 	+$(APPDB) $@
@@ -373,7 +373,7 @@ docs-appdb docs-editor docs-apprun docs-appscan:
 # for developers, both for the archive: an introduction with examples, and the
 # reference from the comments (its files are together in one drawer there, so the
 # paths are left out)
-$(eval $(call DOXYGEN_GUIDE,guide-all,BenchBar-API,0.1 (25.12.2026),$(DEVHEADERS),$(B)/BenchBar-API.guide))
+$(eval $(call DOXYGEN_GUIDE,guide-all,BenchBar-API,1.0 (29.12.2026),$(DEVHEADERS),$(B)/BenchBar-API.guide))
 guide: guide-all guide-appdb $(B)/BenchBar-Dev.guide
 	@sed -i 's|appdb/include/||g; s|api/benchbar|benchbar|g' $(B)/BenchBar-API.guide
 
@@ -381,9 +381,9 @@ guide: guide-all guide-appdb $(B)/BenchBar-Dev.guide
 guide-appdb:
 	+$(APPDB) guide
 
-$(B)/BenchBar-Dev.guide: docs/guide/Developer.md $(MKGUIDE)
+$(B)/BenchBar-Dev.guide: docs/guide/Developer.md $(MKGUIDE) Makefile
 	@mkdir -p $(@D)
-	python3 $(MKGUIDE) $@ "0.1 (25.12.2026)" docs/guide/Developer.md
+	python3 $(MKGUIDE) $@ "1.0 (29.12.2026)" docs/guide/Developer.md
 
 # sample icons of every style (icons/<Style>/*.info) and icons/preview.png
 icons:

@@ -21,7 +21,7 @@
 #include "meter.h"
 
 #define APPNAME      "SysMeter"             /**< name of the program and of its symbol */
-#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+#define VERSION_TEXT "1.0 (29.12.2026)"     /**< version for $VER */
 
 /** Version string for the Version command. */
 static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION_TEXT;

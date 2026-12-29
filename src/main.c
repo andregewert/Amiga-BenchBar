@@ -80,7 +80,7 @@
 #include "winlist.h"
 
 #define APPNAME      "BenchBar"             /**< name of the program */
-#define VERSION_TEXT "0.1 (25.12.2026)"     /**< version for $VER */
+#define VERSION_TEXT "1.0 (29.12.2026)"     /**< version for $VER */
 
 #define INTERVAL_FAST    100    /**< interval after a click (ms) */
 #define FAST_LOOKS       5      /**< number of looks at that interval */
