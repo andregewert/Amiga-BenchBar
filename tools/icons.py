@@ -17,6 +17,7 @@
 #   clip      a clipboard with a written sheet (ClipHistory)
 #   notes     a yellow note with a folded corner (Notes)
 #   camera    a camera (Screenshot)
+#   bubble    a speech bubble (HeraldCenter)
 # The NewIcons have motifs of their own, without a screen: a start button for
 # benchbar, the same with a cog wheel for prefs, blue layers for appdb and
 # editor, a globe with a network cable for netstatus. Those of the clocks,
@@ -645,6 +646,58 @@ def n_camera(c, sel):
         box.face_line(c, t, 28, 30, gi.N_YELLOW if sel else gi.N_G51)
 
 
+def pic_bubble():
+    c = gi.Canvas(40, 24)
+    for y in range(1, 18):                      # the corners are round, pixels are higher than wide
+        cut = (6, 3, 1)[min(y - 1, 17 - y)] if min(y - 1, 17 - y) < 3 else 0
+        c.rect(4 + cut, y, 35 - cut, y, 1)
+        if 1 < y < 17:
+            edge = 2 + max(0, (6, 3, 1, 0)[min(min(y - 1, 17 - y), 3)] - 1)
+            c.rect(4 + edge, y, 35 - edge, y, 2)
+    for i in range(5):                          # the tail
+        c.rect(10, 17 + i, 20 - 2 * i, 17 + i, 1)
+        if i < 4:
+            c.rect(12, 17 + i, 18 - 2 * i, 17 + i, 2)
+    for x in (11, 18, 25):
+        c.rect(x, 8, x + 3, 10, 3)
+    return c
+
+
+def balloon(x0, y0, x1, y1, r, tail):
+    """ outline of a speech bubble: corners of the radius r, a tail at the lower left """
+    pts = [(x0 + r, y0), (x1 - r, y0), (x1 - r // 3, y0 + r // 3), (x1, y0 + r), (x1, y1 - r),
+           (x1 - r // 3, y1 - r // 3), (x1 - r, y1), (x0 + r + tail, y1), (x0 + r, y1 + tail), (x0 + r, y1),
+           (x0 + r // 3, y1 - r // 3), (x0, y1 - r), (x0, y0 + r), (x0 + r // 3, y0 + r // 3)]
+    return pts
+
+
+def m_bubble(s, c):
+    c.poly(balloon(2, 5, 37, 28, 7, 8), s.ramp((255, 160, 100), (214, 66, 20))(2, 5, 37, 34), s.line((130, 36, 8)))
+    c.rect(9, 6, 30, 6, (255, 206, 170))
+    for x in (11, 19, 27):
+        c.disc(x, 17, 2, WHITE)
+
+
+def n_bubble(c, sel):
+    """ a thick speech bubble that stands on its tail; selected: other dots """
+    def inside(u, t):                           # on the face: u to the right, t down
+        if t > 17:
+            return t < 25 and 5 <= u <= 5 + (25 - t)
+        du, dt = max(5 - u, u - 22, 0), max(5 - t, t - 12, 0)
+        return 0 <= u <= 27 and t >= 0 and du * du + dt * dt <= 29
+
+    gi.platform(c, 3, 33, 13, 6, gi.Box(9, 33, 6, 3, 0))
+    faces = [{(12 - d + u, 15 - (d + 1) // 2 - u // 2 + t) for u in range(28) for t in range(25) if inside(u, t)}
+             for d in range(6)]                 # the first one is in front
+    for shape, colour in ((set().union(*faces), WHITE), (faces[0], gi.N_YELLOW)):
+        for x, y in shape:
+            c.put(x, y, colour if {(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)} <= shape else BLACK)
+    for i, u in enumerate((6, 13, 20)):
+        for k in range(4):
+            for t in range(7, 11):
+                c.put(12 + u + k, 15 - (u + k) // 2 + t, WHITE if sel and i == 1 else gi.N_BLUE)
+
+
 gi.register('benchbar', pic_benchbar, m_benchbar, n_benchbar)
 gi.register('prefs', pic_prefs, m_prefs, n_prefs)
 gi.register('appdb', pic_appdb, m_appdb, n_appdb)
@@ -656,8 +709,9 @@ gi.register('meter', pic_meter, m_meter, n_meter)
 gi.register('clip', pic_clip, m_clip, n_clip)
 gi.register('notes', pic_notes, m_notes, n_notes)
 gi.register('camera', pic_camera, m_camera, n_camera)
+gi.register('bubble', pic_bubble, m_bubble, n_bubble)
 
-ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'meter', 'clip', 'notes', 'camera', 'readme', 'license', 'install')
+ROLES = ('drawer', 'benchbar', 'prefs', 'appdb', 'editor', 'netstatus', 'polar', 'binary', 'meter', 'clip', 'notes', 'camera', 'bubble', 'readme', 'license', 'install')
 SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('BenchBar', 'benchbar', WBTOOL, {}),
            ('BenchBarPrefs', 'prefs', WBTOOL, {}),
@@ -669,7 +723,8 @@ SAMPLES = (('Drawer', 'drawer', WBDRAWER, {}),
            ('SysMeter', 'meter', WBTOOL, {}),
            ('ClipHistory', 'clip', WBTOOL, {}),
            ('Notes', 'notes', WBTOOL, {}),
-           ('Screenshot', 'camera', WBTOOL, {}))
+           ('Screenshot', 'camera', WBTOOL, {}),
+           ('HeraldCenter', 'bubble', WBTOOL, {}))
 
 if __name__ == '__main__':
     gi.write_samples(os.path.join(ROOT, 'icons'), SAMPLES, ROLES)

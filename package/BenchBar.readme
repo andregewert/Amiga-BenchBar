@@ -36,6 +36,8 @@ History
 -------
 1.1
  - BenchBarPrefs edits the options (tooltypes) of the applets
+ - new applet HeraldCenter: unread messages of the notification server
+   Herald, a click opens its notification center
 
 1.0 (29.12.2026)
  - first release
@@ -76,6 +78,8 @@ Versionsgeschichte
 ------------------
 1.1
  - BenchBarPrefs bearbeitet die Optionen (Tooltypes) der Applets
+ - neues Applet HeraldCenter: ungelesene Meldungen des Meldungsdienstes
+   Herald, ein Klick öffnet dessen Zentrale
 
 1.0 (29.12.2026)
  - erste Veröffentlichung

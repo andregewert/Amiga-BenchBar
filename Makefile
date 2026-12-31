@@ -34,6 +34,7 @@ APPDB   := $(MAKE) -C appdb B=../$(B)/appdb O=../$(O) DEVKIT=../$(DEVKIT)
 
 # the applets, programs with a symbol beside the clock: state of the network
 NTOBJS  := $(addprefix $(B)/netstatus/,main.o applet.o query.o netinfo.o netpics.o locale.o benchbar_client.o)
+HCOBJS  := $(addprefix $(B)/herald/,main.o applet.o talk.o bubble.o locale.o benchbar_client.o)
 
 # two clocks from the same sources, see applets/clocks/main.c
 CKOBJS  := $(addprefix $(B)/clocks/,applet.o colour.o faces.o locale.o timeformat.o datetext.o benchbar_client.o)
@@ -54,7 +55,7 @@ NOOBJS  := $(addprefix $(B)/notes/,main.o applet.o label.o notewin.o notefile.o 
 PFOBJS  := $(addprefix $(B)/prefs/,main.o about.o save.o finder.o toolwin.o tooltypes.o icontypes.o settings.o applets.o prefsfile.o themepath.o natsort.o locale.o)
 
 HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/include/*.h api/*.h applets/*/*.h) $(wildcard $(DEVKIT)/src/*.h) \
-           src/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h applets/sysmeter/messages.h applets/cliphistory/messages.h applets/notes/messages.h applets/screenshot/messages.h
+           src/messages.h prefs/messages.h applets/netstatus/messages.h applets/herald/messages.h applets/clocks/messages.h applets/sysmeter/messages.h applets/cliphistory/messages.h applets/notes/messages.h applets/screenshot/messages.h
 
 # the public interfaces, described in BenchBar.guide
 DEVHEADERS := api/benchbar.h api/benchbar_rexx.h appdb/include/appdb.h appdb/include/applist.h appdb/include/appdb_rexx.h
@@ -62,6 +63,7 @@ DEVHEADERS := api/benchbar.h api/benchbar_rexx.h appdb/include/appdb.h appdb/inc
 # translations: catalogs/<language>.ct -> bin/Catalogs/<language>/<program>.catalog
 CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard applets/netstatus/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar-NetStatus.catalog) \
+            $(foreach l,$(basename $(notdir $(wildcard applets/herald/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar-HeraldCenter.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard applets/clocks/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar-Clocks.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard applets/sysmeter/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar-SysMeter.catalog) \
             $(foreach l,$(basename $(notdir $(wildcard applets/cliphistory/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBar-ClipHistory.catalog) \
@@ -70,9 +72,9 @@ CATALOGS := $(foreach l,$(basename $(notdir $(wildcard catalogs/*.ct))),$(O)/Cat
             $(foreach l,$(basename $(notdir $(wildcard prefs/catalogs/*.ct))),$(O)/Catalogs/$(l)/BenchBarPrefs.catalog)
 THEMES   := $(wildcard themes/*.theme themes/Patterns/*)
 # programs whose $VER string has their name
-PROGRAMS := $(addprefix $(O)/,BenchBar BenchBarPrefs $(addprefix Applets/,NetStatus PolarClock BinaryClock SysMeter ClipHistory Notes Screenshot))
+PROGRAMS := $(addprefix $(O)/,BenchBar BenchBarPrefs $(addprefix Applets/,NetStatus PolarClock BinaryClock SysMeter ClipHistory Notes Screenshot HeraldCenter))
 
-all: charcheck namecheck appdb $(O)/BenchBar $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SysMeter $(O)/Applets/ClipHistory $(O)/Applets/Notes $(O)/Applets/Screenshot $(O)/Applets/SymbolTest $(O)/Applets/HelloApplet $(O)/BenchBar.guide $(O)/Symbol.rexx $(O)/CpuTest $(CATALOGS) \
+all: charcheck namecheck appdb $(O)/BenchBar $(O)/BenchBarPrefs $(O)/Applets/NetStatus $(O)/Applets/HeraldCenter $(O)/Applets/PolarClock $(O)/Applets/BinaryClock $(O)/Applets/SysMeter $(O)/Applets/ClipHistory $(O)/Applets/Notes $(O)/Applets/Screenshot $(O)/Applets/SymbolTest $(O)/Applets/HelloApplet $(O)/BenchBar.guide $(O)/Symbol.rexx $(O)/CpuTest $(CATALOGS) \
      $(O)/Applications/BenchBarPrefs.desktop \
      $(patsubst themes/%,$(O)/Themes/%,$(THEMES))
 
@@ -92,6 +94,9 @@ src/messages.h: catalogs/BenchBar.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 applets/netstatus/messages.h: applets/netstatus/catalogs/BenchBar-NetStatus.cd $(CATCOMP)
+	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
+
+applets/herald/messages.h: applets/herald/catalogs/BenchBar-HeraldCenter.cd $(CATCOMP)
 	python3 $(CATCOMP) header $< $@ DEFINE_STRINGS
 
 applets/clocks/messages.h: applets/clocks/catalogs/BenchBar-Clocks.cd $(CATCOMP)
@@ -119,6 +124,10 @@ $(O)/Catalogs/%/BenchBar.catalog: catalogs/%.ct catalogs/BenchBar.cd $(CATCOMP)
 $(O)/Catalogs/%/BenchBar-NetStatus.catalog: applets/netstatus/catalogs/%.ct applets/netstatus/catalogs/BenchBar-NetStatus.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
 	python3 $(CATCOMP) catalog applets/netstatus/catalogs/BenchBar-NetStatus.cd $< $@
+
+$(O)/Catalogs/%/BenchBar-HeraldCenter.catalog: applets/herald/catalogs/%.ct applets/herald/catalogs/BenchBar-HeraldCenter.cd $(CATCOMP)
+	@mkdir -p $(dir $@)
+	python3 $(CATCOMP) catalog applets/herald/catalogs/BenchBar-HeraldCenter.cd $< $@
 
 $(O)/Catalogs/%/BenchBar-Clocks.catalog: applets/clocks/catalogs/%.ct applets/clocks/catalogs/BenchBar-Clocks.cd $(CATCOMP)
 	@mkdir -p $(dir $@)
@@ -155,6 +164,7 @@ $(O)/Themes/%: themes/%
 # common/ and the client are compiled for each program, with its own messages.h
 BARCC   = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Isrc -DCATALOG_NAME='"BenchBar.catalog"' -c $< -o $@
 NTCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/netstatus -Iapplets/common -DCATALOG_NAME='"BenchBar-NetStatus.catalog"' -c $< -o $@
+HCCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/herald -Iapplets/common -DCATALOG_NAME='"BenchBar-HeraldCenter.catalog"' -c $< -o $@
 CKCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/clocks -Iapplets/common -DCATALOG_NAME='"BenchBar-Clocks.catalog"'
 SMCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/sysmeter -Iapplets/common -DCATALOG_NAME='"BenchBar-SysMeter.catalog"' -c $< -o $@
 CHCC    = @mkdir -p $(@D); echo "CC $<"; $(CC) $(CFLAGS) -Iapplets/cliphistory -Iapplets/common -DCATALOG_NAME='"BenchBar-ClipHistory.catalog"' -c $< -o $@
@@ -179,6 +189,15 @@ $(B)/netstatus/%.o: api/%.c $(HEADERS)
 	$(NTCC)
 $(B)/netstatus/%.o: applets/common/%.c $(HEADERS)
 	$(NTCC)
+
+$(B)/herald/%.o: applets/herald/%.c $(HEADERS)
+	$(HCCC)
+$(B)/herald/%.o: common/%.c $(HEADERS)
+	$(HCCC)
+$(B)/herald/%.o: api/%.c $(HEADERS)
+	$(HCCC)
+$(B)/herald/%.o: applets/common/%.c $(HEADERS)
+	$(HCCC)
 
 $(B)/sysmeter/%.o: applets/sysmeter/%.c $(HEADERS)
 	$(SMCC)
@@ -253,6 +272,11 @@ $(O)/Applets/NetStatus: $(NTOBJS)
 	$(CC) $(LDFLAGS) -o $(B)/NetStatus.debug $(NTOBJS)
 	$(STRIP) -o $@ $(B)/NetStatus.debug
 
+$(O)/Applets/HeraldCenter: $(HCOBJS)
+	@mkdir -p $(@D)
+	$(CC) $(LDFLAGS) -o $(B)/HeraldCenter.debug $(HCOBJS)
+	$(STRIP) -o $@ $(B)/HeraldCenter.debug
+
 $(O)/Applets/PolarClock: $(B)/clocks/polar.o $(CKOBJS)
 	@mkdir -p $(@D)
 	$(CC) $(LDFLAGS) -o $(B)/PolarClock.debug $(B)/clocks/polar.o $(CKOBJS)
@@ -326,6 +350,10 @@ test/netstatustest: applets/netstatus/test/netstatustest.c applets/netstatus/net
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/netstatus -o $@ applets/netstatus/test/netstatustest.c \
 		applets/netstatus/netinfo.c applets/netstatus/netpics.c
 
+test/heraldtest: applets/herald/test/heraldtest.c applets/herald/bubble.c $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/herald -o $@ applets/herald/test/heraldtest.c \
+		applets/herald/bubble.c
+
 test/clockstest: applets/clocks/test/clockstest.c applets/clocks/faces.c applets/common/colour.c $(HEADERS)
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/clocks -Iapplets/common -o $@ \
 		applets/clocks/test/clockstest.c applets/clocks/faces.c applets/common/colour.c
@@ -345,8 +373,9 @@ test/shottest: applets/screenshot/test/shottest.c applets/screenshot/ilbm.c appl
 	cc -g -Wall -Wextra -fsanitize=address,undefined -Iapplets/screenshot -o $@ applets/screenshot/test/shottest.c \
 		applets/screenshot/ilbm.c applets/screenshot/shots.c applets/screenshot/campic.c
 
-check: test/shottest test/notestest test/cliptest test/metertest test/clockstest test/netstatustest test/hosttest
+check: test/shottest test/notestest test/cliptest test/metertest test/clockstest test/netstatustest test/heraldtest test/hosttest
 	./test/netstatustest
+	./test/heraldtest
 	./test/clockstest
 	./test/metertest
 	./test/cliptest
@@ -360,6 +389,7 @@ include $(DEVKIT)/make/docs.mk
 $(eval $(call DOXYGEN_DOCS,docs,BenchBar,1.0,src common test,$(B)/docs))
 $(eval $(call DOXYGEN_DOCS,docs-api,BenchBar interface,1.0,api,$(B)/docs-api))
 $(eval $(call DOXYGEN_DOCS,docs-netstatus,NetStatus,1.0,applets/netstatus applets/common,$(B)/docs-netstatus))
+$(eval $(call DOXYGEN_DOCS,docs-herald,HeraldCenter,1.0,applets/herald applets/common,$(B)/docs-herald))
 $(eval $(call DOXYGEN_DOCS,docs-clocks,PolarClock and BinaryClock,1.0,applets/clocks applets/common,$(B)/docs-clocks))
 $(eval $(call DOXYGEN_DOCS,docs-sysmeter,SysMeter,1.0,applets/sysmeter applets/common,$(B)/docs-sysmeter))
 $(eval $(call DOXYGEN_DOCS,docs-cliphistory,ClipHistory,1.0,applets/cliphistory applets/common,$(B)/docs-cliphistory))
@@ -408,6 +438,6 @@ dist: all guide
 	python3 tools/mkdist.py
 
 clean:
-	rm -rf $(B) $(O) dist test/hosttest test/netstatustest test/clockstest test/metertest test/cliptest test/notestest test/shottest
+	rm -rf $(B) $(O) dist test/hosttest test/netstatustest test/heraldtest test/clockstest test/metertest test/cliptest test/notestest test/shottest
 
 .PHONY: all appdb guide-appdb charcheck-appdb docs-appdb docs-editor docs-apprun docs-appscan namecheck clean check icons motifs patterns guide preview dist

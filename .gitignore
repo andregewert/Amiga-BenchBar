@@ -4,6 +4,7 @@ bin/
 dist/
 test/hosttest
 test/netstatustest
+test/heraldtest
 test/clockstest
 test/metertest
 test/cliptest

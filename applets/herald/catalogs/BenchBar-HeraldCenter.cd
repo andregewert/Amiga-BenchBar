@@ -1,0 +1,29 @@
+; BenchBar-HeraldCenter.cd - catalog description of HeraldCenter (built-in language: english)
+;
+; Format of CatComp/FlexCat, see amiga-devkit/tools/catcomp.py.
+;
+; the first four are hints of the symbol; %ld is the number
+MSG_NOHERALD (//)
+Herald is not running
+;
+MSG_NONE (//)
+No unread messages
+;
+MSG_ONE (//)
+1 unread message
+;
+MSG_MANY (//)
+%ld unread messages
+;
+; menu; the notification center of Herald
+MSG_OPEN (//)
+Open notification center
+;
+MSG_QUIT (//)
+Quit
+;
+MSG_EXISTS (//)
+HeraldCenter is already running.
+;
+MSG_FAILED (//)
+The symbol cannot be shown.

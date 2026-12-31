@@ -296,7 +296,7 @@ It can also be done on the Workbench: Select the icon, open the window with its 
 | Tooltype | Meaning | Default |
 |---|---|---|
 | `CLICK=<command>` | AmigaDOS command for a click on the symbol, with the full path of the program, for example `CLICK=SYS:Prefs/Time` | see the applet |
-| `INTERVAL=<seconds>` | only NetStatus and SysMeter: time between two looks | 5 or 2 |
+| `INTERVAL=<seconds>` | only NetStatus, SysMeter and HeraldCenter: time between two looks | 5, 2 or 3 |
 | `DONOTWAIT` | for the Workbench, if the applet is in `SYS:WBStartup`: do not wait for its end | set |
 
 Colours are written as `#RRGGBB` or `none` for transparent.
@@ -395,6 +395,17 @@ For an area the screen stands still, and you drag a frame with the mouse; `Esc` 
 | Tooltype | Meaning | Default |
 |---|---|---|
 | `DRAWER` | drawer for the pictures; it is created if it does not exist | `SYS:Screenshots` |
+
+### HeraldCenter
+
+Shows whether there are unread messages in the notification center of Herald, and opens it. [Herald](https://aminet.net/package/util/cdity/Herald) by Marcus Gerards is a notification server for the Amiga and does not belong to BenchBar. The applet does not start it; it notices by itself when it is running.
+
+The speech bubble is white with three dots while nothing is unread. With unread messages it turns orange and shows their number, from ten on "9+". If Herald is not running, it is grey and empty.
+
+- Hint: the number of unread messages, or "Herald is not running".
+- Click: opens or closes the notification center.
+- Menu: Open notification center, Quit.
+- Tooltypes: `CLICK` and `INTERVAL` (3 seconds).
 
 ## AppDb
 

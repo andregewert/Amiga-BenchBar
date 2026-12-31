@@ -1,0 +1,27 @@
+## version $VER: BenchBar-HeraldCenter.catalog 1.0 (29.12.2026)
+## codeset 0
+## language deutsch
+;
+MSG_NOHERALD
+Herald läuft nicht
+;
+MSG_NONE
+Keine ungelesenen Meldungen
+;
+MSG_ONE
+1 ungelesene Meldung
+;
+MSG_MANY
+%ld ungelesene Meldungen
+;
+MSG_OPEN
+Zentrale öffnen
+;
+MSG_QUIT
+Beenden
+;
+MSG_EXISTS
+HeraldCenter läuft bereits.
+;
+MSG_FAILED
+Das Symbol kann nicht gezeigt werden.

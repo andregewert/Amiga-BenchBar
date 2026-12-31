@@ -22,8 +22,8 @@ DRAWER_ICON = NAME + '-Drawer'      # Icons/<Style>/: icon of the package drawer
 DIST = os.path.join(ROOT, 'dist')
 PKG = os.path.join(DIST, NAME)
 PROGRAMS = ('BenchBar', 'BenchBarPrefs', 'AppDb', 'AppDbEditor', 'AppRun', 'AppScan')
-APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter', 'ClipHistory', 'Notes', 'Screenshot')
-CATALOGS = PROGRAMS + tuple('BenchBar-' + name for name in ('NetStatus', 'Clocks', 'SysMeter', 'ClipHistory', 'Notes', 'Screenshot'))
+APPLETS = ('NetStatus', 'PolarClock', 'BinaryClock', 'SysMeter', 'ClipHistory', 'Notes', 'Screenshot', 'HeraldCenter')
+CATALOGS = PROGRAMS + tuple('BenchBar-' + name for name in ('NetStatus', 'Clocks', 'SysMeter', 'ClipHistory', 'Notes', 'Screenshot', 'HeraldCenter'))
 MANUALS = ('BenchBar.guide', 'AppDb.guide')     # one refers to the other
 # Developer/: what other programs and scripts need, file in the repository
 DEVELOPER = (('C', ('api/benchbar.h', 'api/benchbar_rexx.h', 'api/benchbar_client.c', 'appdb/include/appdb.h',
@@ -95,7 +95,7 @@ def main():
     # sources in the layout of the repository, so "make" works there
     src = os.path.join(PKG, 'Source')
     for d in ('src', 'api', 'common', 'prefs', 'applets', 'test', 'themes', 'tools', 'catalogs', 'package', 'docs'):
-        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'build', 'bin', 'hosttest', 'netstatustest', 'clockstest', 'metertest', 'cliptest', 'notestest', 'shottest'))
+        copytree(b(d), os.path.join(src, d), ignore=('__pycache__', 'build', 'bin', 'hosttest', 'netstatustest', 'heraldtest', 'clockstest', 'metertest', 'cliptest', 'notestest', 'shottest'))
     # a submodule: without the files that only matter in its repository, the devkit is there once
     copytree(b('appdb'), os.path.join(src, 'appdb'),
              ignore=('.*', 'CLAUDE.md', 'amiga-devkit', '__pycache__', 'build', 'bin', 'dist', 'icons'))
@@ -129,6 +129,8 @@ def main():
               dict(stack=32768, tooltypes=('DONOTWAIT', '(CLICK=SYS:Utilities/MultiView ENVARC:BenchBar/Notes)', '(BORDERLESS=YES)'))),
              ('Applets/Screenshot', 'camera', WBTOOL,
               dict(stack=16384, tooltypes=('DONOTWAIT', '(DRAWER=SYS:Screenshots)'))),
+             ('Applets/HeraldCenter', 'bubble', WBTOOL,
+              dict(stack=16384, tooltypes=('DONOTWAIT', '(INTERVAL=3)'))),
              ('BenchBarPrefs', 'prefs', WBTOOL, dict(stack=32768)),
              (NAME + '.readme', 'readme', WBPROJECT, mv),
              ('LICENSE', 'license', WBPROJECT, mv)]

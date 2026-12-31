@@ -296,7 +296,7 @@ Es geht auch auf der Workbench: Wählen Sie das Icon aus, öffnen Sie über das 
 | Tooltype | Bedeutung | Vorgabe |
 |---|---|---|
 | `CLICK=<Befehl>` | AmigaDOS-Befehl für einen Klick auf das Symbol, mit vollem Pfad des Programms, zum Beispiel `CLICK=SYS:Prefs/Time` | siehe Applet |
-| `INTERVAL=<Sekunden>` | nur NetStatus und SysMeter: Abstand zwischen zwei Abfragen | 5 bzw. 2 |
+| `INTERVAL=<Sekunden>` | nur NetStatus, SysMeter und HeraldCenter: Abstand zwischen zwei Abfragen | 5, 2 bzw. 3 |
 | `DONOTWAIT` | für die Workbench, wenn das Applet in `SYS:WBStartup` liegt: nicht auf sein Ende warten | gesetzt |
 
 Farben schreibt man als `#RRGGBB` oder `none` für durchsichtig.
@@ -395,6 +395,17 @@ Für einen Bereich steht der Bildschirm still, und man zieht mit der Maus einen 
 | Tooltype | Bedeutung | Vorgabe |
 |---|---|---|
 | `DRAWER` | Schublade für die Bilder; sie wird angelegt, wenn es sie nicht gibt | `SYS:Screenshots` |
+
+### HeraldCenter
+
+Zeigt, ob in der Zentrale von Herald ungelesene Meldungen liegen, und öffnet sie. [Herald](https://aminet.net/package/util/cdity/Herald) von Marcus Gerards ist ein Meldungsdienst für den Amiga und gehört nicht zu BenchBar. Das Applet startet ihn nicht; es bemerkt von selbst, wenn er läuft.
+
+Die Sprechblase ist weiß mit drei Punkten, solange nichts ungelesen ist. Liegen ungelesene Meldungen vor, wird sie orange und zeigt ihre Zahl, ab zehn „9+“. Läuft Herald nicht, ist sie grau und leer.
+
+- Hilfetext: die Zahl der ungelesenen Meldungen oder „Herald läuft nicht“.
+- Klick: öffnet oder schließt die Zentrale.
+- Menü: Zentrale öffnen, Beenden.
+- Tooltypes: `CLICK` und `INTERVAL` (3 Sekunden).
 
 ## AppDb
 
