@@ -328,6 +328,15 @@ Shows whether there is a network connection. "Connected" means that an interface
 - Menu: Check now, Quit.
 - Tooltypes: `CLICK` and `INTERVAL` (5 seconds).
 
+With `CLICK` a click can open the program that manages the connection instead:
+
+| Network | Tooltype |
+|---|---|
+| commodity Network by Individual Computers (iComp) | `CLICK=SYS:WBStartup/Network` |
+| Roadshow with Roadie | `CLICK=SYS:WBStartup/Roadie` |
+
+If the program is somewhere else, change the path accordingly.
+
 ### SysMeter
 
 Three bars show, from left to right, the load of the CPU, the used Chip RAM and the used Fast RAM. Without Fast RAM there are two. From 85 percent on the bar of the CPU is red. The load is measured with samples, so the applet hardly takes any time itself.

@@ -328,6 +328,15 @@ Zeigt, ob eine Netzwerkverbindung besteht. „Verbunden“ heißt, dass eine Sch
 - Menü: Neu abfragen, Beenden.
 - Tooltypes: `CLICK` und `INTERVAL` (5 Sekunden).
 
+Mit `CLICK` kann ein Klick stattdessen das Programm öffnen, das die Verbindung verwaltet:
+
+| Netzwerk | Tooltype |
+|---|---|
+| Commodity Network von Individual Computers (iComp) | `CLICK=SYS:WBStartup/Network` |
+| Roadshow mit Roadie | `CLICK=SYS:WBStartup/Roadie` |
+
+Liegt das Programm woanders, passen Sie den Pfad an.
+
 ### SysMeter
 
 Drei Balken zeigen von links nach rechts die Auslastung der CPU, das belegte Chip-RAM und das belegte Fast-RAM. Ohne Fast-RAM sind es zwei. Ab 85 Prozent wird der Balken der CPU rot. Die Auslastung wird mit Stichproben gemessen, das Applet belastet den Rechner also selbst kaum.
