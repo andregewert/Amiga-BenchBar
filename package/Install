@@ -401,7 +401,9 @@
         (prompt (select #l
             "BenchBar is installed. Should it look for known programs now and enter them into the start menu? You choose the drawers. Entries that exist are kept."
             "BenchBar ist installiert. Soll jetzt nach bekannten Programmen gesucht werden, um sie ins Startmenü einzutragen? Sie wählen die Schubladen aus. Vorhandene Einträge bleiben erhalten."))
-        (help @askbool-help)
+        (help (select #l
+            "Yes: you choose a drawer or disk, and the programs found in it are entered. This can be repeated for further drawers.\n\nNo: nothing is searched. You can do it later in a Shell with AppScan and the name of a drawer."
+            "Ja: Sie wählen eine Schublade oder ein Laufwerk, und die dort gefundenen Programme werden eingetragen. Das lässt sich für weitere Schubladen wiederholen.\n\nNein: Es wird nichts gesucht. Später geht das in einer Shell mit AppScan und dem Namen einer Schublade."))
         (default 1)))
 (set #drawer (if (exists "Work:" (noreq)) "Work:" "SYS:"))
 (while #more
@@ -424,7 +426,9 @@
                 (prompt (select #l
                     "Should another drawer be searched?"
                     "Soll noch eine Schublade durchsucht werden?"))
-                (help @askbool-help)
+                (help (select #l
+                    "Yes: you choose the next drawer or disk.\n\nNo: the search is finished."
+                    "Ja: Sie wählen die nächste Schublade oder das nächste Laufwerk.\n\nNein: Die Suche ist beendet."))
                 (default 0)))))
 
 (exit
