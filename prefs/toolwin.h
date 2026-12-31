@@ -15,8 +15,8 @@ enum ToolwinResult {
     TOOLWIN_SAVED,      /**< the icon was written */
     TOOLWIN_NOWINDOW,   /**< the window could not be opened */
     TOOLWIN_LARGE,      /**< the icon has more or longer tooltypes than can be edited */
-    TOOLWIN_NOREAD,     /**< the icon cannot be read, see IoErr() */
-    TOOLWIN_NOWRITE     /**< the icon could not be written, see IoErr() */
+    TOOLWIN_NOREAD,     /**< the icon cannot be read */
+    TOOLWIN_NOWRITE     /**< the icon could not be written */
 };
 
 /**
@@ -29,8 +29,9 @@ enum ToolwinResult {
  * @param parent_win Its window.
  * @param name The name of the applet, for the title.
  * @param path Its file, without ".info".
+ * @param[out] error The DOS error code for #TOOLWIN_NOREAD and #TOOLWIN_NOWRITE.
  * @return enum ToolwinResult.
  */
-LONG toolwin_edit(Object *parent, struct Window *parent_win, const char *name, const char *path);
+LONG toolwin_edit(Object *parent, struct Window *parent_win, const char *name, const char *path, LONG *error);
 
 #endif

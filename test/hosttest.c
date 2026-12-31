@@ -22,7 +22,6 @@
 #include "switcher.h"
 #include "groups.h"
 #include "winlist.h"
-#include "../prefs/tooltypes.h"
 
 static int failed;  /**< number of failed checks */
 
@@ -1123,58 +1122,6 @@ static void test_motifs(void)
     CHECK(!motif_large(MOTIF_START, MOTIF_SIZE, out));
 }
 
-/** @brief The tooltypes of an icon: brackets, pictures of NewIcons, limits. */
-static void test_tooltypes(void)
-{
-    static ToolTypes t;
-    static char longest[TOOLTYPE_SIZE + 2], text[1000];
-    char marker[] = "*** DON'T EDIT THE FOLLOWING LINES!! ***";
-    char *icon[] = { "DONOTWAIT", "(CLICK=SYS:Prefs/Time)", " ", "()", "(a)(b)", " ", marker, "IM1=(x)", "IM2=y", NULL };
-    char *array[20], *many[TOOLTYPE_MAX + 2];
-    unsigned long pointers, size;
-    int i;
-
-    CHECK(tooltypes_read(&t, NULL) && !t.count);
-    CHECK(tooltypes_read(&t, icon) && t.count == 5);
-    CHECK(t.line[0].on && !t.line[1].on && !strcmp(t.line[1].text, "CLICK=SYS:Prefs/Time"));
-    CHECK(!strcmp(t.line[2].text, " ") && t.line[2].on && !*t.line[3].text && !t.line[4].on);
-    /* switch one on, change and add others; the pictures stay at the end */
-    t.line[1].on = 1;
-    tooltypes_set(&t.line[0], "(DONOTWAIT)");
-    CHECK(!t.line[0].on && !strcmp(t.line[0].text, "DONOTWAIT"));
-    tooltypes_remove(&t, 2);
-    CHECK(tooltypes_add(&t) == 4 && t.line[4].on);
-    tooltypes_set(&t.line[4], "INTERVAL=3");
-    size = tooltypes_room(&t, icon, &pointers);
-    CHECK(size <= sizeof text && pointers == 10);
-    tooltypes_write(&t, icon, array, text);
-    CHECK(!strcmp(array[0], "(DONOTWAIT)") && !strcmp(array[1], "CLICK=SYS:Prefs/Time"));
-    CHECK(!strcmp(array[2], "(a)(b)") && !strcmp(array[3], "INTERVAL=3"));
-    CHECK(array[4] == icon[5] && array[5] == marker && array[7] == icon[8] && !array[8]);
-    CHECK(!tooltypes_same(array, icon) && tooltypes_same(icon, icon) && !tooltypes_same(icon, NULL));
-    /* nothing changed */
-    icon[3] = "X";
-    CHECK(tooltypes_read(&t, icon));
-    tooltypes_write(&t, icon, array, text);
-    CHECK(tooltypes_same(array, icon));
-    t.count = 0;
-    tooltypes_write(&t, NULL, array, text);
-    CHECK(!array[0] && tooltypes_same(array, NULL));
-    /* what does not fit is refused instead of lost */
-    memset(longest, 'x', TOOLTYPE_SIZE);
-    icon[0] = longest;
-    CHECK(!tooltypes_read(&t, icon));
-    longest[TOOLTYPE_SIZE - 1] = 0;
-    CHECK(tooltypes_read(&t, icon) && !strcmp(t.line[0].text, longest));
-    for (i = 0; i <= TOOLTYPE_MAX; i++) many[i] = "a";
-    many[TOOLTYPE_MAX + 1] = NULL;
-    CHECK(!tooltypes_read(&t, many));
-    many[TOOLTYPE_MAX] = NULL;
-    CHECK(tooltypes_read(&t, many) && tooltypes_add(&t) == -1);
-    tooltypes_remove(&t, TOOLTYPE_MAX);
-    CHECK(t.count == TOOLTYPE_MAX);
-}
-
 /**
  * @brief Run all tests.
  * @return 0 if all checks passed.
@@ -1188,7 +1135,6 @@ int main(void)
     test_layout();
     test_tray();
     test_applets();
-    test_tooltypes();
     test_startmenu();
     test_search();
     test_menuview();

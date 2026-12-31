@@ -902,7 +902,7 @@ static void edit_applet(Object *window)
     LONG i = get(applet_list, LISTBROWSER_Selected);
     static char path[256], reason[84];
     const char *name;
-    LONG result, problem;
+    LONG result, problem = ERROR_OBJECT_NOT_FOUND;
 
     if (i < 0 || i >= applets.count) return;
     name = applets.applet[i].name;
@@ -910,9 +910,8 @@ static void edit_applet(Object *window)
     if (!applet_file(name, path, sizeof path)) {
         result = TOOLWIN_NOREAD;
     } else {
-        result = toolwin_edit(window, win, name, path);
+        result = toolwin_edit(window, win, name, path, &problem);
     }
-    problem = IoErr();
     reason[0] = 0;
     switch (result) {
     case TOOLWIN_SAVED: save_notify(); break;

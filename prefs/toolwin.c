@@ -7,7 +7,6 @@
  * gadget is clicked, so take_over() fetches it before each operation.
  */
 #include <exec/types.h>
-#include <exec/memory.h>
 #include <dos/dos.h>
 #include <intuition/gadgetclass.h>
 #include <classes/window.h>
@@ -32,6 +31,7 @@
 
 #include <string.h>
 
+#include "icontypes.h"
 #include "locale.h"
 #include "tooltypes.h"
 #include "toolwin.h"
@@ -356,52 +356,13 @@ static LONG run(Object *parent, struct Window *parent_win, const char *name)
     return result;
 }
 
-/**
- * @brief Write the lines into the icon, if they have changed.
- * @param icon The icon; its other contents stay.
- * @param path The file of the applet.
- * @return enum ToolwinResult.
- */
-static LONG store(struct DiskObject *icon, const char *path)
-{
-    char **old = (char **)icon->do_ToolTypes, **array;
-    unsigned long pointers, size = tooltypes_room(&types, old, &pointers);
-    LONG result = TOOLWIN_NONE, error;
-
-    if (!(array = AllocVec(pointers * sizeof *array + size, MEMF_ANY))) {
-        SetIoErr(ERROR_NO_FREE_STORE);
-        return TOOLWIN_NOWRITE;
-    }
-    tooltypes_write(&types, old, array, (char *)(array + pointers));
-    if (!tooltypes_same(old, array)) {
-        /* the icon must get its own array back: FreeDiskObject() frees that */
-        icon->do_ToolTypes = (APTR)array;
-        result = PutDiskObject((STRPTR)path, icon) ? TOOLWIN_SAVED : TOOLWIN_NOWRITE;
-        error = IoErr();
-        icon->do_ToolTypes = (APTR)old;
-        SetIoErr(error);
-    }
-    error = IoErr();
-    FreeVec(array);
-    SetIoErr(error);
-    return result;
-}
-
-LONG toolwin_edit(Object *parent, struct Window *parent_win, const char *name, const char *path)
+LONG toolwin_edit(Object *parent, struct Window *parent_win, const char *name, const char *path, LONG *error)
 {
     struct DiskObject *icon;
-    LONG result, error;
+    LONG result;
 
-    if (!IconBase) {
-        SetIoErr(ERROR_INVALID_RESIDENT_LIBRARY);
-        return TOOLWIN_NOREAD;
-    }
-    if (!(icon = GetDiskObject((STRPTR)path))) {
-        /* a damaged icon is not replaced */
-        if (IoErr() != ERROR_OBJECT_NOT_FOUND) return TOOLWIN_NOREAD;
-        if (!(icon = GetDefDiskObject(WBTOOL))) return TOOLWIN_NOREAD;
-        icon->do_CurrentX = icon->do_CurrentY = NO_ICON_POSITION;
-    }
+    *error = ERROR_INVALID_RESIDENT_LIBRARY;
+    if (!IconBase || !(icon = icontypes_open(path, error))) return TOOLWIN_NOREAD;
     if (!tooltypes_read(&types, (char *const *)icon->do_ToolTypes)) {
         result = TOOLWIN_LARGE;
     } else {
@@ -409,10 +370,11 @@ LONG toolwin_edit(Object *parent, struct Window *parent_win, const char *name, c
         result = run(parent, parent_win, name);
         SetAttrs(parent, WA_BusyPointer, FALSE, TAG_DONE);
         free_nodes();
-        result = result < 0 ? TOOLWIN_NOWINDOW : result ? store(icon, path) : TOOLWIN_NONE;
+        if (result < 0) result = TOOLWIN_NOWINDOW;
+        else if (!result) result = TOOLWIN_NONE;
+        else if (icontypes_write(path, icon, &types, error)) result = TOOLWIN_SAVED;
+        else result = *error ? TOOLWIN_NOWRITE : TOOLWIN_NONE;
     }
-    error = IoErr();
     FreeDiskObject(icon);
-    SetIoErr(error);
     return result;
 }
