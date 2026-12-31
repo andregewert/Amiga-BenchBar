@@ -201,6 +201,12 @@ Tasten schreibt man wie bei allen Commodities, zum Beispiel `lcommand space`. Ei
 
 Darunter stehen die gefundenen Applets. Ein Häkchen startet ein Applet zusammen mit der Leiste. „Nach oben“ und „Nach unten“ ändern die Reihenfolge, das erste steht ganz links (Schlüssel `Applets`: die Namen, durch Kommas getrennt; ein `-` vor dem Namen merkt den Platz, ohne das Applet zu starten).
 
+„Einstellungen...“ oder ein Doppelklick auf ein Applet öffnet ein Fenster mit seinen [Optionen](#optionen-aller-applets). Das sind die Tooltypes seines Icons:
+
+- Ein Häkchen schaltet einen Tooltype ein. Ohne Häkchen steht er im Icon in Klammern und wirkt nicht.
+- Das Feld unter der Liste ändert den ausgewählten Tooltype, „Neu“ fügt einen hinzu, „Löschen“ entfernt ihn.
+- „Speichern“ schreibt sofort das Icon, unabhängig von „Speichern“ und „Benutzen“ im Hauptfenster. Läuft das Applet und hat es in der gespeicherten Liste ein Häkchen, startet BenchBar es neu.
+
 ### Die Einstellungsdatei
 
 Die Einstellungen stehen in der Textdatei `ENV:BenchBar/BenchBar.prefs`, dauerhaft in `ENVARC:BenchBar/BenchBar.prefs`. Änderungen in `ENV:` bemerkt BenchBar sofort. Eigene Kommentare darin lässt BenchBarPrefs stehen.
@@ -283,9 +289,9 @@ Programmierer können weitere hinzufügen, siehe [Eigene Applets](#eigene-applet
 
 ### Optionen aller Applets
 
-Optionen sind Tooltypes im Icon des Applets, auch wenn BenchBar es startet. In der Shell sind es Argumente, die Vorrang haben. Nach einer Änderung muss das Applet neu gestartet werden.
+Optionen sind Tooltypes im Icon des Applets, auch wenn BenchBar es startet. In der Shell sind es Argumente, die Vorrang haben. Am einfachsten ändern Sie sie in BenchBarPrefs auf der [Seite Applets](#seite-applets).
 
-Um eine zu setzen, wählen Sie das Icon aus, öffnen über das Menü der Workbench das Fenster mit seinen Informationen und entfernen dort die Klammern um den Tooltype, oder Sie fügen ihn hinzu.
+Es geht auch auf der Workbench: Wählen Sie das Icon aus, öffnen Sie über das Menü das Fenster mit seinen Informationen und entfernen Sie dort die Klammern um den Tooltype, oder fügen Sie ihn hinzu. Danach muss das Applet neu gestartet werden.
 
 | Tooltype | Bedeutung | Vorgabe |
 |---|---|---|

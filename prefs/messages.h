@@ -69,7 +69,15 @@
 #define MSG_QUICK_OFF                64
 #define MSG_QUICK_AREA               65
 #define MSG_QUICK_MERGED             66
-#define MSG_COUNT                    67
+#define MSG_TT_BUTTON                67
+#define MSG_TT_TITLE                 68
+#define MSG_TT_TEXT                  69
+#define MSG_TT_NEW                   70
+#define MSG_TT_DELETE                71
+#define MSG_TT_ERR_LARGE             72
+#define MSG_TT_ERR_READ              73
+#define MSG_TT_ERR_WRITE             74
+#define MSG_COUNT                    75
 
 /* the built-in (English) strings, defined where DEFINE_STRINGS is set */
 #ifdef DEFINE_STRINGS
@@ -141,6 +149,14 @@ static const char *const msg_builtin[MSG_COUNT] = {
     "Off",
     "Beside the start button",
     "Merged with windows",
+    "Settings...",
+    "Settings of ",
+    "_Tooltype ",
+    "_New",
+    "_Delete",
+    "The icon of %s has too many or too long tooltypes for this window.\nPlease use the Workbench.",
+    "The icon cannot be read.\n%s",
+    "The icon could not be written.\n%s",
 };
 #endif
 

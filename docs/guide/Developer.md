@@ -386,7 +386,7 @@ static const struct BarMenuItem menu[] = {
 BenchBarPrefs lists the programs in the drawer `Applets` beside BenchBar and in `SYS:Tools/Applets`. For that to work:
 
 - **The symbol has the name of the program file.** That is how BenchBar knows them to belong together. The name has at most 31 characters and no comma.
-- **Expect to be started like from the Shell, without arguments.** Read your tooltypes nevertheless: `GetProgramName()`, `GetProgramDir()` and `GetDiskObject()`, as in HelloApplet. Started from the Workbench there is a message, as usual.
+- **Expect to be started like from the Shell, without arguments.** Read your tooltypes nevertheless, at the start: The user can edit them in BenchBarPrefs, and BenchBar then removes your symbol and starts you again. Use `GetProgramName()`, `GetProgramDir()` and `GetDiskObject()`, as in HelloApplet. Started from the Workbench there is a message, as usual.
 - **End when the user removes the symbol**, that is `BAR_EV_GONE` with `BAR_GONE_REMOVED`. BenchBar also sends it to its applets when they are switched off or when it ends.
 - **End if `bar_open()` fails with `BAR_EXISTS`**: You are running already.
 - **Wait if BenchBar is not there** (`BAR_NOTRUNNING`, or `BAR_EV_GONE` with `BAR_GONE_QUIT`), if your program may be started on its own. Look again every five seconds.

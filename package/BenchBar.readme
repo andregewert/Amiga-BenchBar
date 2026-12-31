@@ -34,6 +34,9 @@ programmers. The sources are included.
 
 History
 -------
+1.1
+ - BenchBarPrefs edits the options (tooltypes) of the applets
+
 1.0 (29.12.2026)
  - first release
 
@@ -71,6 +74,9 @@ Programmierer (englisch). Die Quellen liegen bei.
 
 Versionsgeschichte
 ------------------
+1.1
+ - BenchBarPrefs bearbeitet die Optionen (Tooltypes) der Applets
+
 1.0 (29.12.2026)
  - erste Veröffentlichung
 

@@ -221,3 +221,33 @@ Beside the start button
 ; application and windows share a place
 MSG_QUICK_MERGED (//)
 Merged with windows
+;
+; button below the list of the applets: their tooltypes
+MSG_TT_BUTTON (//)
+Settings...
+;
+; title of that window, the name of the applet follows
+MSG_TT_TITLE (//)
+Settings of 
+;
+; the field for the selected tooltype
+MSG_TT_TEXT (//)
+_Tooltype 
+;
+MSG_TT_NEW (//)
+_New
+;
+MSG_TT_DELETE (//)
+_Delete
+;
+; %s is the name of the applet
+MSG_TT_ERR_LARGE (//)
+The icon of %s has too many or too long tooltypes for this window.\nPlease use the Workbench.
+;
+; %s is the reason
+MSG_TT_ERR_READ (//)
+The icon cannot be read.\n%s
+;
+; %s is the reason
+MSG_TT_ERR_WRITE (//)
+The icon could not be written.\n%s

@@ -212,3 +212,27 @@ Neben dem Startknopf
 ;
 MSG_QUICK_MERGED
 Bei den Fenstern
+;
+MSG_TT_BUTTON
+Einstellungen...
+;
+MSG_TT_TITLE
+Einstellungen von 
+;
+MSG_TT_TEXT
+_Tooltype 
+;
+MSG_TT_NEW
+_Neu
+;
+MSG_TT_DELETE
+_Löschen
+;
+MSG_TT_ERR_LARGE
+Das Icon von %s hat zu viele oder zu lange Tooltypes für dieses Fenster.\nBitte benutzen Sie die Workbench.
+;
+MSG_TT_ERR_READ
+Das Icon lässt sich nicht lesen.\n%s
+;
+MSG_TT_ERR_WRITE
+Das Icon konnte nicht geschrieben werden.\n%s

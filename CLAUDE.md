@@ -75,6 +75,8 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 | `src/tray.c/.h` | portabel: Symbole neben der Uhr, ihre Reihenfolge und Ereignisse |
 | `src/applets.c/.h` | portabel: Einstellung `Applets` (welche die Leiste startet, ihre Reihenfolge); im Header die Schubladen und wie ein Applet endet. Gestartet und beendet in `update_applets()` in `main.c` |
 | `prefs/finder.c/.h` | sucht die vorhandenen Applets |
+| `prefs/tooltypes.c/.h` | portabel: Tooltypes als Zeilen mit Häkchen (Klammern), Bilddaten von NewIcons bleiben unangetastet |
+| `prefs/toolwin.c/.h` | Fenster dazu (Doppelklick auf ein Applet, „Einstellungen...“). Danach schreibt `save_notify()` die Datei in `ENV:` unverändert neu, und die Leiste startet Applets neu, deren Icon ein anderes Datum hat (`icon_changed()` in `main.c`) |
 | `src/server.c/.h` | Port der Schnittstelle: Nachrichten beantworten, Programme erkennen, die ohne Abmeldung geendet haben |
 | `src/rexx.c/.h` | ARexx-Port `BENCHBAR` der Leiste, Befehle in `api/benchbar_rexx.h`; Symbole von Skripten haben keine Task (`client == NULL`) |
 | `src/drops.c/.h` | Icons der Workbench auf der Leiste ablegen (AppWindow, Zonen); im Header, was die Workbench während des Ziehens sperrt. Ausgewertet in `handle_drops()` in `main.c`, Start mit Dateien über `appdb_open()` |
@@ -84,7 +86,7 @@ Regeln für Dokumentationskommentare (Doxygen, `make docs`):
 
 ## Regeln
 
-- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `switcher.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c`, `ilbm.c`, `shots.c`, `campic.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
+- `winlist.c`, `groups.c`, `badge.c`, `layout.c`, `startmenu.c`, `image.c`, `appmatch.c`, `settings.c`, `timeformat.c`, `calendar.c`, `recent.c`, `motifs.c`, `tray.c`, `applets.c`, `theme.c`, `switcher.c`, `netinfo.c`, `netpics.c`, `faces.c`, `colour.c`, `clips.c`, `clippic.c`, `notes.c`, `notepic.c`, `label.c`, `ilbm.c`, `shots.c`, `campic.c`, `tooltypes.c` und `meter.c` bleiben reines ANSI-C ohne Amiga-Header.
 - Fremde Fenster können jederzeit verschwinden: Zeiger auf sie nur unter `LockIBase()` lesen und vor
   jedem Aufruf unter `Forbid()` prüfen (`find_window()`). Unter `LockIBase()` keine
   Intuition- oder Layers-Funktionen aufrufen.

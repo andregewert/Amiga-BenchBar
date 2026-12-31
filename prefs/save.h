@@ -21,4 +21,12 @@
  */
 LONG save_settings(const Settings *s, BOOL permanent);
 
+/**
+ * @brief Make BenchBar look at the settings again, without changing them.
+ *
+ * Writes the file in ENV: as it is. BenchBar then starts applets again whose
+ * icon has changed. If there is no file, it has started none.
+ */
+void save_notify(void);
+
 #endif

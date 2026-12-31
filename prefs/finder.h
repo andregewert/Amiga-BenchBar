@@ -5,6 +5,8 @@
 #ifndef FINDER_H
 #define FINDER_H
 
+#include <exec/types.h>
+
 #include "applets.h"
 
 /**
@@ -18,5 +20,14 @@
  *               the first #APPLET_MAX are left out.
  */
 void find_applets(AppletList *l);
+
+/**
+ * @brief Find the file of an applet, that which the bar starts.
+ * @param name Its name.
+ * @param[out] path Its full path.
+ * @param size The room for it.
+ * @return FALSE if there is none, or the path is too long.
+ */
+BOOL applet_file(const char *name, char *path, LONG size);
 
 #endif

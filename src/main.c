@@ -110,6 +110,13 @@ static const char verstag[] __attribute__((used)) = "$VER: " APPNAME " " VERSION
 static Settings chosen;             /**< the user's settings as in the file */
 static Settings settings;           /**< the same with the suggestions of the theme */
 static AppletList applets;          /**< the applets as last carried out */
+
+/** Icons of the applets when they were started, see icon_changed(). */
+static struct {
+    char name[APPLET_NAME_SIZE];    /**< name of the applet, "" for a free place */
+    struct DateStamp date;          /**< date of its icon, 0 without one */
+} applet_icon[APPLET_MAX];
+static int applet_restart;          /**< remaining ticks until ended applets are started again, or 0 */
 static LONG shell_interval;         /**< argument INTERVAL, 0 if it was not given */
 
 static struct MsgPort port;         /**< public port, finds a running bar */
@@ -1472,6 +1479,7 @@ static void update_tip(void)
 }
 
 static void switch_tick(void);
+static void update_applets(void);
 
 /** @brief Regular work of the timer. */
 static void tick(void)
@@ -1481,6 +1489,7 @@ static void tick(void)
     if (server_check()) symbols_changed();
     if (win) update_drops();    /* the Workbench may have started after us */
     if (!system_poll()) DisplayBeep(screen);
+    if (applet_restart && !--applet_restart) update_applets();
     if (appdb_tries > 0) {
         appdb_tries--;
         if (appdb_running()) get_apps();
@@ -1568,7 +1577,53 @@ static void end_applets(const AppletList *wanted)
 }
 
 /**
+ * @brief Test whether the icon of an applet is another one than at the last call.
+ *
+ * An applet reads its tooltypes only when it starts.
+ *
+ * @param name The applet.
+ * @return FALSE also at the first call.
+ */
+static BOOL icon_changed(const char *name)
+{
+    static const char *const drawers[] = { APPLETS_OWN, APPLETS_DRAWER };
+    static struct FileInfoBlock fib __attribute__((aligned(4)));
+    struct DateStamp date = { 0, 0, 0 };
+    char path[sizeof APPLETS_OWN + sizeof APPLETS_DRAWER + APPLET_NAME_SIZE + 5];
+    BOOL changed;
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        BPTR lock;
+
+        strcpy(path, drawers[i]);
+        strcat(path, name);
+        if (!(lock = Lock((STRPTR)path, ACCESS_READ))) continue;
+        UnLock(lock);
+        strcat(path, ".info");
+        if ((lock = Lock((STRPTR)path, ACCESS_READ))) {
+            if (Examine(lock, &fib)) date = fib.fib_Date;
+            UnLock(lock);
+        }
+        break;
+    }
+    for (i = 0; i < APPLET_MAX && *applet_icon[i].name && !applets_same(applet_icon[i].name, name); i++) ;
+    if (i == APPLET_MAX) {
+        /* full of applets that are gone: begin again */
+        memset(applet_icon, 0, sizeof applet_icon);
+        i = 0;
+    }
+    changed = *applet_icon[i].name && memcmp(&date, &applet_icon[i].date, sizeof date);
+    strcpy(applet_icon[i].name, name);
+    applet_icon[i].date = date;
+    return changed;
+}
+
+/**
  * @brief Carry out the setting for the applets: end, start and sort them.
+ *
+ * One whose icon has changed is ended and started again a moment later, so
+ * that it reads its tooltypes and the old one has finished before.
  *
  * Also starts those that the user has ended meanwhile. One that is just
  * starting has no symbol yet and may be started twice; the second one finds
@@ -1577,7 +1632,7 @@ static void end_applets(const AppletList *wanted)
 static void update_applets(void)
 {
     AppletList wanted;
-    int i;
+    int i, k;
 
     applets_read(settings.applets, &wanted);
     end_applets(&wanted);
@@ -1590,7 +1645,16 @@ static void update_applets(void)
         char own[sizeof APPLETS_OWN + APPLET_NAME_SIZE];
         char installed[sizeof APPLETS_DRAWER + APPLET_NAME_SIZE];
 
-        if (!a->on || tray_applet(server_tray(), a->name) >= 0) continue;
+        if (!a->on) continue;
+        if ((k = tray_applet(server_tray(), a->name)) >= 0) {
+            /* without the bar there is no timer that would start it again */
+            if (!win || !icon_changed(a->name)) continue;
+            server_remove(k);
+            symbols_changed();
+            applet_restart = 3;
+            continue;
+        }
+        icon_changed(a->name);
         strcpy(own, APPLETS_OWN);
         strcat(own, a->name);
         strcpy(installed, APPLETS_DRAWER);

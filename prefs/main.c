@@ -58,6 +58,7 @@
 #include "save.h"
 #include "settings.h"
 #include "themepath.h"
+#include "toolwin.h"
 
 #define APPNAME      "BenchBarPrefs"        /**< name of the program */
 #define VERSION_TEXT "1.0 (29.12.2026)"     /**< version for $VER */
@@ -144,6 +145,7 @@ enum GadgetId {
     ID_APPLETS,     /**< list of the applets */
     ID_UP,          /**< move the applet up */
     ID_DOWN,        /**< move the applet down */
+    ID_OPTIONS,     /**< edit the tooltypes of the applet */
     ID_PROGRAMS,    /**< icons of unknown programs */
     ID_ATTENTION,   /**< windows that need attention */
     ID_CONTENT,     /**< what the buttons show */
@@ -191,6 +193,7 @@ static Object *symbols;         /**< checkbox: symbols of other programs */
 static Object *applet_list;     /**< list of the applets, with checkboxes */
 static Object *up;              /**< button: move the applet up, disabled if that is not possible */
 static Object *down;            /**< button: the same downwards */
+static Object *options;         /**< button: edit its tooltypes, disabled without a file */
 static struct List nodes;       /**< the lines of the list; they point to the names in #applets */
 static AppletList applets;      /**< the applets as the list shows them */
 static AppletList files;        /**< those that are there */
@@ -732,6 +735,8 @@ static Object *build(const Settings *s)
     if (up) SetAttrs(up, GA_Disabled, TRUE, TAG_DONE);
     down = button(ID_DOWN, MSG_DOWN);
     if (down) SetAttrs(down, GA_Disabled, TRUE, TAG_DONE);
+    options = button(ID_OPTIONS, MSG_TT_BUTTON);
+    if (options) SetAttrs(options, GA_Disabled, TRUE, TAG_DONE);
     menu_icons = theme_switch(ID_MENUICONS, s->menu_icons);
     recent = checkbox(ID_RECENT, MSG_RECENT, s->recent != 0);
     recent_count = integer(ID_COUNT, s->recent_count, RECENT_COUNT_MIN, RECENT_COUNT_MAX, 1);
@@ -783,6 +788,8 @@ static Object *build(const Settings *s)
                 LAYOUT_AddChild, (ULONG)up,
                 CHILD_WeightedWidth, 0,
                 LAYOUT_AddChild, (ULONG)down,
+                CHILD_WeightedWidth, 0,
+                LAYOUT_AddChild, (ULONG)options,
                 CHILD_WeightedWidth, 0,
                 LAYOUT_AddChild, (ULONG)filler(),
                 TAG_DONE)),
@@ -872,7 +879,7 @@ static void disable(Object *o, BOOL disabled)
         RefreshPageGadget((struct Gadget *)o, pages, win, NULL);
 }
 
-/** @brief Enable the buttons that can move the selected applet. */
+/** @brief Enable the buttons for what can be done with the selected applet. */
 static void update_buttons(void)
 {
     LONG i = get(applet_list, LISTBROWSER_Selected);
@@ -880,6 +887,43 @@ static void update_buttons(void)
     if (i >= applets.count) i = -1;     /* the line that says that there are none */
     disable(up, i < 1);
     disable(down, i < 0 || i == applets.count - 1);
+    disable(options, i < 0 || applets_find(&files, applets.applet[i].name) < 0);
+}
+
+/**
+ * @brief Edit the tooltypes of the selected applet.
+ *
+ * They are saved at once, independent of the settings in this window.
+ *
+ * @param window The window object.
+ */
+static void edit_applet(Object *window)
+{
+    LONG i = get(applet_list, LISTBROWSER_Selected);
+    static char path[256], reason[84];
+    const char *name;
+    LONG result, problem;
+
+    if (i < 0 || i >= applets.count) return;
+    name = applets.applet[i].name;
+    if (applets_find(&files, name) < 0) return;
+    if (!applet_file(name, path, sizeof path)) {
+        result = TOOLWIN_NOREAD;
+    } else {
+        result = toolwin_edit(window, win, name, path);
+    }
+    problem = IoErr();
+    reason[0] = 0;
+    switch (result) {
+    case TOOLWIN_SAVED: save_notify(); break;
+    case TOOLWIN_NOWINDOW: error(MSG_ERR_WINDOW, ""); break;
+    case TOOLWIN_LARGE: error(MSG_TT_ERR_LARGE, name); break;
+    case TOOLWIN_NOREAD:
+    case TOOLWIN_NOWRITE:
+        Fault(problem, NULL, (STRPTR)reason, sizeof reason);
+        error(result == TOOLWIN_NOREAD ? MSG_TT_ERR_READ : MSG_TT_ERR_WRITE, reason);
+        break;
+    }
 }
 
 /**
@@ -1024,7 +1068,7 @@ static BOOL store(BOOL permanent)
  */
 static BOOL handle(Object *window)
 {
-    ULONG result;
+    ULONG result, n;
     UWORD code;
 
     while ((result = DoMethod(window, WM_HANDLEINPUT, (ULONG)&code)) != WMHI_LASTMSG) {
@@ -1058,7 +1102,12 @@ static BOOL handle(Object *window)
             case ID_THEME:
                 gfRequestFile(theme, win);
                 break;
-            case ID_APPLETS: update_buttons(); break;
+            case ID_APPLETS:
+                n = get(applet_list, LISTBROWSER_RelEvent);
+                update_buttons();
+                if (n & LBRE_DOUBLECLICK) edit_applet(window);
+                break;
+            case ID_OPTIONS: edit_applet(window); break;
             case ID_UP: move_applet(-1); break;
             case ID_DOWN: move_applet(1); break;
             case ID_RECENT:

@@ -51,7 +51,7 @@ SHOBJS  := $(addprefix $(B)/screenshot/,main.o applet.o grab.o area.o ilbm.o sho
 NOOBJS  := $(addprefix $(B)/notes/,main.o applet.o label.o notewin.o notefile.o notes.o notepic.o locale.o benchbar_client.o)
 
 # the preferences program
-PFOBJS  := $(addprefix $(B)/prefs/,main.o about.o save.o finder.o settings.o applets.o prefsfile.o themepath.o natsort.o locale.o)
+PFOBJS  := $(addprefix $(B)/prefs/,main.o about.o save.o finder.o toolwin.o tooltypes.o settings.o applets.o prefsfile.o themepath.o natsort.o locale.o)
 
 HEADERS := $(wildcard prefs/*.h src/*.h common/*.h appdb/include/*.h api/*.h applets/*/*.h) $(DEVKIT)/src/natsort.h \
            src/messages.h prefs/messages.h applets/netstatus/messages.h applets/clocks/messages.h applets/sysmeter/messages.h applets/cliphistory/messages.h applets/notes/messages.h applets/screenshot/messages.h
@@ -318,8 +318,8 @@ charcheck-appdb:
 	+@$(APPDB) -s charcheck
 
 # host tests of the portable modules
-test/hosttest: test/hosttest.c common/timeformat.c $(DEVKIT)/src/natsort.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADERS)
-	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Icommon -Iappdb/include -I$(DEVKIT)/src -o $@ test/hosttest.c common/timeformat.c $(DEVKIT)/src/natsort.c \
+test/hosttest: test/hosttest.c common/timeformat.c prefs/tooltypes.c $(DEVKIT)/src/natsort.c $(addprefix src/,$(addsuffix .c,$(CORE))) $(HEADERS)
+	cc -g -Wall -Wextra -fsanitize=address,undefined -Isrc -Icommon -Iappdb/include -I$(DEVKIT)/src -o $@ test/hosttest.c common/timeformat.c prefs/tooltypes.c $(DEVKIT)/src/natsort.c \
 		$(addprefix src/,$(addsuffix .c,$(CORE)))
 
 test/netstatustest: applets/netstatus/test/netstatustest.c applets/netstatus/netinfo.c applets/netstatus/netpics.c $(HEADERS)

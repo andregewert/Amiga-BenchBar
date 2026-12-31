@@ -201,6 +201,12 @@ Keys are written as for all commodities, for example `lcommand space`. An empty 
 
 Below are the applets that were found. A check mark starts an applet together with the bar. "Move up" and "Move down" change the order, the first one is at the left (key `Applets`: the names, separated by commas; a `-` before the name keeps the place without starting the applet).
 
+"Settings..." or a double click on an applet opens a window with its [options](#options-of-all-applets). These are the tooltypes of its icon:
+
+- A check mark switches a tooltype on. Without it, the tooltype is in brackets in the icon and has no effect.
+- The field below the list changes the selected tooltype, "New" adds one, "Delete" removes it.
+- "Save" writes the icon at once, independent of "Save" and "Use" in the main window. If the applet is running and has a check mark in the saved list, BenchBar starts it again.
+
 ### The settings file
 
 The settings are in the text file `ENV:BenchBar/BenchBar.prefs`, permanently in `ENVARC:BenchBar/BenchBar.prefs`. BenchBar notices changes in `ENV:` at once. Your comments in it are kept by BenchBarPrefs.
@@ -283,9 +289,9 @@ A programmer can add more, see [Your own applets](#your-own-applets).
 
 ### Options of all applets
 
-Options are tooltypes in the icon of the applet, also when BenchBar starts it. In the Shell they are arguments, which have priority. After a change the applet has to be started again.
+Options are tooltypes in the icon of the applet, also when BenchBar starts it. In the Shell they are arguments, which have priority. The easiest way to change them is the [page Applets](#page-applets) of BenchBarPrefs.
 
-To set one, select the icon, open the window with its information from the menu of the Workbench and remove the brackets around the tooltype, or add it.
+It can also be done on the Workbench: Select the icon, open the window with its information from the menu and remove the brackets around the tooltype, or add it. The applet has to be started again afterwards.
 
 | Tooltype | Meaning | Default |
 |---|---|---|

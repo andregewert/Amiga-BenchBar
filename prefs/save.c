@@ -76,3 +76,12 @@ LONG save_settings(const Settings *s, BOOL permanent)
     FreeVec(old);
     return error;
 }
+
+void save_notify(void)
+{
+    char *text = AllocVec(PREFS_MAX + 2, MEMF_ANY);
+
+    if (!text) return;
+    if (!read_text(PREFS_FILE, text)) write_text(PREFS_DRAWER, PREFS_FILE, text);
+    FreeVec(text);
+}
